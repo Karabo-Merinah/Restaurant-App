@@ -1,0 +1,135 @@
+import { Request, Response } from "express"
+import bcrypt from "bcryptjs"
+import jwt from "jsonwebtoken"
+import pool from "../config/db"
+import { RegisterUser } from "../types/user"
+
+// create a token using the user id and role
+const create_token = (userId: number, role: string) => {
+    return jwt.sign({ userId: userId, role: role }, process.env.JWT_SECRET as string, { expiresIn: "2h" })
+}
+
+export const registerUser = async (req: Request, res: Response) => {
+    try {
+        const { first_name, last_name, email, phone_number, password, confirm_password }: RegisterUser = req.body
+        // check if all the required fields are filled in
+        if (!first_name || !first_name.trim()) {
+            return res.status(400).json({ message: "First name is required." })
+        }
+        if (!last_name || !last_name.trim()) {
+            return res.status(400).json({ message: "Last name is required." })
+        }
+
+        if (!email) {
+            return res.status(400).json({ message: "Email is required." })
+        }
+        if (!phone_number) {
+            return res.status(400).json({ message: "Phone number is required." })
+        }
+
+        if (!password) {
+            return res.status(400).json({ message: "Password is required." })
+        }
+
+        if (!confirm_password) {
+            return res.status(400).json({ message: "Confirm password is required." })
+        }
+
+        // check if the email format is correct
+        const email_stored = email.trim().toLowerCase()
+
+        if (!email_stored.includes("@") || !email_stored.includes(".") || email_stored.includes(" ")) {
+            return res.status(400).json({ message: "Please enter a valid email address." })
+        }
+
+        // Check if the phone number contains only numbers
+        const validPhoneNumber = phone_number.split("").every(
+            (number: string) => number >= "0" && number <= "9"
+        )
+
+        if (!validPhoneNumber || phone_number.length !== 10 || !phone_number.startsWith("0")) {
+            return res.status(400).json({ message: "Please enter a valid 10-digit phone number." })
+        }
+
+        // check password length
+        if (password.length < 8) {
+            return res.status(400).json({ message: "Password must contain at least 8 characters." })
+        }
+
+        // Check password length
+        if (password.length < 8) {
+            return res.status(400).json({ message: "Password must contain at least 8 characters." })
+        }
+        // check if the password contains a lowercase letter
+        const hasLowercase = password.split("").some(
+            (letter: string) => letter >= "a" && letter <= "z"
+        )
+
+        if (!hasLowercase) {
+            return res.status(400).json({ message: "Password must contain a lowercase letter." })
+        }
+
+        // check if the password contains an uppercase letter
+        const hasUppercase = password.split("").some(
+            (letter: string) => letter >= "A" && letter <= "Z"
+        )
+
+        if (!hasUppercase) {
+            return res.status(400).json({ message: "Password must contain an uppercase letter." })
+        }
+
+        // check if the password contains a number
+        const hasNumber = password.split("").some(
+            (letter: string) => letter >= "0" && letter <= "9"
+        )
+
+        if (!hasNumber) {
+            return res.status(400).json({ message: "Password must contain a number." })
+        }
+
+        //check if the password contains a special character
+        const specialCharacters = "@#$%&*!?"
+
+        const hasSpecialCharacter = password.split("").some(
+            (letter: string) => specialCharacters.includes(letter)
+        )
+
+        if (!hasSpecialCharacter) {
+            return res.status(400).json({ message: "Password must contain a special character." })
+        }
+
+        // check if both passwords match
+        if (password !== confirm_password) {
+            return res.status(400).json({ message: "Passwords do not match." })
+        }
+
+        // check if the email is already registered
+        const existing_user = await pool.query(
+            "SELECT id FROM users WHERE email = $1",
+            [email_stored]
+        )
+
+        if (existing_user.rows.length > 0) {
+            return res.status(409).json({ message: "An account with this email already exists." })
+        }
+
+        // hash the password before saving the user
+        const hash_password = await bcrypt.hash(password, 10)
+
+        // save the new user in the database
+        const result = await pool.query(`INSERT INTO users (first_name, last_name, email, phone_number, password) VALUES ($1, $2, $3, $4, $5)
+            RETURNING id, first_name, last_name, email, phone_number, role`,
+            [first_name.trim(), last_name.trim(), email_stored, phone_number, hash_password]
+        )
+
+        // get the registered user and create their token
+        const new_user = result.rows[0]
+        const token = create_token(new_user.id, new_user.role)
+
+        return res.status(201).json({ message: "Registration successful.", user: new_user, token: token })
+    }
+    catch (error) {
+        console.log(error)
+        return res.status(500).json({ message: "Could not register user." })
+    }
+}
