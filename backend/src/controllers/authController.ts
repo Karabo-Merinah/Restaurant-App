@@ -6,7 +6,7 @@ import { RegisterUser } from "../types/user"
 
 // create a token using the user id and role
 const create_token = (userId: number, role: string) => {
-    return jwt.sign({ userId: userId, role: role }, process.env.JWT_SECRET as string, { expiresIn: "2h" })
+    return jwt.sign({ userId: userId, role: role }, process.env.JWT_CODE as string, { expiresIn: "2h" })
 }
 
 export const registerUser = async (req: Request, res: Response) => {
@@ -131,5 +131,49 @@ export const registerUser = async (req: Request, res: Response) => {
     catch (error) {
         console.log(error)
         return res.status(500).json({ message: "Could not register user." })
+    }
+}
+export const loginUser = async (req: Request, res: Response) => {
+    try {
+        const email = req.body.email
+        const password = req.body.password
+
+        // check if all the required fields are filled in
+        if (!email) {
+            return res.status(400).json({ message: "Email is required." })
+        }
+
+        if (!password) {
+            return res.status(400).json({ message: "Password is required." })
+        }
+
+        // check if the user exists in the database
+        const login_results = await pool.query(
+            "SELECT id, first_name, last_name, email, phone_number, role, password FROM users WHERE email = $1",
+            [email.trim().toLowerCase()]
+        )
+
+        if (login_results.rows.length === 0) {
+            return res.status(401).json({ message: "Invalid email or password." })
+        }
+
+        const user = login_results.rows[0]
+
+        // check if the password matches the stored password
+        const password_matches = await bcrypt.compare(password, user.password)
+
+        if (!password_matches) {
+            return res.status(401).json({ message: "Invalid email or password." })
+        }
+        // create a token for the logged in user
+        const token = create_token(user.id, user.role)
+
+        // return the user details without the password
+        return res.status(200).json({message: "Login successful.",
+            user: {id: user.id,first_name: user.first_name,last_name: user.last_name,email: user.email,phone_number: user.phone_number,role: user.role},token: token})
+    }
+    catch (error) {
+        console.log(error)
+        return res.status(500).json({ message: "Could not login." })
     }
 }
