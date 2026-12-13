@@ -2,7 +2,7 @@ import { Request, Response } from "express"
 import bcrypt from "bcryptjs"
 import jwt from "jsonwebtoken"
 import pool from "../config/db"
-import { RegisterUser } from "../types/user"
+import { RegisterUser, UpdateUser } from "../types/user"
 
 // create a token using the user id and role
 const create_token = (userId: number, role: string) => {
@@ -169,8 +169,10 @@ export const loginUser = async (req: Request, res: Response) => {
         const token = create_token(user.id, user.role)
 
         // return the user details without the password
-        return res.status(200).json({message: "Login successful.",
-            user: {id: user.id,first_name: user.first_name,last_name: user.last_name,email: user.email,phone_number: user.phone_number,role: user.role},token: token})
+        return res.status(200).json({
+            message: "Login successful.",
+            user: { id: user.id, first_name: user.first_name, last_name: user.last_name, email: user.email, phone_number: user.phone_number, role: user.role }, token: token
+        })
     }
     catch (error) {
         console.log(error)
@@ -183,17 +185,83 @@ export const getCurrentLoggedUser = async (req: Request, res: Response) => {
         const userId = res.locals.userId
 
         // get the user's details from the database
-        const result = await pool.query(`SELECT id, first_name, last_name, email, phone_number, address, role, created_at FROM users WHERE id = $1`,[userId])
+        const result = await pool.query(`SELECT id, first_name, last_name, email, phone_number, address, role, created_at FROM users WHERE id = $1`, [userId])
 
         // check if the user exists
         if (result.rows.length === 0) {
             return res.status(404).json({ message: "User not found." })
         }
 
-        return res.status(200).json({user: result.rows[0]})
+        return res.status(200).json({ user: result.rows[0] })
     }
     catch (error) {
         console.log(error)
         return res.status(500).json({ message: "Could not retrieve user details." })
+    }
+}
+export const updateUserProfile = async (req: Request, res: Response) => {
+    try {
+        const userId = res.locals.userId
+        const { first_name, last_name, email, phone_number, address }: UpdateUser = req.body
+
+        // check if the required fields are filled in
+        if (!first_name || !first_name.trim()) {
+            return res.status(400).json({ message: "First name is required." })
+        }
+        if (!last_name || !last_name.trim()) {
+            return res.status(400).json({ message: "Last name is required." })
+        }
+
+        if (!email) {
+            return res.status(400).json({ message: "Email is required." })
+        }
+
+        if (!phone_number) {
+            return res.status(400).json({ message: "Phone number is required." })
+        }
+
+        const email_stored = email.trim().toLowerCase()
+
+        // validate the email address
+        if (!email_stored.includes("@") || !email_stored.includes(".") || email_stored.includes(" ")) {
+            return res.status(400).json({ message: "Invalid email address." })
+        }
+
+        // validate the phone number
+        const validPhoneNumber = phone_number.split("").every(
+            (number: string) => number >= "0" && number <= "9"
+        )
+
+        if (!validPhoneNumber || phone_number.length !== 10 || !phone_number.startsWith("0")) {
+            return res.status(400).json({ message: "Invalid phone number." })
+        }
+
+        // check if the email belongs to another user
+        const existing_user = await pool.query(
+            "SELECT id FROM users WHERE email = $1 AND id != $2",
+            [email_stored, userId]
+        )
+
+        if (existing_user.rows.length > 0) {
+            return res.status(409).json({ message: "Email is already in use." })
+        }
+
+        // update the user's profile
+        const result = await pool.query(`UPDATE users SET first_name = $1, last_name = $2, email = $3,phone_number = $4, address = $5 WHERE id = $6
+             RETURNING id, first_name, last_name, email,  phone_number, address, role, created_at`,
+            [first_name.trim(), last_name.trim(), email_stored, phone_number, address || null, userId]
+        )
+
+        if (result.rows.length === 0) {
+            return res.status(404).json({ message: "User not found." })
+        }
+
+        return res.status(200).json({
+            message: "Profile updated successfully.", user: result.rows[0]
+        })
+    }
+    catch (error) {
+        console.log(error)
+        return res.status(500).json({ message: "Could not update profile." })
     }
 }
