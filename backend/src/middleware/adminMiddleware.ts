@@ -6,7 +6,6 @@ export const authorizeAdmin = (req: Request, res: Response, next: NextFunction) 
     if (res.locals.role !== "admin") {
         return res.status(403).json({ message: "Access denied. Admins only." })
     }
-
     // allow the admin to continue
     next()
 }
