@@ -8,19 +8,19 @@ export const createCategory = async (req: Request, res: Response) => {
 
         // check if the required fields are filled in
         if (!restaurant_id) {
-            return res.status(400).json({message: "Restaurant id is required."})
+            return res.status(400).json({ message: "Restaurant id is required." })
         }
 
         if (!name || !name.trim()) {
-            return res.status(400).json({message: "Category name is required."})
+            return res.status(400).json({ message: "Category name is required." })
         }
 
         // check if the restaurant exists
-        const restaurant = await pool.query("SELECT id FROM restaurants WHERE id = $1",[restaurant_id]
+        const restaurant = await pool.query("SELECT id FROM restaurants WHERE id = $1", [restaurant_id]
         )
 
         if (restaurant.rows.length === 0) {
-            return res.status(404).json({message: "Restaurant not found."})
+            return res.status(404).json({ message: "Restaurant not found." })
         }
 
         //  check if the category already exists
@@ -29,7 +29,7 @@ export const createCategory = async (req: Request, res: Response) => {
         )
 
         if (existing_category.rows.length > 0) {
-            return res.status(409).json({message: "Category already exists."})
+            return res.status(409).json({ message: "Category already exists." })
         }
 
         // save the category in the database
@@ -37,11 +37,21 @@ export const createCategory = async (req: Request, res: Response) => {
             [restaurant_id, name.trim(), description || null]
         )
 
-        return res.status(201).json({ message: "Category created successfully.",category: result.rows[0]
-        })
+        return res.status(201).json({message: "Category created successfully.", category: result.rows[0]})
     }
     catch (error) {
         console.log(error)
-        return res.status(500).json({message: "Could not create category." })
+        return res.status(500).json({ message: "Could not create category." })
+    }
+}
+export const getCategories = async (req: Request, res: Response) => {
+    try {
+        // retrieve all categories from the database
+        const result = await pool.query("SELECT * FROM categories ORDER BY name ASC")
+        return res.status(200).json({ categories: result.rows })
+    }
+    catch (error) {
+        console.log(error)
+        return res.status(500).json({ message: "Could not retrieve categories." })
     }
 }
