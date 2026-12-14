@@ -110,3 +110,31 @@ export const updateCategory = async (req: Request, res: Response) => {
         return res.status(500).json({message: "Could not update category." })
     }
 }
+export const deleteCategory = async (req: Request, res: Response) => {
+    try {
+        const id = req.params.id
+
+        // check if the category contains menu items
+        const menu_items = await pool.query("SELECT id FROM menu_items WHERE category_id = $1", [id]
+        )
+
+        if (menu_items.rows.length > 0) {
+            return res.status(409).json({ message: "Cannot delete a category that contains menu items."})
+        }
+
+        // delete the category
+        const result = await pool.query("DELETE FROM categories WHERE id = $1 RETURNING id", [id]
+        )
+
+        //  check if the category exists
+        if (result.rows.length === 0) {
+            return res.status(404).json({message: "Category not found." })
+        }
+
+        return res.status(200).json({message: "Category deleted successfully."})
+    }
+    catch (error) {
+        console.log(error)
+        return res.status(500).json({message: "Could not delete category." })
+    }
+}

@@ -1,5 +1,5 @@
 import { Router } from "express"
-import {createCategory,getCategories,getCategoryById,updateCategory} from "../controllers/categoryController"
+import {createCategory,getCategories,getCategoryById,updateCategory,deleteCategory} from "../controllers/categoryController"
 import { authenticateUser } from "../middleware/authMiddleware"
 import { authorizeAdmin } from "../middleware/adminMiddleware"
 
@@ -13,5 +13,7 @@ router.get("/", getCategories)
 router.get("/:id", getCategoryById)
 // allow only admins to update categories
 router.put("/:id", authenticateUser, authorizeAdmin, updateCategory)
+// allow only admins to delete categories
+router.delete("/:id", authenticateUser, authorizeAdmin, deleteCategory)
 
 export default router
