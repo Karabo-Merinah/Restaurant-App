@@ -48,7 +48,11 @@ export const createRestaurant = async (req: Request, res: Response) => {
 
 export const updateRestaurant = async (req: Request, res: Response) => {
     try {
-        const id = req.params.id
+        const id = Number(req.params.id)
+        // check if the restaurant ID is valid
+        if (!Number.isInteger(id) || id <= 0 || id > 2147483647) {
+            return res.status(400).json({ message: "Invalid restaurant ID." })
+        }
         const { name, description, address, phone_number, email, opening_time, closing_time }: RestaurantDetails = req.body
         // check if the required fields are filled in
         if (!name || !address || !phone_number || !email || !opening_time || !closing_time) {

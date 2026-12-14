@@ -4,54 +4,46 @@ import { MenuItemDetails } from "../types/menuItem"
 
 export const createMenuItem = async (req: Request, res: Response) => {
     try {
-        const {category_id,name,description,price,is_available = true}: MenuItemDetails = req.body
-
+        const { category_id, name, description, price, is_available = true }: MenuItemDetails = req.body
         // check if the required fields are provided
-        if (!category_id) {
-            return res.status(400).json({message: "Category is required." })
+        if (!Number.isInteger(category_id) || category_id <= 0 || category_id > 2147483647) {
+            return res.status(400).json({ message: "Invalid category ID." })
         }
-
         if (!name || !name.trim()) {
-            return res.status(400).json({ message: "Menu item name is required."})
+            return res.status(400).json({ message: "Menu item name is required." })
         }
-
         //  check if the price is valid
         if (typeof price !== "number" || !Number.isFinite(price) || price < 0) {
-            return res.status(400).json({message: "Please provide a valid price." })
+            return res.status(400).json({ message: "Please provide a valid price." })
         }
-
         // check if availability is valid
         if (typeof is_available !== "boolean") {
-            return res.status(400).json({message: "Availability must be true or false." })
+            return res.status(400).json({ message: "Availability must be true or false." })
         }
-
         // check if the selected category exists
-        const category = await pool.query( "SELECT id FROM categories WHERE id = $1", [category_id]
+        const category = await pool.query("SELECT id FROM categories WHERE id = $1", [category_id]
         )
-
         if (category.rows.length === 0) {
-            return res.status(404).json({message: "Category not found."})
+            return res.status(404).json({ message: "Category not found." })
         }
-
         // check if the menu item already exists in the category
         const existing_item = await pool.query(`SELECT id FROM menu_items WHERE category_id = $1 AND LOWER(name) = LOWER($2)`,
             [category_id, name.trim()]
         )
-
         if (existing_item.rows.length > 0) {
-            return res.status(409).json({message: "Menu item already exists in this category." })
+            return res.status(409).json({ message: "Menu item already exists in this category." })
         }
 
         // save the menu item in the database
-        const result = await pool.query( `INSERT INTO menu_items (category_id, name, description, price, is_available) VALUES ($1, $2, $3, $4, $5)RETURNING *`,
-             [category_id,name.trim(),description || null,price,is_available]
+        const result = await pool.query(`INSERT INTO menu_items (category_id, name, description, price, is_available) VALUES ($1, $2, $3, $4, $5)RETURNING *`,
+            [category_id, name.trim(), description || null, price, is_available]
         )
 
-        return res.status(201).json({message: "Menu item created successfully.",menu_item: result.rows[0]})
+        return res.status(201).json({ message: "Menu item created successfully.", menu_item: result.rows[0] })
     }
     catch (error) {
         console.log(error)
-        return res.status(500).json({message: "Could not create menu item."})
+        return res.status(500).json({ message: "Could not create menu item." })
     }
 }
 
@@ -62,55 +54,63 @@ export const getMenuItems = async (req: Request, res: Response) => {
              JOIN categories ON menu_items.category_id = categories.id ORDER BY menu_items.name ASC`
         )
 
-        return res.status(200).json({menu_items: result.rows})
+        return res.status(200).json({ menu_items: result.rows })
     }
     catch (error) {
         console.log(error)
-        return res.status(500).json({message: "Could not retrieve menu items."})
+        return res.status(500).json({ message: "Could not retrieve menu items." })
     }
 }
 
 export const getMenuItemsByCategory = async (req: Request, res: Response) => {
     try {
-        const category_id = req.params.category_id
+        const category_id = Number(req.params.category_id)
+        // check if the category ID is valid
+        if (!Number.isInteger(category_id) || category_id <= 0 || category_id > 2147483647) {
+            return res.status(400).json({ message: "Invalid category ID." })
+        }
 
         // check if the category exists
-        const category = await pool.query("SELECT id FROM categories WHERE id = $1",[category_id]
+        const category = await pool.query("SELECT id FROM categories WHERE id = $1", [category_id]
         )
 
         if (category.rows.length === 0) {
-            return res.status(404).json({message: "Category not found."})
+            return res.status(404).json({ message: "Category not found." })
         }
 
         // retrieve menu items belonging to the selected category
-        const result = await pool.query( `SELECT menu_items.*, categories.name AS category_name FROM menu_items
+        const result = await pool.query(`SELECT menu_items.*, categories.name AS category_name FROM menu_items
              JOIN categories ON menu_items.category_id = categories.id  WHERE menu_items.category_id = $1  ORDER BY menu_items.name ASC`,
             [category_id]
         )
 
-        return res.status(200).json({menu_items: result.rows })
+        return res.status(200).json({ menu_items: result.rows })
     }
     catch (error) {
         console.log(error)
-        return res.status(500).json({message: "Could not retrieve menu items."})
+        return res.status(500).json({ message: "Could not retrieve menu items." })
     }
 }
 
 export const getMenuItemById = async (req: Request, res: Response) => {
     try {
-        const id = req.params.id
+        const id = Number(req.params.id)
+        // check if the menu item ID is valid
+        if (!Number.isInteger(id) || id <= 0 || id > 2147483647) {
+            return res.status(400).json({ message: "Invalid menu item ID." })
+        }
         // retrieve the selected menu item
-        const result = await pool.query( `SELECT menu_items.*, categories.name AS category_name FROM menu_items
-             JOIN categories ON menu_items.category_id = categories.id WHERE menu_items.id = $1`,[id]
+        const result = await pool.query(`SELECT menu_items.*, categories.name AS category_name FROM menu_items
+             JOIN categories ON menu_items.category_id = categories.id WHERE menu_items.id = $1`, [id]
         )
         // check if the menu item exists
         if (result.rows.length === 0) {
-            return res.status(404).json({message: "Menu item not found."})
+            return res.status(404).json({ message: "Menu item not found." })
         }
-        return res.status(200).json({menu_item: result.rows[0]})
+        return res.status(200).json({ menu_item: result.rows[0] })
     }
     catch (error) {
         console.log(error)
-        return res.status(500).json({message: "Could not retrieve menu item." })
+        return res.status(500).json({ message: "Could not retrieve menu item." })
     }
 }
