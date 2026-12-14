@@ -119,3 +119,84 @@ export const getMenuItemById = async (req: Request, res: Response) => {
         return res.status(500).json({ message: "Could not retrieve menu item." })
     }
 }
+
+export const updateMenuItem = async (req: Request, res: Response) => {
+    try {
+        const id = Number(req.params.id)
+        const { category_id, name, description, price, is_available }: MenuItemDetails = req.body
+        // check if the menu item ID is valid
+        if (!Number.isInteger(id) || id <= 0 || id > 2147483647) {
+            return res.status(400).json({ message: "Invalid menu item ID." })
+        }
+
+        // check if the category ID is valid
+        if (!Number.isInteger(category_id) || category_id <= 0 || category_id > 2147483647) {
+            return res.status(400).json({ message: "Invalid category ID." })
+        }
+
+        // validate the menu item name
+        if (typeof name !== "string" || !name.trim() || name.trim().length > 150) {
+            return res.status(400).json({ message: "Please provide a valid menu item name." })
+        }
+
+        // validate the description
+        if (description != null && typeof description !== "string") {
+            return res.status(400).json({ message: "Invalid description." })
+        }
+
+        // validate the price
+        if (typeof price !== "number" || !Number.isFinite(price) || price < 0 || price > 99999999.99) {
+            return res.status(400).json({ message: "Please provide a valid price." })
+        }
+
+        // validate availability
+        if (typeof is_available !== "boolean") {
+            return res.status(400).json({ message: "Availability must be true or false." })
+        }
+
+        // check if the menu item exists
+        const menu_item = await pool.query("SELECT id FROM menu_items WHERE id = $1", [id]
+        )
+
+        if (menu_item.rows.length === 0) {
+            return res.status(404).json({ message: "Menu item not found." })
+        }
+
+        // check if the selected category exists
+        const category = await pool.query("SELECT id FROM categories WHERE id = $1", [category_id]
+        )
+
+        if (category.rows.length === 0) {
+            return res.status(404).json({ message: "Category not found." })
+        }
+
+        // check if another menu item has the same name
+        const existing_item = await pool.query(`SELECT id FROM menu_items WHERE category_id = $1 AND LOWER(name) = LOWER($2) AND id != $3`,
+            [category_id, name.trim(), id]
+        )
+        if (existing_item.rows.length > 0) {
+            return res.status(409).json({ message: "Menu item already exists in this category." })
+        }
+        // update the menu item information
+        const result = await pool.query(`UPDATE menu_items SET category_id = $1, name = $2,description = $3,price = $4, is_available = $5 WHERE id = $6
+             RETURNING *`,
+            [category_id, name.trim(), description || null, price, is_available, id]
+        )
+        if (result.rows.length === 0) {
+            return res.status(404).json({ message: "Menu item not found." })
+        }
+        return res.status(200).json({ message: "Menu item updated successfully.", menu_item: result.rows[0] })
+    }
+    catch (error) {
+        console.log(error)
+        // handled duplicate menu items
+        if (error instanceof DatabaseError && error.code === "23505") {
+            return res.status(409).json({ message: "Menu item already exists in this category." })
+        }
+        // handled a category being deleted during the update
+        if (error instanceof DatabaseError && error.code === "23503") {
+            return res.status(404).json({ message: "Category not found." })
+        }
+        return res.status(500).json({ message: "Could not update menu item." })
+    }
+}

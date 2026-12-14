@@ -1,5 +1,5 @@
 import { Router } from "express"
-import {createMenuItem,getMenuItems,getMenuItemsByCategory,getMenuItemById} from "../controllers/menuItemController"
+import {createMenuItem,getMenuItems,getMenuItemsByCategory,getMenuItemById,updateMenuItem} from "../controllers/menuItemController"
 import { authenticateUser } from "../middleware/authMiddleware"
 import { authorizeAdmin } from "../middleware/adminMiddleware"
 
@@ -12,4 +12,7 @@ router.get("/", getMenuItems)
 router.get("/category/:category_id", getMenuItemsByCategory)
 // retrieve a specific menu item
 router.get("/:id", getMenuItemById)
+// allow only admins to update menu items
+router.put("/:id", authenticateUser, authorizeAdmin, updateMenuItem)
+
 export default router
