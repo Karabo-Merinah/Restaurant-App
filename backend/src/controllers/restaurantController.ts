@@ -45,3 +45,29 @@ export const createRestaurant = async (req: Request, res: Response) => {
         return res.status(500).json({ message: "Could not create restaurant." })
     }
 }
+
+export const updateRestaurant = async (req: Request, res: Response) => {
+    try {
+        const id = req.params.id
+        const { name, description, address, phone_number, email, opening_time, closing_time }: RestaurantDetails = req.body
+        // check if the required fields are filled in
+        if (!name || !address || !phone_number || !email || !opening_time || !closing_time) {
+            return res.status(400).json({ message: "Please fill in all required fields." })
+        }
+
+        // update the restaurant information
+        const result = await pool.query(`UPDATE restaurants SET name = $1,description = $2,address = $3,phone_number = $4,email = $5,opening_time = $6,closing_time = $7
+            WHERE id = $8 RETURNING *`,
+            [name, description, address, phone_number, email, opening_time, closing_time, id]
+        )
+        // check if the restaurant exists
+        if (result.rows.length === 0) {
+            return res.status(404).json({ message: "Restaurant not found." })
+        }
+        return res.status(200).json({ message: "Restaurant updated successfully.", restaurant: result.rows[0] })
+    }
+    catch (error) {
+        console.log(error)
+        return res.status(500).json({ message: "Could not update restaurant information." })
+    }
+}
