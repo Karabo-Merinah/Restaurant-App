@@ -1,6 +1,7 @@
 import { Request, Response } from "express"
 import pool from "../config/db"
 import { MenuItemDetails } from "../types/menuItem"
+import { DatabaseError } from "pg"
 
 export const createMenuItem = async (req: Request, res: Response) => {
     try {
@@ -43,6 +44,10 @@ export const createMenuItem = async (req: Request, res: Response) => {
     }
     catch (error) {
         console.log(error)
+        // check for duplicate menu items
+        if (error instanceof DatabaseError && error.code === "23505") {
+            return res.status(409).json({ message: "Menu item already exists in this category." })
+        }
         return res.status(500).json({ message: "Could not create menu item." })
     }
 }

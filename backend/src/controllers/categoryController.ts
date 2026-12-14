@@ -1,6 +1,7 @@
 import { Request, Response } from "express"
 import pool from "../config/db"
 import { CategoryDetails } from "../types/category"
+import { DatabaseError } from "pg"
 
 export const createCategory = async (req: Request, res: Response) => {
     try {
@@ -39,6 +40,10 @@ export const createCategory = async (req: Request, res: Response) => {
     }
     catch (error) {
         console.log(error)
+        // check for duplicate categories
+        if (error instanceof DatabaseError && error.code === "23505") {
+            return res.status(409).json({message: "Category already exists."})
+        }
         return res.status(500).json({ message: "Could not create category." })
     }
 }

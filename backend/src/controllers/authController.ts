@@ -3,6 +3,7 @@ import bcrypt from "bcryptjs"
 import jwt from "jsonwebtoken"
 import pool from "../config/db"
 import { RegisterUser, UpdateUser } from "../types/user"
+import { DatabaseError } from "pg"
 
 // create a token using the user id and role
 const create_token = (userId: number, role: string) => {
@@ -130,6 +131,10 @@ export const registerUser = async (req: Request, res: Response) => {
     }
     catch (error) {
         console.log(error)
+        // check for duplicate email addresses
+        if (error instanceof DatabaseError && error.code === "23505") {
+            return res.status(409).json({ message: "An account with this email already exists." })
+        }
         return res.status(500).json({ message: "Could not register user." })
     }
 }
@@ -262,6 +267,10 @@ export const updateUserProfile = async (req: Request, res: Response) => {
     }
     catch (error) {
         console.log(error)
+        // check for duplicate email addresses
+        if (error instanceof DatabaseError && error.code === "23505") {
+            return res.status(409).json({ message: "An account with this email already exists." })
+        }
         return res.status(500).json({ message: "Could not update profile." })
     }
 }
