@@ -226,3 +226,29 @@ export const deleteMenuItem = async (req: Request, res: Response) => {
         return res.status(500).json({ message: "Could not delete menu item." })
     }
 }
+
+export const searchMenuItems = async (req: Request, res: Response) => {
+    try {
+        const query = req.query.query
+        // check if a search term is provided
+        if (typeof query !== "string" || !query.trim()) {
+            return res.status(400).json({ message: "Please provide a search term." })
+        }
+        // check the search term length
+        if (query.trim().length > 150) {
+            return res.status(400).json({ message: "Search term is too long." })
+        }
+        // search for available menu items
+        const result = await pool.query(`SELECT menu_items.*, categories.name AS category_name  FROM menu_items
+     JOIN categories ON menu_items.category_id = categories.id WHERE menu_items.is_available = true
+     AND (LOWER(menu_items.name) LIKE LOWER($1) OR LOWER(menu_items.description) LIKE LOWER($1)  OR LOWER(categories.name) LIKE LOWER($1))
+     ORDER BY menu_items.name ASC`,
+            [`%${query.trim()}%`]
+        )
+        return res.status(200).json({ menu_items: result.rows })
+    }
+    catch (error) {
+        console.log(error)
+        return res.status(500).json({ message: "Could not search menu items." })
+    }
+}

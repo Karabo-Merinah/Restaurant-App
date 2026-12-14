@@ -1,5 +1,5 @@
 import { Router } from "express"
-import {createMenuItem,getMenuItems,getMenuItemsByCategory,getMenuItemById,updateMenuItem,deleteMenuItem} from "../controllers/menuItemController"
+import {createMenuItem,getMenuItems,getMenuItemsByCategory,getMenuItemById,updateMenuItem,deleteMenuItem,searchMenuItems} from "../controllers/menuItemController"
 import { authenticateUser } from "../middleware/authMiddleware"
 import { authorizeAdmin } from "../middleware/adminMiddleware"
 
@@ -16,5 +16,6 @@ router.get("/:id", getMenuItemById)
 router.put("/:id", authenticateUser, authorizeAdmin, updateMenuItem)
 // allow only admins to delete menu items
 router.delete("/:id", authenticateUser, authorizeAdmin, deleteMenuItem)
+router.get("/search", searchMenuItems)
 
 export default router
