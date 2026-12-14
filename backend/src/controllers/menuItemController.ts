@@ -200,3 +200,29 @@ export const updateMenuItem = async (req: Request, res: Response) => {
         return res.status(500).json({ message: "Could not update menu item." })
     }
 }
+
+export const deleteMenuItem = async (req: Request, res: Response) => {
+    try {
+        const id = Number(req.params.id)
+        // Check if the menu item id is valid
+        if (!Number.isInteger(id) || id <= 0 || id > 2147483647) {
+            return res.status(400).json({ message: "Invalid menu item ID." })
+        }
+        // delete the menu item
+        const result = await pool.query("DELETE FROM menu_items WHERE id = $1 RETURNING id", [id]
+        )
+        // check if the menu item exists
+        if (result.rows.length === 0) {
+            return res.status(404).json({ message: "Menu item not found." })
+        }
+        return res.status(200).json({ message: "Menu item deleted successfully." })
+    }
+    catch (error) {
+        console.log(error)
+        // foreign key constraint errors
+        if (error instanceof DatabaseError && error.code === "23503") {
+            return res.status(409).json({ message: "Cannot delete this menu item because it is still referenced." })
+        }
+        return res.status(500).json({ message: "Could not delete menu item." })
+    }
+}
