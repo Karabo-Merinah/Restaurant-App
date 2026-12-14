@@ -54,3 +54,18 @@ export const createMenuItem = async (req: Request, res: Response) => {
         return res.status(500).json({message: "Could not create menu item."})
     }
 }
+
+export const getMenuItems = async (req: Request, res: Response) => {
+    try {
+        // retrieve all menu items with their category names
+        const result = await pool.query(`SELECT menu_items.*, categories.name AS category_name FROM menu_items
+             JOIN categories ON menu_items.category_id = categories.id ORDER BY menu_items.name ASC`
+        )
+
+        return res.status(200).json({menu_items: result.rows})
+    }
+    catch (error) {
+        console.log(error)
+        return res.status(500).json({message: "Could not retrieve menu items."})
+    }
+}
