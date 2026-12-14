@@ -69,3 +69,29 @@ export const getMenuItems = async (req: Request, res: Response) => {
         return res.status(500).json({message: "Could not retrieve menu items."})
     }
 }
+
+export const getMenuItemsByCategory = async (req: Request, res: Response) => {
+    try {
+        const category_id = req.params.category_id
+
+        // check if the category exists
+        const category = await pool.query("SELECT id FROM categories WHERE id = $1",[category_id]
+        )
+
+        if (category.rows.length === 0) {
+            return res.status(404).json({message: "Category not found."})
+        }
+
+        // retrieve menu items belonging to the selected category
+        const result = await pool.query( `SELECT menu_items.*, categories.name AS category_name FROM menu_items
+             JOIN categories ON menu_items.category_id = categories.id  WHERE menu_items.category_id = $1  ORDER BY menu_items.name ASC`,
+            [category_id]
+        )
+
+        return res.status(200).json({menu_items: result.rows })
+    }
+    catch (error) {
+        console.log(error)
+        return res.status(500).json({message: "Could not retrieve menu items."})
+    }
+}
