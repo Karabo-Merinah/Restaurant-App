@@ -1,0 +1,47 @@
+import { Request, Response } from "express"
+import pool from "../config/db"
+import { CategoryDetails } from "../types/category"
+
+export const createCategory = async (req: Request, res: Response) => {
+    try {
+        const { restaurant_id, name, description }: CategoryDetails = req.body
+
+        // check if the required fields are filled in
+        if (!restaurant_id) {
+            return res.status(400).json({message: "Restaurant id is required."})
+        }
+
+        if (!name || !name.trim()) {
+            return res.status(400).json({message: "Category name is required."})
+        }
+
+        // check if the restaurant exists
+        const restaurant = await pool.query("SELECT id FROM restaurants WHERE id = $1",[restaurant_id]
+        )
+
+        if (restaurant.rows.length === 0) {
+            return res.status(404).json({message: "Restaurant not found."})
+        }
+
+        //  check if the category already exists
+        const existing_category = await pool.query(`SELECT id FROM categories WHERE restaurant_id = $1 AND LOWER(name) = LOWER($2)`,
+            [restaurant_id, name.trim()]
+        )
+
+        if (existing_category.rows.length > 0) {
+            return res.status(409).json({message: "Category already exists."})
+        }
+
+        // save the category in the database
+        const result = await pool.query(`INSERT INTO categories (restaurant_id, name, description) VALUES ($1, $2, $3) RETURNING *`,
+            [restaurant_id, name.trim(), description || null]
+        )
+
+        return res.status(201).json({ message: "Category created successfully.",category: result.rows[0]
+        })
+    }
+    catch (error) {
+        console.log(error)
+        return res.status(500).json({message: "Could not create category." })
+    }
+}
