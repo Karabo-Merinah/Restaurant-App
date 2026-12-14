@@ -71,3 +71,42 @@ export const getCategoryById = async (req: Request, res: Response) => {
         return res.status(500).json({message: "Could not retrieve category."})
     }
 }
+
+export const updateCategory = async (req: Request, res: Response) => {
+    try {
+        const id = req.params.id
+        const { name, description } = req.body
+        // check if the category name is provided
+        if (!name || !name.trim()) {
+            return res.status(400).json({message: "Category name is required."})
+        }
+
+        // check if the category exists
+        const existing_category = await pool.query("SELECT * FROM categories WHERE id = $1",[id]
+        )
+
+        if (existing_category.rows.length === 0) {
+            return res.status(404).json({message: "Category not found." })
+        }
+        const restaurant_id = existing_category.rows[0].restaurant_id
+        // check if another category has the same name
+        const duplicate_category = await pool.query(`SELECT id FROM categories WHERE restaurant_id = $1  AND LOWER(name) = LOWER($2)  AND id != $3`,
+            [restaurant_id, name.trim(), id]
+        )
+
+        if (duplicate_category.rows.length > 0) {
+            return res.status(409).json({message: "Category already exists."})
+        }
+
+        // update the category information
+        const result = await pool.query(`UPDATE categories SET name = $1, description = $2 WHERE id = $3 RETURNING *`,
+            [name.trim(), description || null, id]
+        )
+        return res.status(200).json({message: "Category updated successfully.",category: result.rows[0]
+        })
+    }
+    catch (error) {
+        console.log(error)
+        return res.status(500).json({message: "Could not update category." })
+    }
+}
