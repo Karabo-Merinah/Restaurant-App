@@ -1,0 +1,41 @@
+import { Request, Response } from "express"
+import { DatabaseError } from "pg"
+import pool from "../config/db"
+
+// assign a side to a menu item
+export const assignSideToMenuItem = async (req: Request, res: Response) => {
+    try {
+        const menu_item_id = Number(req.params.menu_item_id)
+        const { side_id } = req.body
+        // validate the id
+        if (!Number.isInteger(menu_item_id) || menu_item_id <= 0 || menu_item_id > 2147483647) {
+            return res.status(400).json({ message: "Invalid menu item ID." })
+        }
+        if (!Number.isInteger(side_id) || side_id <= 0 || side_id > 2147483647) {
+            return res.status(400).json({ message: "Invalid side ID." })
+        }
+        // check if the menu item exists
+        const menu_item = await pool.query("SELECT id FROM menu_items WHERE id = $1",[menu_item_id])
+        if (menu_item.rows.length === 0) {
+            return res.status(404).json({ message: "Menu item not found." })
+        }
+        // check if the side exists
+        const side = await pool.query( "SELECT id FROM sides WHERE id = $1", [side_id] )
+        if (side.rows.length === 0) {
+            return res.status(404).json({ message: "Side not found." })
+        }
+        // assign the side to the menu item
+        const result = await pool.query(`INSERT INTO menu_item_sides (menu_item_id, side_id) VALUES ($1, $2) RETURNING *`,
+            [menu_item_id, side_id]
+        )
+        return res.status(201).json({ message: "Side assigned to menu item successfully.",assignment: result.rows[0] })
+    }
+    catch (error) {
+        console.log(error)
+        // prevent duplicate assignments
+        if (error instanceof DatabaseError && error.code === "23505") {
+            return res.status(409).json({ message: "This side is already assigned to this menu item." })
+        }
+        return res.status(500).json({ message: "Could not assign side to menu item." })
+    }
+}
