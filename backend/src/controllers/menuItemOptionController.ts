@@ -153,3 +153,31 @@ export const removeSideFromMenuItem = async (req: Request, res: Response) => {
         return res.status(500).json({ message: "Failed to remove assigned side" })
     }
 }
+
+export const removeExtraFromMenuItem = async (req: Request, res: Response) => {
+    try {
+        const menu_item_id = Number(req.params.menu_item_id)
+        const extra_id = Number(req.params.extra_id)
+
+        if (!Number.isInteger(menu_item_id) || menu_item_id <= 0 ) {
+            return res.status(400).json({ message: "Invalid menu item ID" })
+        }
+        if (!Number.isInteger(extra_id) || extra_id <= 0) {
+            return res.status(400).json({ message: "Invalid extra ID" })
+        }
+
+        // remove the assigned extra
+        const result = await pool.query( `DELETE FROM menu_item_extras WHERE menu_item_id = $1 AND extra_id = $2 RETURNING id`,
+            [menu_item_id, extra_id]
+        )
+
+        if (result.rows.length === 0) {
+            return res.status(404).json({message: "Extra is not assigned to this menu item"})
+        }
+        return res.status(200).json({message: "Extra removed from menu item successfully" })
+
+    } catch (error) {
+        console.error(error)
+        return res.status(500).json({ message: "Failed to remove assigned extra" })
+    }
+}
