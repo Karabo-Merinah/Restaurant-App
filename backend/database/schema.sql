@@ -99,6 +99,9 @@ CREATE TABLE orders (
     total_amount DECIMAL(10, 2) NOT NULL CHECK (
         total_amount = subtotal + delivery_fee
     ),
+    payment_reference VARCHAR(255) UNIQUE,
+payment_url TEXT,
+paid_at TIMESTAMP,
     status VARCHAR(30) NOT NULL DEFAULT 'pending' CHECK (
         status IN (
             'pending',
