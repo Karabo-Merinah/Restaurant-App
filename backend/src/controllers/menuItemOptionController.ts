@@ -181,3 +181,30 @@ export const removeExtraFromMenuItem = async (req: Request, res: Response) => {
         return res.status(500).json({ message: "Failed to remove assigned extra" })
     }
 }
+
+export const getAdminMenuItemOptions = async (req: Request, res: Response) => {
+    try {
+        const menu_item_id = Number(req.params.menu_item_id)
+        if (!Number.isInteger(menu_item_id) || menu_item_id <= 0 || menu_item_id > 2147483647) {
+            return res.status(400).json({ message: "Invalid menu item ID" })
+        }
+        const menuItem = await pool.query( "SELECT id FROM menu_items WHERE id = $1", [menu_item_id])
+        if (menuItem.rows.length === 0) {
+            return res.status(404).json({ message: "Menu item not found" })
+        }
+
+        // get all assigned sides
+        const sides = await pool.query( `SELECT sides.* FROM sides  JOIN menu_item_sides ON sides.id = menu_item_sides.side_id
+             WHERE menu_item_sides.menu_item_id = $1  ORDER BY sides.name ASC`, [menu_item_id]
+        )
+        // get all assigned extras
+        const extras = await pool.query( `SELECT extras.* FROM extras JOIN menu_item_extras ON extras.id = menu_item_extras.extra_id
+             WHERE menu_item_extras.menu_item_id = $1 ORDER BY extras.name ASC`, [menu_item_id]
+        )
+        return res.status(200).json({sides: sides.rows,extras: extras.rows })
+
+    } catch (error) {
+        console.error(error)
+        return res.status(500).json({ message: "Failed to retrieve assigned options" })
+    }
+}
