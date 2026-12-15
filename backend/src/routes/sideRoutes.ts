@@ -1,5 +1,5 @@
 import { Router } from "express"
-import { createSide, getSides,getSideById ,updateSide} from "../controllers/sideController"
+import { createSide, getSides,getSideById ,updateSide,deleteSide} from "../controllers/sideController"
 import { authenticateUser } from "../middleware/authMiddleware"
 import { authorizeAdmin } from "../middleware/adminMiddleware"
 
@@ -9,5 +9,6 @@ router.post("/", authenticateUser, authorizeAdmin, createSide)
 router.get("/", getSides)
 router.get("/:id", getSideById)
 router.put("/:id", authenticateUser, authorizeAdmin, updateSide)
+router.delete("/:id", authenticateUser, authorizeAdmin, deleteSide)
 
 export default router

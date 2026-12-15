@@ -144,3 +144,28 @@ export const updateSide = async (req: Request, res: Response) => {
         return res.status(500).json({ message: "Could not update side." })
     }
 }
+
+export const deleteSide = async (req: Request, res: Response) => {
+    try {
+        const id = Number(req.params.id)
+
+        // validate the side ID
+        if (!Number.isInteger(id) || id <= 0 || id > 2147483647) {
+            return res.status(400).json({ message: "Invalid side ID." })
+        }
+        // delete the side
+        const result = await pool.query("DELETE FROM sides WHERE id = $1 RETURNING id", [id])
+        if (result.rows.length === 0) {
+            return res.status(404).json({ message: "Side not found." })
+        }
+        return res.status(200).json({message: "Side deleted successfully." })
+    }
+    catch (error) {
+        console.log(error)
+        // handle foreign key constraint errors
+        if (error instanceof DatabaseError && error.code === "23503") {
+            return res.status(409).json({message: "Cannot delete this side because it is still referenced."})
+        }
+        return res.status(500).json({ message: "Could not delete side." })
+    }
+}
