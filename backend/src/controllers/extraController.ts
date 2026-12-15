@@ -50,3 +50,16 @@ export const createExtra = async (req: Request, res: Response) => {
         return res.status(500).json({ message: "Could not create extra." })
     }
 }
+
+// Retrieve all extras
+export const getExtras = async (req: Request, res: Response) => {
+    try {
+        // retrieve all extras from the database
+        const result = await pool.query("SELECT * FROM extras ORDER BY name ASC")
+        return res.status(200).json({ extras: result.rows })
+    }
+    catch (error) {
+        console.log(error)
+        return res.status(500).json({ message: "Could not retrieve extras." })
+    }
+}
