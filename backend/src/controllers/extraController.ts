@@ -17,7 +17,7 @@ export const createExtra = async (req: Request, res: Response) => {
         }
 
         // validate the price
-        if (typeof price !== "number" || !Number.isFinite(price) || price < 0 || price > 99999999.99) {
+        if (typeof price !== "number" || !Number.isFinite(price) || price < 0 ) {
             return res.status(400).json({ message: "Please provide a valid price." })
         }
 
@@ -68,7 +68,7 @@ export const getExtraById = async (req: Request, res: Response) => {
     try {
         const id = Number(req.params.id)
         // validate the extra ID
-        if (!Number.isInteger(id) || id <= 0 || id > 2147483647) {
+        if (!Number.isInteger(id) || id <= 0 ) {
             return res.status(400).json({ message: "Invalid extra ID." })
         }
         // retrieve the extra
@@ -89,7 +89,7 @@ export const updateExtra = async (req: Request, res: Response) => {
     try {
         const id = Number(req.params.id)
         // validate the extra ID
-        if (!Number.isInteger(id) || id <= 0 || id > 2147483647) {
+        if (!Number.isInteger(id) || id <= 0 ) {
             return res.status(400).json({ message: "Invalid extra ID." })
         }
         // check if the request body is provided
@@ -103,7 +103,7 @@ export const updateExtra = async (req: Request, res: Response) => {
             return res.status(400).json({ message: "Please provide a valid extra name." })
         }
         // validate the price
-        if (typeof price !== "number" || !Number.isFinite(price) || price < 0 || price > 99999999.99) {
+        if (typeof price !== "number" || !Number.isFinite(price) || price < 0 ) {
             return res.status(400).json({ message: "Please provide a valid price." })
         }
         // validate availability
@@ -147,7 +147,7 @@ export const deleteExtra = async (req: Request, res: Response) => {
     try {
         const id = Number(req.params.id)
         // validate the extra ID
-        if (!Number.isInteger(id) || id <= 0 || id > 2147483647) {
+        if (!Number.isInteger(id) || id <= 0 ) {
             return res.status(400).json({ message: "Invalid extra ID." })
         }
         // delete the extra
@@ -172,7 +172,7 @@ export const updateExtraAvailability = async (req: Request, res: Response) => {
     try {
         const id = Number(req.params.id)
         // validate the extra ID
-        if (!Number.isInteger(id) || id <= 0 || id > 2147483647) {
+        if (!Number.isInteger(id) || id <= 0 ) {
             return res.status(400).json({ message: "Invalid extra ID." })
         }
         // check if the request body is provided

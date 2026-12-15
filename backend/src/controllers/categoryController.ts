@@ -8,7 +8,7 @@ export const createCategory = async (req: Request, res: Response) => {
         const { restaurant_id, name, description }: CategoryDetails = req.body
 
         // check if the required fields are filled in
-        if (!Number.isInteger(restaurant_id) || restaurant_id <= 0 || restaurant_id > 2147483647) {
+        if (!Number.isInteger(restaurant_id) || restaurant_id <= 0 ) {
             return res.status(400).json({ message: "Invalid restaurant ID." })
         }
         if (!name || !name.trim()) {
@@ -62,7 +62,7 @@ export const getCategoryById = async (req: Request, res: Response) => {
     try {
         const id = Number(req.params.id)
         // check if the category ID is valid
-        if (!Number.isInteger(id) || id <= 0 || id > 2147483647) {
+        if (!Number.isInteger(id) || id <= 0 ) {
             return res.status(400).json({ message: "Invalid category ID." })
         }
         // retrieve the selected category
@@ -83,7 +83,7 @@ export const updateCategory = async (req: Request, res: Response) => {
     try {
         const id = Number(req.params.id)
         // check if the category ID is valid
-        if (!Number.isInteger(id) || id <= 0 || id > 2147483647) {
+        if (!Number.isInteger(id) || id <= 0 ) {
             return res.status(400).json({ message: "Invalid category ID." })
         }
         const { name, description } = req.body
@@ -126,7 +126,7 @@ export const deleteCategory = async (req: Request, res: Response) => {
     try {
         const id = Number(req.params.id)
         // check if the category ID is valid
-        if (!Number.isInteger(id) || id <= 0 || id > 2147483647) {
+        if (!Number.isInteger(id) || id <= 0 ) {
             return res.status(400).json({ message: "Invalid category ID." })
         }
         // check if the category contains menu items

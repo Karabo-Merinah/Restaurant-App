@@ -15,7 +15,7 @@ export const createSide = async (req: Request, res: Response) => {
             return res.status(400).json({ message: "Please provide a valid side name." })
         }
         // validate the price
-        if (typeof price !== "number" || !Number.isFinite(price) || price < 0 || price > 99999999.99) {
+        if (typeof price !== "number" || !Number.isFinite(price) || price < 0 ) {
             return res.status(400).json({ message: "Please provide a valid price." })
         }
         // validate availability
@@ -60,7 +60,7 @@ export const getSideById = async (req: Request, res: Response) => {
     try {
         const id = Number(req.params.id)
         // validate the side ID
-        if (!Number.isInteger(id) || id <= 0 || id > 2147483647) {
+        if (!Number.isInteger(id) || id <= 0 ) {
             return res.status(400).json({ message: "Invalid side ID." })
         }
         // retrieve the side
@@ -83,7 +83,7 @@ export const updateSide = async (req: Request, res: Response) => {
         const id = Number(req.params.id)
 
         // validate the side ID
-        if (!Number.isInteger(id) || id <= 0 || id > 2147483647) {
+        if (!Number.isInteger(id) || id <= 0 ) {
             return res.status(400).json({ message: "Invalid side ID." })
         }
 
@@ -100,7 +100,7 @@ export const updateSide = async (req: Request, res: Response) => {
         }
 
         // validate the price
-        if (typeof price !== "number" || !Number.isFinite(price) || price < 0 || price > 99999999.99) {
+        if (typeof price !== "number" || !Number.isFinite(price) || price < 0 ) {
             return res.status(400).json({ message: "Please provide a valid price." })
         }
 
@@ -150,7 +150,7 @@ export const deleteSide = async (req: Request, res: Response) => {
         const id = Number(req.params.id)
 
         // validate the side ID
-        if (!Number.isInteger(id) || id <= 0 || id > 2147483647) {
+        if (!Number.isInteger(id) || id <= 0 ) {
             return res.status(400).json({ message: "Invalid side ID." })
         }
         // delete the side
@@ -175,7 +175,7 @@ export const updateSideAvailability = async (req: Request, res: Response) => {
         const id = Number(req.params.id)
 
         // validate the side ID
-        if (!Number.isInteger(id) || id <= 0 || id > 2147483647) {
+        if (!Number.isInteger(id) || id <= 0 ) {
             return res.status(400).json({ message: "Invalid side ID." })
         }
         // check if the request body is provided

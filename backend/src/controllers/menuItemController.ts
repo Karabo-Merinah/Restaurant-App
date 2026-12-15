@@ -7,7 +7,7 @@ export const createMenuItem = async (req: Request, res: Response) => {
     try {
         const { category_id, name, description, price, is_available = true }: MenuItemDetails = req.body
         // check if the required fields are provided
-        if (!Number.isInteger(category_id) || category_id <= 0 || category_id > 2147483647) {
+        if (!Number.isInteger(category_id) || category_id <= 0 ) {
             return res.status(400).json({ message: "Invalid category ID." })
         }
         if (!name || !name.trim()) {
@@ -71,7 +71,7 @@ export const getMenuItemsByCategory = async (req: Request, res: Response) => {
     try {
         const category_id = Number(req.params.category_id)
         // check if the category ID is valid
-        if (!Number.isInteger(category_id) || category_id <= 0 || category_id > 2147483647) {
+        if (!Number.isInteger(category_id) || category_id <= 0 ) {
             return res.status(400).json({ message: "Invalid category ID." })
         }
 
@@ -101,7 +101,7 @@ export const getMenuItemById = async (req: Request, res: Response) => {
     try {
         const id = Number(req.params.id)
         // check if the menu item ID is valid
-        if (!Number.isInteger(id) || id <= 0 || id > 2147483647) {
+        if (!Number.isInteger(id) || id <= 0 ) {
             return res.status(400).json({ message: "Invalid menu item ID." })
         }
         // retrieve the selected menu item
@@ -125,12 +125,12 @@ export const updateMenuItem = async (req: Request, res: Response) => {
         const id = Number(req.params.id)
         const { category_id, name, description, price, is_available }: MenuItemDetails = req.body
         // check if the menu item ID is valid
-        if (!Number.isInteger(id) || id <= 0 || id > 2147483647) {
+        if (!Number.isInteger(id) || id <= 0 ) {
             return res.status(400).json({ message: "Invalid menu item ID." })
         }
 
         // check if the category ID is valid
-        if (!Number.isInteger(category_id) || category_id <= 0 || category_id > 2147483647) {
+        if (!Number.isInteger(category_id) || category_id <= 0 ) {
             return res.status(400).json({ message: "Invalid category ID." })
         }
 
@@ -145,7 +145,7 @@ export const updateMenuItem = async (req: Request, res: Response) => {
         }
 
         // validate the price
-        if (typeof price !== "number" || !Number.isFinite(price) || price < 0 || price > 99999999.99) {
+        if (typeof price !== "number" || !Number.isFinite(price) || price < 0 ) {
             return res.status(400).json({ message: "Please provide a valid price." })
         }
 
@@ -205,7 +205,7 @@ export const deleteMenuItem = async (req: Request, res: Response) => {
     try {
         const id = Number(req.params.id)
         // Check if the menu item id is valid
-        if (!Number.isInteger(id) || id <= 0 || id > 2147483647) {
+        if (!Number.isInteger(id) || id <= 0 ) {
             return res.status(400).json({ message: "Invalid menu item ID." })
         }
         // delete the menu item
@@ -258,7 +258,7 @@ export const updateMenuItemAvailability = async (req: Request, res: Response) =>
         const id = Number(req.params.id)
         const { is_available } = req.body
         //  check if the menu item ID is valid
-        if (!Number.isInteger(id) || id <= 0 || id > 2147483647) {
+        if (!Number.isInteger(id) || id <= 0 ) {
             return res.status(400).json({message: "Invalid menu item ID."})
         }
         // check if availability is a boolean

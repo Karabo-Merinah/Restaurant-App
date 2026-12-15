@@ -50,7 +50,7 @@ export const updateRestaurant = async (req: Request, res: Response) => {
     try {
         const id = Number(req.params.id)
         // check if the restaurant ID is valid
-        if (!Number.isInteger(id) || id <= 0 || id > 2147483647) {
+        if (!Number.isInteger(id) || id <= 0 ) {
             return res.status(400).json({ message: "Invalid restaurant ID." })
         }
         const { name, description, address, phone_number, email, opening_time, closing_time }: RestaurantDetails = req.body
