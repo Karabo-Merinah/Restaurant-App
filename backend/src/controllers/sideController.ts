@@ -7,7 +7,7 @@ export const createSide = async (req: Request, res: Response) => {
     try {
         // check if the request body is provided
         if (!req.body) {
-            return res.status(400).json({message: "Please provide side details."})
+            return res.status(400).json({ message: "Please provide side details." })
         }
         const { name, price, is_available }: SideDetails = req.body
         // validate the side name
@@ -41,5 +41,17 @@ export const createSide = async (req: Request, res: Response) => {
             return res.status(409).json({ message: "Side already exists." })
         }
         return res.status(500).json({ message: "Could not create side." })
+    }
+}
+
+export const getSides = async (req: Request, res: Response) => {
+    try {
+        // retrieve all sides from the database
+        const result = await pool.query("SELECT * FROM sides ORDER BY name ASC")
+        return res.status(200).json({ sides: result.rows })
+    }
+    catch (error) {
+        console.log(error)
+        return res.status(500).json({ message: "Could not retrieve sides." })
     }
 }
