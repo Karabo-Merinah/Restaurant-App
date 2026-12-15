@@ -444,7 +444,6 @@ export const updateOrderStatus = async (req: Request, res: Response) => {
         }
         // check if the order exists
         const result = await pool.query("SELECT * FROM orders WHERE id = $1", [id])
-
         if (result.rows.length === 0) {
             return res.status(404).json({ message: "Order not found." })
         }
@@ -453,21 +452,24 @@ export const updateOrderStatus = async (req: Request, res: Response) => {
         if (order.status === "delivered" || order.status === "cancelled") {
             return res.status(400).json({ message: "This order cannot be updated." })
         }
-        // only unpaid pending orders can be cancelled for now
+        // only unpaid pending orders can be cancelled
         if (status === "cancelled" && (order.payment_status === "paid" || order.status !== "pending")) {
             return res.status(400).json({ message: "This order cannot be cancelled." })
+        }
+        // prevent cancellation while a payment has been initialized
+        if (status === "cancelled" && order.payment_reference) {
+            return res.status(400).json({ message: "An initialized payment must be resolved before cancellation." })
         }
         // payment must be completed before processing the order
         if (status !== "cancelled" && order.payment_status !== "paid") {
             return res.status(400).json({ message: "Order payment has not been completed." })
         }
         // ensure the order follows the correct status
-        if ((status === "confirmed" && order.status !== "pending") ||(status === "preparing" && order.status !== "confirmed") || (status === "out_for_delivery" && order.status !== "preparing") ||
-            (status === "delivered" && order.status !== "out_for_delivery")) {
+        if ((status === "confirmed" && order.status !== "pending") ||(status === "preparing" && order.status !== "confirmed") ||(status === "out_for_delivery" && order.status !== "preparing") ||(status === "delivered" && order.status !== "out_for_delivery")) {
             return res.status(400).json({ message: "Invalid order status change." })
         }
         // update the order status
-        const updatedOrder = await pool.query(`UPDATE orders SET status = $1 WHERE id = $2 AND status = $3 AND payment_status = $4 RETURNING *`,
+        const updatedOrder = await pool.query(`UPDATE orders SET status = $1 WHERE id = $2 AND status = $3 AND payment_status = $4  AND ($1 <> 'cancelled' OR payment_reference IS NULL) RETURNING *`,
             [status, id, order.status, order.payment_status]
         )
         // check if the order was changed by another request
