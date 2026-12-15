@@ -10,6 +10,7 @@ import extraRoutes from "./routes/extraRoute"
 import menuItemOptionRoutes from "./routes/menuItemOptionRoutes"
 import paymentMethodRoutes from "./routes/paymentMethodRoute"
 import orderRoutes from "./routes/orderRoutes"
+import paymentRoutes from "./routes/paymentRoute"
 
 const app = express()
 const PORT = Number(process.env.PORT) || 5000
@@ -27,6 +28,7 @@ app.use("/api/extras",extraRoutes)
 app.use("/api/menu-item-options", menuItemOptionRoutes)
 app.use("/api/payment-methods", paymentMethodRoutes)
 app.use("/api/orders", orderRoutes)
+app.use("/api/payments", paymentRoutes)
 
 // test route
 app.get("/", (req, res) => {
