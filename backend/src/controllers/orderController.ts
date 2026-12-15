@@ -425,3 +425,58 @@ export const getAllOrders = async (req: Request, res: Response) => {
         return res.status(500).json({ message: "Could not retrieve orders." })
     }
 }
+
+// update order status
+export const updateOrderStatus = async (req: Request, res: Response) => {
+    try {
+        const id = Number(req.params.id)
+        if (!Number.isInteger(id) || id <= 0) {
+            return res.status(400).json({ message: "Invalid order ID." })
+        }
+        if (!req.body) {
+            return res.status(400).json({ message: "Request body is required." })
+        }
+        const { status } = req.body
+        // validate order status
+        const validStatuses = ["confirmed", "preparing", "out_for_delivery", "delivered", "cancelled"]
+        if (!validStatuses.includes(status)) {
+            return res.status(400).json({ message: "Invalid order status." })
+        }
+        // check if the order exists
+        const result = await pool.query("SELECT * FROM orders WHERE id = $1", [id])
+
+        if (result.rows.length === 0) {
+            return res.status(404).json({ message: "Order not found." })
+        }
+        const order = result.rows[0]
+        // completed and cancelled orders cannot be updated
+        if (order.status === "delivered" || order.status === "cancelled") {
+            return res.status(400).json({ message: "This order cannot be updated." })
+        }
+        // only unpaid pending orders can be cancelled for now
+        if (status === "cancelled" && (order.payment_status === "paid" || order.status !== "pending")) {
+            return res.status(400).json({ message: "This order cannot be cancelled." })
+        }
+        // payment must be completed before processing the order
+        if (status !== "cancelled" && order.payment_status !== "paid") {
+            return res.status(400).json({ message: "Order payment has not been completed." })
+        }
+        // ensure the order follows the correct status
+        if ((status === "confirmed" && order.status !== "pending") ||(status === "preparing" && order.status !== "confirmed") || (status === "out_for_delivery" && order.status !== "preparing") ||
+            (status === "delivered" && order.status !== "out_for_delivery")) {
+            return res.status(400).json({ message: "Invalid order status change." })
+        }
+        // update the order status
+        const updatedOrder = await pool.query(`UPDATE orders SET status = $1 WHERE id = $2 AND status = $3 AND payment_status = $4 RETURNING *`,
+            [status, id, order.status, order.payment_status]
+        )
+        // check if the order was changed by another request
+        if (updatedOrder.rows.length === 0) {
+            return res.status(409).json({ message: "Order has changed. Please try again." })
+        }
+        return res.status(200).json({ message: "Order status updated successfully.", order: updatedOrder.rows[0] })
+    } catch (error) {
+        console.log(error)
+        return res.status(500).json({ message: "Could not update order status." })
+    }
+}
