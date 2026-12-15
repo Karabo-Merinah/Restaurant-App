@@ -63,3 +63,23 @@ export const getExtras = async (req: Request, res: Response) => {
         return res.status(500).json({ message: "Could not retrieve extras." })
     }
 }
+// Retrieve an extra by ID
+export const getExtraById = async (req: Request, res: Response) => {
+    try {
+        const id = Number(req.params.id)
+        // validate the extra ID
+        if (!Number.isInteger(id) || id <= 0 || id > 2147483647) {
+            return res.status(400).json({ message: "Invalid extra ID." })
+        }
+        // retrieve the extra
+        const result = await pool.query("SELECT * FROM extras WHERE id = $1", [id] )
+        if (result.rows.length === 0) {
+            return res.status(404).json({ message: "Extra not found." })
+        }
+        return res.status(200).json({ extra: result.rows[0] })
+    }
+    catch (error) {
+        console.log(error)
+        return res.status(500).json({ message: "Could not retrieve extra." })
+    }
+}

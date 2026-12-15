@@ -6,7 +6,7 @@ import restaurantRoutes from "./routes/restaurantRoutes"
 import categoryRoutes from "./routes/categoryRoutes"
 import menuItemRoutes from "./routes/menuItemRoutes"
 import sideRoutes from "./routes/sideRoutes"
-
+import extraRoutes from "./routes/extraRoute"
 
 const app = express()
 const PORT = Number(process.env.PORT) || 5000
@@ -20,6 +20,7 @@ app.use("/api/restaurant", restaurantRoutes)
 app.use("/api/categories", categoryRoutes)
 app.use("/api/menu-items", menuItemRoutes)
 app.use("/api/sides", sideRoutes)
+app.use("/api/extras",extraRoutes)
 
 // test route
 app.get("/", (req, res) => {
