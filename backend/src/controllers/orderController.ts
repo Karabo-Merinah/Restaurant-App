@@ -360,3 +360,68 @@ export const getUserOrders = async (req: Request, res: Response) => {
         return res.status(500).json({ message: "Could not retrieve order history." })
     }
 }
+
+// get complete order details
+export const getOrderById = async (req: Request, res: Response) => {
+    try {
+        const id = Number(req.params.id)
+        const user_id = res.locals.userId
+        const role = res.locals.role
+
+        if (!Number.isInteger(id) || id <= 0) {
+            return res.status(400).json({ message: "Invalid order ID." })
+        }
+
+        // get order details
+        const result = await pool.query( `SELECT orders.*, restaurants.name AS restaurant_name
+             FROM orders JOIN restaurants ON orders.restaurant_id = restaurants.id
+             WHERE orders.id = $1`,
+            [id]
+        )
+
+        if (result.rows.length === 0) {
+            return res.status(404).json({ message: "Order not found." })
+        }
+        const order = result.rows[0]
+        // customers can only view their own orders
+        if (role !== "admin" && order.user_id !== user_id) {
+            return res.status(403).json({ message: "Access denied." })
+        }
+
+        // get items belonging to the order
+        const orderItems = await pool.query("SELECT * FROM order_items WHERE order_id = $1 ORDER BY id",[id]
+        )
+
+        const items = []
+        // get sides and extras for each item
+        for (const item of orderItems.rows) {
+            const sides = await pool.query( "SELECT * FROM order_item_sides WHERE order_item_id = $1", [item.id]
+            )
+            const extras = await pool.query( "SELECT * FROM order_item_extras WHERE order_item_id = $1",[item.id]
+            )
+            items.push({ ...item, sides: sides.rows, extras: extras.rows })
+        }
+        return res.status(200).json({ order, items })
+
+    } catch (error) {
+        console.log(error)
+        return res.status(500).json({ message: "Could not retrieve order details." })
+    }
+}
+
+// get all customer orders for admin
+export const getAllOrders = async (req: Request, res: Response) => {
+    try {
+        const result = await pool.query( `SELECT orders.*, users.first_name, users.last_name, users.email,   restaurants.name AS restaurant_name
+             FROM orders JOIN users ON orders.user_id = users.id
+             JOIN restaurants ON orders.restaurant_id = restaurants.id
+             ORDER BY orders.created_at DESC`
+        )
+
+        return res.status(200).json(result.rows)
+
+    } catch (error) {
+        console.log(error)
+        return res.status(500).json({ message: "Could not retrieve orders." })
+    }
+}
