@@ -116,3 +116,29 @@ export const updatePaymentMethod = async (req: Request, res: Response) => {
         return res.status(500).json({message: "Could not update payment method." })
     }
 }
+
+export const deletePaymentMethod = async (req: Request, res: Response) => {
+    try {
+        const id = Number(req.params.id)
+        const user_id = res.locals.userId
+
+        if (!Number.isInteger(id) || id <= 0) {
+            return res.status(400).json({message: "Invalid payment method ID."})
+        }
+        // delete payment method belonging to the user
+        const result = await pool.query(`DELETE FROM payment_methods WHERE id = $1 AND user_id = $2 RETURNING id`,
+            [id, user_id]
+        )
+        if (result.rows.length === 0) {
+            return res.status(404).json({message: "Payment method not found."})
+        }
+        return res.status(200).json({message: "Payment method deleted successfully."})
+
+    } catch (error) {
+        console.log(error)
+        if (error instanceof DatabaseError && error.code === "23503") {
+            return res.status(409).json({message: "Payment method is linked to an existing order."})
+        }
+        return res.status(500).json({message: "Could not delete payment method." })
+    }
+}
