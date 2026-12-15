@@ -99,3 +99,30 @@ export const getMenuItemSides = async (req: Request, res: Response) => {
         return res.status(500).json({ message: "Failed to retrieve menu item sides" })
     }
 }
+export const getMenuItemExtras = async (req: Request, res: Response) => {
+    try {
+        const menu_item_id = Number(req.params.menu_item_id)
+        if (!Number.isInteger(menu_item_id) || menu_item_id <= 0 || menu_item_id > 2147483647) {
+            return res.status(400).json({ message: "Invalid menu item ID" })
+        }
+        // check if the menu item exists
+        const menuItem = await pool.query( "SELECT id FROM menu_items WHERE id = $1", [menu_item_id]
+        )
+
+        if (menuItem.rows.length === 0) {
+            return res.status(404).json({ message: "Menu item not found" })
+        }
+
+        // get available extras assigned to the menu item
+        const result = await pool.query( `SELECT extras.* FROM extras JOIN menu_item_extras ON extras.id = menu_item_extras.extra_id
+             WHERE menu_item_extras.menu_item_id = $1 AND extras.is_available = true ORDER BY extras.name ASC`,
+            [menu_item_id]
+        )
+
+        return res.status(200).json(result.rows)
+
+    } catch (error) {
+        console.error(error)
+        return res.status(500).json({ message: "Failed to retrieve menu item extras" })
+    }
+}
