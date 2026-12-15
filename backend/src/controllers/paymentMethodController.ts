@@ -3,6 +3,44 @@ import { DatabaseError } from "pg"
 import pool from "../config/db"
 import { PaymentMethodDetails } from "../types/paymentMethod"
 
+export const addPaymentMethod = async (req: Request, res: Response) => {
+    try {
+        const user_id = res.locals.userId
+
+        if (!req.body) {
+            return res.status(400).json({ message: "Request body is required." })
+        }
+        const {cardholder_name,card_type,last_four_digits,expiry_month,expiry_year}: PaymentMethodDetails = req.body
+        // validate card details
+        if (typeof cardholder_name !== "string" || !cardholder_name.trim() || typeof card_type !== "string" || !card_type.trim() ) {
+            return res.status(400).json({ message: "Card details are required." })
+        }
+
+        // validate the last four digits
+        if ( typeof last_four_digits !== "string" || last_four_digits.length !== 4 ||!last_four_digits.split("").every(digit => digit >= "0" && digit <= "9") ) {
+            return res.status(400).json({ message: "Invalid card digits." })
+        }
+
+        // validate expiry date
+        const currentDate = new Date()
+        const currentYear = currentDate.getFullYear()
+        const currentMonth = currentDate.getMonth() + 1
+
+        if (!Number.isInteger(expiry_month) ||expiry_month < 1 ||expiry_month > 12 ||!Number.isInteger(expiry_year) ||expiry_year < currentYear ||(expiry_year === currentYear && expiry_month < currentMonth) ) {
+            return res.status(400).json({ message: "Invalid expiry date." })
+        }
+        // save payment method
+        const result = await pool.query( `INSERT INTO payment_methods (user_id, cardholder_name, card_type, last_four_digits, expiry_month, expiry_year, is_default)
+            VALUES ($1, $2, $3, $4, $5, $6, false) RETURNING *`,
+            [user_id,cardholder_name.trim(),card_type.trim(),last_four_digits,expiry_month,expiry_year ]
+        )
+        return res.status(201).json({message: "Payment method added successfully.",payment_method: result.rows[0] })
+    } catch (error) {
+        console.log(error)
+        return res.status(500).json({message: "Could not add payment method." })
+    }
+}
+
 export const getPaymentMethods = async (req: Request, res: Response) => {
     try {
         const user_id = res.locals.userId
