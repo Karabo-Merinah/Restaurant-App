@@ -252,3 +252,30 @@ export const searchMenuItems = async (req: Request, res: Response) => {
         return res.status(500).json({ message: "Could not search menu items." })
     }
 }
+
+export const updateMenuItemAvailability = async (req: Request, res: Response) => {
+    try {
+        const id = Number(req.params.id)
+        const { is_available } = req.body
+        //  check if the menu item ID is valid
+        if (!Number.isInteger(id) || id <= 0 || id > 2147483647) {
+            return res.status(400).json({message: "Invalid menu item ID."})
+        }
+        // check if availability is a boolean
+        if (typeof is_available !== "boolean") {
+            return res.status(400).json({message: "Availability must be true or false."})
+        }
+        // update the menu item availability
+        const result = await pool.query(`UPDATE menu_items SET is_available = $1 WHERE id = $2 RETURNING *`, [is_available, id]
+        )
+        // check if the menu item exists
+        if (result.rows.length === 0) {
+            return res.status(404).json({message: "Menu item not found."})
+        }
+        return res.status(200).json({message: "Menu item availability updated successfully.",menu_item: result.rows[0]})
+    }
+    catch (error) {
+        console.log(error)
+        return res.status(500).json({message: "Could not update menu item availability."})
+    }
+}
