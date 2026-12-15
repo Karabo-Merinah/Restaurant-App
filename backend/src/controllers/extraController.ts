@@ -166,3 +166,33 @@ export const deleteExtra = async (req: Request, res: Response) => {
         return res.status(500).json({ message: "Could not delete extra." })
     }
 }
+
+// Update extra availability
+export const updateExtraAvailability = async (req: Request, res: Response) => {
+    try {
+        const id = Number(req.params.id)
+        // validate the extra ID
+        if (!Number.isInteger(id) || id <= 0 || id > 2147483647) {
+            return res.status(400).json({ message: "Invalid extra ID." })
+        }
+        // check if the request body is provided
+        if (!req.body) {
+            return res.status(400).json({ message: "Please provide availability." })
+        }
+        const { is_available } = req.body
+        // validate availability
+        if (typeof is_available !== "boolean") {
+            return res.status(400).json({ message: "Availability must be true or false." })
+        }
+        // update the extra availability
+        const result = await pool.query(`UPDATE extras SET is_available = $1 WHERE id = $2 RETURNING *`,[is_available, id])
+        if (result.rows.length === 0) {
+            return res.status(404).json({ message: "Extra not found." })
+        }
+        return res.status(200).json({message: "Extra availability updated successfully.",extra: result.rows[0]})
+    }
+    catch (error) {
+        console.log(error)
+        return res.status(500).json({message: "Could not update extra availability."})
+    }
+}
