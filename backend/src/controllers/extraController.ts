@@ -83,3 +83,61 @@ export const getExtraById = async (req: Request, res: Response) => {
         return res.status(500).json({ message: "Could not retrieve extra." })
     }
 }
+
+// Update an extra
+export const updateExtra = async (req: Request, res: Response) => {
+    try {
+        const id = Number(req.params.id)
+        // validate the extra ID
+        if (!Number.isInteger(id) || id <= 0 || id > 2147483647) {
+            return res.status(400).json({ message: "Invalid extra ID." })
+        }
+        // check if the request body is provided
+        if (!req.body) {
+            return res.status(400).json({ message: "Please provide extra details." })
+        }
+        const { name, price, is_available }: ExtraDetails = req.body
+
+        // validate the extra name
+        if (typeof name !== "string" || !name.trim() || name.trim().length > 100) {
+            return res.status(400).json({ message: "Please provide a valid extra name." })
+        }
+        // validate the price
+        if (typeof price !== "number" || !Number.isFinite(price) || price < 0 || price > 99999999.99) {
+            return res.status(400).json({ message: "Please provide a valid price." })
+        }
+        // validate availability
+        if (typeof is_available !== "boolean") {
+            return res.status(400).json({ message: "Availability must be true or false." })
+        }
+        // check if the extra exists
+        const extra = await pool.query("SELECT id FROM extras WHERE id = $1", [id] )
+        if (extra.rows.length === 0) {
+            return res.status(404).json({ message: "Extra not found." })
+        }
+        // check if another extra has the same name
+        const existing_extra = await pool.query( "SELECT id FROM extras WHERE LOWER(name) = LOWER($1) AND id != $2", [name.trim(), id]
+        )
+        if (existing_extra.rows.length > 0) {
+            return res.status(409).json({ message: "Extra already exists." })
+        }
+        // update the extra details
+        const result = await pool.query( `UPDATE extras SET name = $1, price = $2, is_available = $3 WHERE id = $4 RETURNING *`,
+            [name.trim(), price, is_available, id]
+        )
+
+        if (result.rows.length === 0) {
+            return res.status(404).json({ message: "Extra not found." })
+        }
+        return res.status(200).json({message: "Extra updated successfully.",extra: result.rows[0] })
+    }
+    catch (error) {
+        console.log(error)
+
+        // prevent concurrent duplicate entries
+        if (error instanceof DatabaseError && error.code === "23505") {
+            return res.status(409).json({ message: "Extra already exists." })
+        }
+        return res.status(500).json({ message: "Could not update extra." })
+    }
+}
