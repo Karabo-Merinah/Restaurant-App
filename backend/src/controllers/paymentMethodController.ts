@@ -142,3 +142,52 @@ export const deletePaymentMethod = async (req: Request, res: Response) => {
         return res.status(500).json({message: "Could not delete payment method." })
     }
 }
+
+export const setDefaultPaymentMethod = async (req: Request, res: Response) => {
+    const id = Number(req.params.id)
+    const user_id = res.locals.userId
+    if (!Number.isInteger(id) || id <= 0) {
+        return res.status(400).json({message: "Invalid payment method ID."})
+    }
+    const client = await pool.connect().catch(error => {
+        console.log(error)
+        return null
+    })
+
+    if (!client) {
+        return res.status(500).json({message: "Database connection failed." })
+    }
+
+    try {
+        await client.query("BEGIN")
+        // prevent simultaneous default card changes
+        await client.query("SELECT id FROM users WHERE id = $1 FOR UPDATE",[user_id]
+        )
+
+        // check if the payment method belongs to the user
+        const paymentMethod = await client.query("SELECT id FROM payment_methods WHERE id = $1 AND user_id = $2 FOR UPDATE",[id, user_id]
+        )
+
+        if (paymentMethod.rows.length === 0) {
+            await client.query("ROLLBACK")
+            return res.status(404).json({message: "Payment method not found."})
+        }
+
+        // remove the previous default card
+        await client.query( "UPDATE payment_methods SET is_default = false WHERE user_id = $1", [user_id]
+        )
+        // set the selected card as default
+        const result = await client.query( `UPDATE payment_methods SET is_default = true WHERE id = $1 AND user_id = $2  RETURNING *`,
+            [id, user_id]
+        )
+
+        await client.query("COMMIT")
+        return res.status(200).json({message: "Default payment method updated successfully.",payment_method: result.rows[0] })
+    } catch (error) {
+        await client.query("ROLLBACK")
+        console.log(error)
+        return res.status(500).json({message: "Could not update default payment method." })
+    } finally {
+        client.release()
+    }
+}
