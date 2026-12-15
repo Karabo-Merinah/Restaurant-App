@@ -1,23 +1,188 @@
 import { Request, Response } from "express"
+import { Pool, PoolClient } from "pg"
 import pool from "../config/db"
-import { CheckoutDetails } from "../types/order"
+import { CheckoutDetails, PlaceOrderDetails } from "../types/order"
+
+// reusable function to calculate the order total
+const calculateTotal = async ({ restaurant_id, items }: CheckoutDetails, db: Pool | PoolClient = pool) => {
+
+    // validate restaurant ID
+    if (!Number.isInteger(restaurant_id) || restaurant_id <= 0) {
+        return { error: "Invalid restaurant ID.", status: 400 }
+    }
+    // check if the cart has items
+    if (!Array.isArray(items) || items.length === 0) {
+        return { error: "Your cart is empty.", status: 400 }
+    }
+    // check if the restaurant exists
+    const restaurant = await db.query("SELECT id FROM restaurants WHERE id = $1", [restaurant_id])
+
+    if (restaurant.rows.length === 0) {
+        return { error: "Restaurant not found.", status: 404 }
+    }
+    let subtotal = 0
+    const orderItems = []
+
+    // calculate the price of each item
+    for (const item of items) {
+
+        if (!item || typeof item !== "object") {
+            return { error: "Invalid cart item.", status: 400 }
+        }
+
+        if (!Number.isInteger(item.menu_item_id) || item.menu_item_id <= 0) {
+            return { error: "Invalid menu item ID.", status: 400 }
+        }
+
+        if (!Number.isInteger(item.quantity) || item.quantity <= 0) {
+            return { error: "Invalid item quantity.", status: 400 }
+        }
+
+        // check if sides and extras are arrays
+        if (!Array.isArray(item.sides) || !Array.isArray(item.extras)) {
+            return { error: "Invalid sides or extras.", status: 400 }
+        }
+
+        // allow a maximum of two included sides
+        if (item.sides.length > 2) {
+            return { error: "You can only select up to two included sides.", status: 400 }
+        }
+
+        // prevent duplicate sides and extras
+        if (new Set(item.sides).size !== item.sides.length || new Set(item.extras).size !== item.extras.length) {
+            return { error: "Duplicate sides or extras are not allowed.", status: 400 }
+        }
+
+        // validate special instructions
+        if (item.special_instructions !== undefined && typeof item.special_instructions !== "string") {
+            return { error: "Invalid special instructions.", status: 400 }
+        }
+
+        // get the menu item and its price
+        const menuItem = await db.query(
+            `SELECT menu_items.id, menu_items.name, menu_items.price
+             FROM menu_items JOIN categories ON menu_items.category_id = categories.id
+             WHERE menu_items.id = $1 AND categories.restaurant_id = $2 AND menu_items.is_available = true`,
+            [item.menu_item_id, restaurant_id]
+        )
+
+        if (menuItem.rows.length === 0) {
+            return { error: "Menu item not found or unavailable.", status: 404 }
+        }
+
+        const food = menuItem.rows[0]
+
+        // work with cents to avoid decimal calculation errors
+        const basePrice = Math.round(Number(food.price) * 100)
+
+        let extrasTotal = 0
+        const selectedSides = []
+        const selectedExtras = []
+
+        // validate selected sides
+        for (const side_id of item.sides) {
+
+            if (!Number.isInteger(side_id) || side_id <= 0) {
+                return { error: "Invalid side ID.", status: 400 }
+            }
+
+            const side = await db.query(
+                `SELECT sides.id, sides.name FROM sides
+                 JOIN menu_item_sides ON sides.id = menu_item_sides.side_id
+                 WHERE sides.id = $1 AND menu_item_sides.menu_item_id = $2 AND sides.is_available = true`,
+                [side_id, item.menu_item_id]
+            )
+
+            if (side.rows.length === 0) {
+                return { error: "Selected side is unavailable for this meal.", status: 400 }
+            }
+
+            // included sides do not increase the price
+            selectedSides.push({ id: side.rows[0].id, name: side.rows[0].name, price: 0 })
+        }
+
+        // validate selected extras and calculate their prices
+        for (const extra_id of item.extras) {
+
+            if (!Number.isInteger(extra_id) || extra_id <= 0) {
+                return { error: "Invalid extra ID.", status: 400 }
+            }
+
+            const extra = await db.query(
+                `SELECT extras.id, extras.name, extras.price FROM extras
+                 JOIN menu_item_extras ON extras.id = menu_item_extras.extra_id
+                 WHERE extras.id = $1 AND menu_item_extras.menu_item_id = $2 AND extras.is_available = true`,
+                [extra_id, item.menu_item_id]
+            )
+            if (extra.rows.length === 0) {
+                return { error: "Selected extra is unavailable for this meal.", status: 400 }
+            }
+
+            const extraPrice = Math.round(Number(extra.rows[0].price) * 100)
+            extrasTotal += extraPrice
+            selectedExtras.push({ id: extra.rows[0].id, name: extra.rows[0].name, price: extraPrice / 100 })
+        }
+
+        // calculate the price including extras and quantity
+        const unitPrice = basePrice + extrasTotal
+        const totalPrice = unitPrice * item.quantity
+
+        subtotal += totalPrice
+
+        orderItems.push({
+            menu_item_id: food.id,
+            item_name: food.name,
+            quantity: item.quantity,
+            price: basePrice / 100,
+            extras_total: extrasTotal / 100,
+            unit_price: unitPrice / 100,
+            total_price: totalPrice / 100,
+            sides: selectedSides,
+            extras: selectedExtras,
+            special_instructions: item.special_instructions || ""
+        })
+    }
+
+    // delivery charge of R25 in cents
+    const delivery_fee = 2500
+    const total_amount = subtotal + delivery_fee
+
+    // validate the order total
+    if (!Number.isSafeInteger(total_amount) || total_amount > 9999999999) {
+        return { error: "Order total is too large.", status: 400 }
+    }
+
+    return {
+        restaurant_id,
+        items: orderItems,
+        subtotal: subtotal / 100,
+        delivery_fee: delivery_fee / 100,
+        total_amount: total_amount / 100
+    }
+}
 
 // get customer details for checkout
 export const getCheckoutDetails = async (req: Request, res: Response) => {
     try {
         const user_id = res.locals.userId
+
         // get customer details
-        const user = await pool.query(`SELECT id, first_name, last_name, email, phone_number, address FROM users WHERE id = $1`,
+        const user = await pool.query(
+            `SELECT id, first_name, last_name, email, phone_number, address FROM users WHERE id = $1`,
             [user_id]
         )
+
         if (user.rows.length === 0) {
             return res.status(404).json({ message: "User not found." })
         }
+
         // get saved payment methods
-        const paymentMethods = await pool.query(`SELECT id, cardholder_name, card_type, last_four_digits,expiry_month, expiry_year, is_default
+        const paymentMethods = await pool.query(
+            `SELECT id, cardholder_name, card_type, last_four_digits, expiry_month, expiry_year, is_default
              FROM payment_methods WHERE user_id = $1 ORDER BY is_default DESC, id DESC`,
             [user_id]
         )
+
         return res.status(200).json({ user: user.rows[0], payment_methods: paymentMethods.rows })
 
     } catch (error) {
@@ -32,136 +197,166 @@ export const calculateOrderTotal = async (req: Request, res: Response) => {
         if (!req.body) {
             return res.status(400).json({ message: "Request body is required." })
         }
-        const { restaurant_id, items }: CheckoutDetails = req.body
 
-        // validate restaurant ID
-        if (!Number.isInteger(restaurant_id) || restaurant_id <= 0) {
-            return res.status(400).json({ message: "Invalid restaurant ID." })
+        const result = await calculateTotal(req.body)
+
+        // check if the calculation failed
+        if ("error" in result) {
+            return res.status(result.status || 400).json({ message: result.error })
         }
 
-        // check if the cart has items
-        if (!Array.isArray(items) || items.length === 0) {
-            return res.status(400).json({ message: "Your cart is empty." })
-        }
-
-        // check if the restaurant exists
-        const restaurant = await pool.query("SELECT id FROM restaurants WHERE id = $1", [restaurant_id]
-        )
-
-        if (restaurant.rows.length === 0) {
-            return res.status(404).json({ message: "Restaurant not found." })
-        }
-
-        let subtotal = 0
-        const orderItems = []
-
-        // calculate the price of each item
-        for (const item of items) {
-            if (!item || typeof item !== "object") {
-                return res.status(400).json({ message: "Invalid cart item." })
-            }
-
-            if (!Number.isInteger(item.menu_item_id) || item.menu_item_id <= 0) {
-                return res.status(400).json({ message: "Invalid menu item ID." })
-            }
-
-            if (!Number.isInteger(item.quantity) || item.quantity <= 0) {
-                return res.status(400).json({ message: "Invalid item quantity." })
-            }
-
-            // check if sides and extras are arrays
-            if (!Array.isArray(item.sides) || !Array.isArray(item.extras)) {
-                return res.status(400).json({ message: "Invalid sides or extras." })
-            }
-
-            // allow a maximum of two included sides
-            if (item.sides.length > 2) {
-                return res.status(400).json({ message: "You can only select up to two included sides." })
-            }
-
-            // prevent duplicate sides and extras
-            if (new Set(item.sides).size !== item.sides.length || new Set(item.extras).size !== item.extras.length) {
-                return res.status(400).json({ message: "Duplicate sides or extras are not allowed." })
-            }
-            // get the menu item and its price
-            const menuItem = await pool.query(`SELECT menu_items.id, menu_items.name, menu_items.price  FROM menu_items JOIN categories ON menu_items.category_id = categories.id
-                 WHERE menu_items.id = $1  AND categories.restaurant_id = $2 AND menu_items.is_available = true`,
-                [item.menu_item_id, restaurant_id]
-            )
-
-            if (menuItem.rows.length === 0) {
-                return res.status(404).json({ message: "Menu item not found or unavailable." })
-            }
-
-            const food = menuItem.rows[0]
-
-            // work with cents to avoid decimal calculation errors
-            const basePrice = Math.round(Number(food.price) * 100)
-
-            let extrasTotal = 0
-
-            const selectedSides = []
-            const selectedExtras = []
-
-            // validate selected sides
-            for (const side_id of item.sides) {
-
-                if (!Number.isInteger(side_id) || side_id <= 0) {
-                    return res.status(400).json({ message: "Invalid side ID." })
-                }
-                const side = await pool.query(`SELECT sides.id, sides.name FROM sides JOIN menu_item_sides ON sides.id = menu_item_sides.side_id
-                     WHERE sides.id = $1 AND menu_item_sides.menu_item_id = $2 AND sides.is_available = true`,
-                    [side_id, item.menu_item_id]
-                )
-                if (side.rows.length === 0) {
-                    return res.status(400).json({ message: "Selected side is unavailable for this meal." })
-                }
-                // included sides do not increase the price
-                selectedSides.push({ id: side.rows[0].id, name: side.rows[0].name, price: 0 })
-            }
-            // validate selected extras and calculate their prices
-            for (const extra_id of item.extras) {
-                if (!Number.isInteger(extra_id) || extra_id <= 0) {
-                    return res.status(400).json({ message: "Invalid extra ID." })
-                }
-                const extra = await pool.query(`SELECT extras.id, extras.name, extras.price FROM extras  JOIN menu_item_extras ON extras.id = menu_item_extras.extra_id
-                     WHERE extras.id = $1 AND menu_item_extras.menu_item_id = $2 AND extras.is_available = true`,
-                    [extra_id, item.menu_item_id]
-                )
-                if (extra.rows.length === 0) {
-                    return res.status(400).json({ message: "Selected extra is unavailable for this meal." })
-                }
-                const extraPrice = Math.round(Number(extra.rows[0].price) * 100)
-                extrasTotal += extraPrice
-                selectedExtras.push({ id: extra.rows[0].id, name: extra.rows[0].name, price: extraPrice / 100 })
-            }
-
-            // calculate the price including extras and quantity
-            const unitPrice = basePrice + extrasTotal
-            const totalPrice = unitPrice * item.quantity
-
-            subtotal += totalPrice
-            orderItems.push({
-                menu_item_id: food.id, item_name: food.name,
-                quantity: item.quantity,
-                price: basePrice / 100,
-                extras_total: extrasTotal / 100,
-                unit_price: unitPrice / 100,
-                total_price: totalPrice / 100,
-                sides: selectedSides,
-                extras: selectedExtras,
-                special_instructions: item.special_instructions || ""
-            })
-        }
-        // delivery charge 
-        const delivery_fee = 25
-        const total_amount = subtotal + delivery_fee
-        return res.status(200).json({
-            restaurant_id, items: orderItems, subtotal: subtotal / 100, delivery_fee: delivery_fee / 100, total_amount: total_amount / 100
-        })
+        return res.status(200).json(result)
 
     } catch (error) {
         console.log(error)
         return res.status(500).json({ message: "Could not calculate order total." })
+    }
+}
+
+// place a new order
+export const placeOrder = async (req: Request, res: Response) => {
+    const user_id = res.locals.userId
+
+    if (!req.body) {
+        return res.status(400).json({ message: "Request body is required." })
+    }
+
+    const { restaurant_id, payment_method_id, delivery_address, phone_number, items }: PlaceOrderDetails = req.body
+
+    // validate payment method ID
+    if (!Number.isInteger(payment_method_id) || payment_method_id <= 0) {
+        return res.status(400).json({ message: "Invalid payment method ID." })
+    }
+
+    // validate delivery address
+    if (typeof delivery_address !== "string" || !delivery_address.trim()) {
+        return res.status(400).json({ message: "Delivery address is required." })
+    }
+
+    // validate contact number
+    if (typeof phone_number !== "string" || phone_number.length !== 10 || !phone_number.startsWith("0") ||
+        !phone_number.split("").every(digit => digit >= "0" && digit <= "9")) {
+        return res.status(400).json({ message: "Invalid contact number." })
+    }
+
+    const client = await pool.connect().catch(error => {
+        console.log(error)
+        return null
+    })
+
+    if (!client) {
+        return res.status(500).json({ message: "Database connection failed." })
+    }
+
+    try {
+        // start the transaction
+        await client.query("BEGIN")
+
+        // check if the payment method belongs to the user
+        const paymentMethod = await client.query(
+            `SELECT id, expiry_month, expiry_year FROM payment_methods
+             WHERE id = $1 AND user_id = $2 FOR SHARE`,
+            [payment_method_id, user_id]
+        )
+
+        if (paymentMethod.rows.length === 0) {
+            await client.query("ROLLBACK")
+            return res.status(404).json({ message: "Payment method not found." })
+        }
+
+        // check if the selected card has expired
+        const card = paymentMethod.rows[0]
+        const currentDate = new Date()
+        const currentYear = currentDate.getFullYear()
+        const currentMonth = currentDate.getMonth() + 1
+
+        if (card.expiry_year < currentYear || (card.expiry_year === currentYear && card.expiry_month < currentMonth)) {
+            await client.query("ROLLBACK")
+            return res.status(400).json({ message: "Selected card has expired." })
+        }
+
+        // calculate the order using database prices
+        const checkout = await calculateTotal({ restaurant_id, items }, client)
+
+        // check if the calculation failed
+        if ("error" in checkout) {
+            await client.query("ROLLBACK")
+            return res.status(checkout.status || 400).json({ message: checkout.error })
+        }
+
+        // create the order with pending payment
+        const orderResult = await client.query(
+            `INSERT INTO orders
+             (user_id, restaurant_id, payment_method_id, delivery_address, phone_number,
+              subtotal, delivery_fee, total_amount, status, payment_status)
+             VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10) RETURNING *`,
+            [user_id, restaurant_id, payment_method_id, delivery_address.trim(), phone_number,
+             checkout.subtotal, checkout.delivery_fee, checkout.total_amount, "pending", "pending"]
+        )
+
+        const order = orderResult.rows[0]
+
+        // save each item in the order
+        for (const item of checkout.items) {
+
+            const orderItemResult = await client.query(
+                `INSERT INTO order_items
+                 (order_id, menu_item_id, item_name, quantity, price, total_price, special_instructions)
+                 VALUES ($1, $2, $3, $4, $5, $6, $7) RETURNING id`,
+                [order.id, item.menu_item_id, item.item_name, item.quantity, item.price, item.total_price, item.special_instructions]
+            )
+
+            const order_item_id = orderItemResult.rows[0].id
+
+            // save the selected sides
+            for (const side of item.sides) {
+                await client.query(
+                    `INSERT INTO order_item_sides (order_item_id, side_id, side_name, price)
+                     VALUES ($1, $2, $3, $4)`,
+                    [order_item_id, side.id, side.name, side.price]
+                )
+            }
+
+            // save the selected extras
+            for (const extra of item.extras) {
+                await client.query(
+                    `INSERT INTO order_item_extras (order_item_id, extra_id, extra_name, price)
+                     VALUES ($1, $2, $3, $4)`,
+                    [order_item_id, extra.id, extra.name, extra.price]
+                )
+            }
+        }
+
+        // save all order details
+        await client.query("COMMIT")
+
+        return res.status(201).json({ message: "Order created successfully. Payment is pending.", order: order, items: checkout.items })
+    } catch (error) {
+        // undo all changes if something fails
+        await client.query("ROLLBACK")
+        console.log(error)
+        return res.status(500).json({ message: "Could not place order." })
+
+    } finally {
+        client.release()
+    }
+}
+
+// get the logged in user's order history
+export const getUserOrders = async (req: Request, res: Response) => {
+    try {
+        const user_id = res.locals.userId
+
+        const result = await pool.query(
+            `SELECT orders.*, restaurants.name AS restaurant_name, restaurants.image_url AS restaurant_image
+             FROM orders JOIN restaurants ON orders.restaurant_id = restaurants.id
+             WHERE orders.user_id = $1 ORDER BY orders.created_at DESC`,
+            [user_id]
+        )
+        return res.status(200).json(result.rows)
+
+    } catch (error) {
+        console.log(error)
+        return res.status(500).json({ message: "Could not retrieve order history." })
     }
 }
