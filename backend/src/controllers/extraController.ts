@@ -1,0 +1,52 @@
+import { Request, Response } from "express"
+import { DatabaseError } from "pg"
+import pool from "../config/db"
+import { ExtraDetails } from "../types/extra"
+
+// Create an extra
+export const createExtra = async (req: Request, res: Response) => {
+    try {
+        // check if the request body is provided
+        if (!req.body) {
+            return res.status(400).json({ message: "Please provide extra details." })
+        }
+        const { name, price, is_available }: ExtraDetails = req.body
+        // validate the extra name
+        if (typeof name !== "string" || !name.trim() || name.trim().length > 100) {
+            return res.status(400).json({ message: "Please provide a valid extra name." })
+        }
+
+        // validate the price
+        if (typeof price !== "number" || !Number.isFinite(price) || price < 0 || price > 99999999.99) {
+            return res.status(400).json({ message: "Please provide a valid price." })
+        }
+
+        // validate availability
+        if (typeof is_available !== "boolean") {
+            return res.status(400).json({ message: "Availability must be true or false." })
+        }
+
+        // check if the extra already exists
+        const existing_extra = await pool.query( "SELECT id FROM extras WHERE LOWER(name) = LOWER($1)", [name.trim()]
+        )
+
+        if (existing_extra.rows.length > 0) {
+            return res.status(409).json({ message: "Extra already exists." })
+        }
+
+        // add the extra to the database
+        const result = await pool.query( `INSERT INTO extras (name, price, is_available) VALUES ($1, $2, $3) RETURNING *`,[name.trim(), price, is_available]
+        )
+
+        return res.status(201).json({message: "Extra created successfully.",extra: result.rows[0]})
+    }
+    catch (error) {
+        console.log(error)
+
+        // prevent concurrent duplicate entries
+        if (error instanceof DatabaseError && error.code === "23505") {
+            return res.status(409).json({ message: "Extra already exists." })
+        }
+        return res.status(500).json({ message: "Could not create extra." })
+    }
+}
