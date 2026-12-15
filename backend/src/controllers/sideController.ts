@@ -55,3 +55,25 @@ export const getSides = async (req: Request, res: Response) => {
         return res.status(500).json({ message: "Could not retrieve sides." })
     }
 }
+
+export const getSideById = async (req: Request, res: Response) => {
+    try {
+        const id = Number(req.params.id)
+        // validate the side ID
+        if (!Number.isInteger(id) || id <= 0 || id > 2147483647) {
+            return res.status(400).json({ message: "Invalid side ID." })
+        }
+        // retrieve the side
+        const result = await pool.query("SELECT * FROM sides WHERE id = $1", [id] )
+
+        if (result.rows.length === 0) {
+            return res.status(404).json({ message: "Side not found." })
+        }
+
+        return res.status(200).json({ side: result.rows[0] })
+    }
+    catch (error) {
+        console.log(error)
+        return res.status(500).json({ message: "Could not retrieve side." })
+    }
+}
