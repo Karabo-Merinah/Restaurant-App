@@ -74,3 +74,45 @@ export const getPaymentMethodById = async (req: Request, res: Response) => {
         return res.status(500).json({message: "Could not retrieve payment method."})
     }
 }
+
+export const updatePaymentMethod = async (req: Request, res: Response) => {
+    try {
+        const id = Number(req.params.id)
+        const user_id = res.locals.userId
+
+        if (!Number.isInteger(id) || id <= 0) {
+            return res.status(400).json({message: "Invalid payment method ID." })
+        }
+        if (!req.body) {
+            return res.status(400).json({message: "Request body is required."})
+        }
+        const {cardholder_name,card_type,last_four_digits,expiry_month,expiry_year}: PaymentMethodDetails = req.body
+        // validate card details
+        if (typeof cardholder_name !== "string" ||!cardholder_name.trim() ||typeof card_type !== "string" ||!card_type.trim() ) {
+            return res.status(400).json({message: "Card details are required."})
+        }
+        if (typeof last_four_digits !== "string" ||last_four_digits.length !== 4 ||!last_four_digits.split("").every(digit => digit >= "0" && digit <= "9")) {
+            return res.status(400).json({message: "Invalid card digits."})
+        }
+        // validate expiry date
+        const currentDate = new Date()
+        const currentYear = currentDate.getFullYear()
+        const currentMonth = currentDate.getMonth() + 1
+
+        if (!Number.isInteger(expiry_month) ||expiry_month < 1 ||expiry_month > 12 ||!Number.isInteger(expiry_year) ||expiry_year < currentYear ||(expiry_year === currentYear && expiry_month < currentMonth) ) {
+            return res.status(400).json({message: "Invalid expiry date."})
+        }
+        // update payment method
+        const result = await pool.query(`UPDATE payment_methods SET cardholder_name = $1, card_type = $2, last_four_digits = $3, expiry_month = $4, expiry_year = $5
+             WHERE id = $6 AND user_id = $7 RETURNING *`,
+            [cardholder_name.trim(),card_type.trim(),last_four_digits,expiry_month,expiry_year,id,user_id]
+        )
+        if (result.rows.length === 0) {
+            return res.status(404).json({message: "Payment method not found." })
+        }
+        return res.status(200).json({message: "Payment method updated successfully.",payment_method: result.rows[0]})
+    } catch (error) {
+        console.log(error)
+        return res.status(500).json({message: "Could not update payment method." })
+    }
+}
