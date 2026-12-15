@@ -102,7 +102,7 @@ export const getMenuItemSides = async (req: Request, res: Response) => {
 export const getMenuItemExtras = async (req: Request, res: Response) => {
     try {
         const menu_item_id = Number(req.params.menu_item_id)
-        if (!Number.isInteger(menu_item_id) || menu_item_id <= 0 || menu_item_id > 2147483647) {
+        if (!Number.isInteger(menu_item_id) || menu_item_id <= 0) {
             return res.status(400).json({ message: "Invalid menu item ID" })
         }
         // check if the menu item exists
@@ -124,5 +124,32 @@ export const getMenuItemExtras = async (req: Request, res: Response) => {
     } catch (error) {
         console.error(error)
         return res.status(500).json({ message: "Failed to retrieve menu item extras" })
+    }
+}
+
+export const removeSideFromMenuItem = async (req: Request, res: Response) => {
+    try {
+        const menu_item_id = Number(req.params.menu_item_id)
+        const side_id = Number(req.params.side_id)
+
+        if (!Number.isInteger(menu_item_id) || menu_item_id <= 0 ) {
+            return res.status(400).json({ message: "Invalid menu item ID" })
+        }
+
+        if (!Number.isInteger(side_id) || side_id <= 0 ) {
+            return res.status(400).json({ message: "Invalid side ID" })
+        }
+        // remove the assigned side
+        const result = await pool.query( `DELETE FROM menu_item_sides WHERE menu_item_id = $1 AND side_id = $2 RETURNING id`,
+            [menu_item_id, side_id]
+        )
+
+        if (result.rows.length === 0) {
+            return res.status(404).json({message: "Side is not assigned to this menu item"})
+        }
+        return res.status(200).json({message: "Side removed from menu item successfully"})
+    } catch (error) {
+        console.error(error)
+        return res.status(500).json({ message: "Failed to remove assigned side" })
     }
 }
