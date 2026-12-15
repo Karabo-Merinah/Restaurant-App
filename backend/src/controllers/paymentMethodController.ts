@@ -54,3 +54,23 @@ export const getPaymentMethods = async (req: Request, res: Response) => {
         return res.status(500).json({ message: "Could not retrieve payment methods." })
     }
 }
+
+export const getPaymentMethodById = async (req: Request, res: Response) => {
+    try {
+        const id = Number(req.params.id)
+        const user_id = res.locals.userId
+
+        if (!Number.isInteger(id) || id <= 0) {
+            return res.status(400).json({message: "Invalid payment method ID."})
+        }
+        // get payment method belonging to the user
+        const result = await pool.query("SELECT * FROM payment_methods WHERE id = $1 AND user_id = $2",[id, user_id] )
+        if (result.rows.length === 0) {
+            return res.status(404).json({message: "Payment method not found."})
+        }
+        return res.status(200).json(result.rows[0])
+    } catch (error) {
+        console.log(error)
+        return res.status(500).json({message: "Could not retrieve payment method."})
+    }
+}
