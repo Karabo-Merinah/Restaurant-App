@@ -13,14 +13,22 @@ interface InputProps extends TextInputProps {
 export const Input = ({ label, error, password = false, ...props }: InputProps) => {
 
     const [showPassword, setShowPassword] = useState(false)
+    const [focused, setFocused] = useState(false)
 
     return (
         <View style={styles.container}>
             <Text style={styles.label}>{label}</Text>
-            <View style={[styles.inputContainer, error && styles.errorBorder]}>
-                <TextInput {...props} style={[styles.input, props.style]} placeholderTextColor={Colors.textSecondary}   secureTextEntry={password ? !showPassword : props.secureTextEntry}/>
+            <View style={[styles.inputContainer, focused && styles.focusedInput, error && styles.errorBorder]}>
+                <TextInput {...props} onFocus={event => {
+                    setFocused(true)
+                    props.onFocus?.(event)
+                }}
+                    onBlur={event => {
+                        setFocused(false)
+                        props.onBlur?.(event)
+                    }} style={[styles.input, props.style]} placeholderTextColor={Colors.textSecondary} secureTextEntry={password ? !showPassword : props.secureTextEntry} />
                 {password && (
-                    <Pressable  onPress={() => setShowPassword(!showPassword)} accessibilityLabel={showPassword ? "Hide password" : "Show password"}>
+                    <Pressable onPress={() => setShowPassword(!showPassword)} accessibilityLabel={showPassword ? "Hide password" : "Show password"}>
                         {showPassword ? (
                             <EyeOff size={20} color={Colors.primary} />
                         ) : (
@@ -59,6 +67,9 @@ const styles = StyleSheet.create({
         fontFamily: Fonts.regular,
         fontSize: 14,
         color: Colors.white
+    },
+    focusedInput: {
+        borderColor: Colors.primary
     },
     errorBorder: {
         borderColor: Colors.error

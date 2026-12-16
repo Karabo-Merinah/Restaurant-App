@@ -1,24 +1,29 @@
-import api from "./api"
-import { RegisterUser, LoginUser, UpdateUser, AuthResponse, User } from "@/types/user"
+import api from "@/services/api"
+import { RegisterUser, LoginUser, UpdateUser } from "@/types/user"
+import { getToken } from "@/utils/tokenStorage"
 
-// register a new customer
-export const registerUser = async (user: RegisterUser) => {
-    const response = await api.post<AuthResponse>("/auth/register", user)
+// register user
+export const registerUser = async (data: RegisterUser) => {
+    const response = await api.post("/auth/register", data)
     return response.data
 }
 
-// login a user
-export const loginUser = async (user: LoginUser) => {
-    const response = await api.post<AuthResponse>("/auth/login", user)
+// login user
+export const loginUser = async (data: LoginUser) => {
+    const response = await api.post("/auth/login", data)
     return response.data
 }
-// retrieve the currently logged in user
+
+// get current logged in user
 export const getCurrentLoggedUser = async () => {
-    const response = await api.get<{ user: User }>("/auth/me")
+    const token = await getToken()
+    const response = await api.get("/auth/me", { headers: { Authorization: `Bearer ${token}` } })
     return response.data
 }
-// update the user profile
-export const updateUserProfile = async (user: UpdateUser) => {
-    const response = await api.put<{ message: string; user: User }>("/auth/profile", user)
+
+// update user profile
+export const updateUserProfile = async (data: UpdateUser) => {
+    const token = await getToken()
+    const response = await api.put("/auth/profile", data, { headers: { Authorization: `Bearer ${token}` } })
     return response.data
 }

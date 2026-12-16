@@ -4,6 +4,7 @@ import { PlayfairDisplay_600SemiBold, PlayfairDisplay_700Bold } from "@expo-goog
 import { Poppins_400Regular, Poppins_500Medium, Poppins_600SemiBold, Poppins_700Bold } from "@expo-google-fonts/poppins"
 import { Provider } from "react-redux"
 import { store } from "@/store/store"
+import "../global.css"
 
 export default function RootLayout() {
 
