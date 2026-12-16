@@ -133,7 +133,7 @@ useFocusEffect(
     }, [user, items])
 
     // validate checkout details and place the order
-    const handlePlaceOrder = async () => {
+    const placeOrderManagement = async () => {
 
         setError("")
 
@@ -160,7 +160,7 @@ useFocusEffect(
                 items: getOrderItems()
             })
 
-            router.replace({ pathname: "/payment", params: { orderId: response.order.id } })
+            router.replace({ pathname: "/payment", params: { orderId: response.order.id, fromCheckout: "true" } })
 
         } catch (error) {
             setError(getErrorMessage(error))
@@ -257,7 +257,7 @@ useFocusEffect(
 
                         {error && <Text style={styles.error}>{error}</Text>}
 
-                        <Button title="Place Order" onPress={handlePlaceOrder} loading={placingOrder} disabled={loading || placingOrder || !orderTotal || !selectedPayment} />
+                        <Button title="Place Order" onPress={placeOrderManagement} loading={placingOrder} disabled={loading || placingOrder || !orderTotal || !selectedPayment} />
 
                         <Text style={styles.description}>Payments are processed in test mode.</Text>
 

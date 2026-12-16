@@ -17,8 +17,7 @@ export default function Payment() {
 
     const router = useRouter()
     const dispatch = useDispatch()
-    const { orderId } = useLocalSearchParams()
-
+    const { orderId, fromCheckout } = useLocalSearchParams()
     const [order, setOrder] = useState<Order | null>(null)
     const [loading, setLoading] = useState(false)
     const [error, setError] = useState("")
@@ -27,7 +26,6 @@ export default function Payment() {
     const loadOrder = async () => {
         try {
             setError("")
-
             const response = await getOrderById(Number(orderId))
             setOrder(response.order)
         } catch (error) {
@@ -46,14 +44,13 @@ export default function Payment() {
         try {
             setLoading(true)
             setError("")
-
             await verifyPayment(Number(orderId))
             const response = await getOrderById(Number(orderId))
-
             setOrder(response.order)
-
             if (response.order.payment_status === "paid") {
-                dispatch(clearCart())
+                if (fromCheckout === "true") {
+                    dispatch(clearCart())
+                }
                 router.replace({
                     pathname: "/orderSuccess", params: { orderId: Number(orderId) }
                 })
