@@ -12,7 +12,7 @@ const create_token = (userId: number, role: string) => {
 
 export const registerUser = async (req: Request, res: Response) => {
     try {
-        const { first_name, last_name, email, phone_number, password, confirm_password }: RegisterUser = req.body
+        const { first_name, last_name, email, phone_number, address, password, confirm_password }: RegisterUser = req.body
         // check if all the required fields are filled in
         if (!first_name || !first_name.trim()) {
             return res.status(400).json({ message: "First name is required." })
@@ -30,6 +30,10 @@ export const registerUser = async (req: Request, res: Response) => {
 
         if (!password) {
             return res.status(400).json({ message: "Password is required." })
+        }
+        // validate customer address
+        if (typeof address !== "string" || !address.trim()) {
+            return res.status(400).json({ message: "Address is required." })
         }
 
         if (!confirm_password) {
@@ -114,14 +118,16 @@ export const registerUser = async (req: Request, res: Response) => {
             return res.status(409).json({ message: "An account with this email already exists." })
         }
 
+
         // hash the password before saving the user
         const hash_password = await bcrypt.hash(password, 10)
 
         // save the new user in the database
-        const result = await pool.query(`INSERT INTO users (first_name, last_name, email, phone_number, password) VALUES ($1, $2, $3, $4, $5)
-            RETURNING id, first_name, last_name, email, phone_number, role`,
-            [first_name.trim(), last_name.trim(), email_stored, phone_number, hash_password]
+        const result = await pool.query(`INSERT INTO users (first_name, last_name, email, phone_number, address, password) VALUES ($1, $2, $3, $4, $5, $6)
+RETURNING id, first_name, last_name, email, phone_number, address, role, created_at`,
+           [first_name, last_name, email, phone_number, address.trim(), hash_password]
         )
+
 
         // get the registered user and create their token
         const new_user = result.rows[0]

@@ -15,10 +15,10 @@ export interface RegisterUser {
     last_name: string
     email: string
     phone_number: string
+    address: string
     password: string
     confirm_password: string
 }
-
 export interface LoginUser {
     email: string
     password: string
