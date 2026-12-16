@@ -1,10 +1,330 @@
-import { View, Text } from "react-native"
+import { View, Text, ScrollView, Pressable, StyleSheet } from "react-native"
+import { useState, useCallback } from "react"
+import { useRouter, useFocusEffect } from "expo-router"
+import { ArrowLeft, Pencil, Trash2, CreditCard } from "lucide-react-native"
 import { Colors } from "@/constants/colors"
+import { Fonts } from "@/constants/fonts"
+import { Button } from "@/components/button"
+import { Input } from "@/components/input"
+import { PaymentMethod, PaymentMethodDetails } from "@/types/paymentMethod"
+import { getPaymentMethods, addPaymentMethod, updatePaymentMethod, deletePaymentMethod, setDefaultPaymentMethod } from "@/services/paymentMethodService"
+import { getErrorMessage } from "@/utils/errorHandler"
+
+const initialForm: PaymentMethodDetails = {
+    cardholder_name: "",
+    card_type: "Visa",
+    last_four_digits: "",
+    expiry_month: 0,
+    expiry_year: 0
+}
 
 export default function PaymentMethods() {
+
+    const router = useRouter()
+
+    const [methods, setMethods] = useState<PaymentMethod[]>([])
+    const [form, setForm] = useState(initialForm)
+    const [showForm, setShowForm] = useState(false)
+    const [editingId, setEditingId] = useState<number | null>(null)
+    const [loading, setLoading] = useState(false)
+    const [error, setError] = useState("")
+
+    // get saved payment methods
+    const loadMethods = async () => {
+        try {
+            setError("")
+
+            const response = await getPaymentMethods()
+
+            setMethods(response.payment_methods)
+
+        } catch (error) {
+            setError(getErrorMessage(error))
+        }
+    }
+
+    useFocusEffect(
+        useCallback(() => {
+            loadMethods()
+        }, [])
+    )
+
+    // open the form for a new payment method
+    const addPayment = () => {
+        setForm(initialForm)
+        setEditingId(null)
+        setError("")
+        setShowForm(true)
+    }
+
+    // populate the form with existing details
+    const editPayment = (method: PaymentMethod) => {
+        setForm({
+            cardholder_name: method.cardholder_name,
+            card_type: method.card_type,
+            last_four_digits: method.last_four_digits,
+            expiry_month: method.expiry_month,
+            expiry_year: method.expiry_year
+        })
+
+        setEditingId(method.id)
+        setError("")
+        setShowForm(true)
+    }
+
+    // add or update a test payment method
+    const savemethod = async () => {
+
+        setError("")
+
+        if (!form.cardholder_name.trim() || !form.last_four_digits || !form.expiry_month || !form.expiry_year) {
+            setError("Please complete all fields.")
+            return
+        }
+
+        if (form.last_four_digits.length !== 4) {
+            setError("Please enter exactly four digits.")
+            return
+        }
+
+        if (form.expiry_month < 1 || form.expiry_month > 12) {
+            setError("Please enter a valid expiry month.")
+            return
+        }
+
+        try {
+            setLoading(true)
+
+            if (editingId) {
+                await updatePaymentMethod(editingId, form)
+            } else {
+                await addPaymentMethod(form)
+            }
+
+            setShowForm(false)
+            setEditingId(null)
+            setForm(initialForm)
+
+            await loadMethods()
+
+        } catch (error) {
+            setError(getErrorMessage(error))
+        } finally {
+            setLoading(false)
+        }
+    }
+
+    // remove a payment method
+    const deletePayment = async (id: number) => {
+        try {
+            setError("")
+
+            await deletePaymentMethod(id)
+            await loadMethods()
+        } catch (error) {
+            setError(getErrorMessage(error))
+        }
+    }
+
+    // set a payment method as default
+    const setDefaultMethod = async (id: number) => {
+        try {
+            setError("")
+
+            await setDefaultPaymentMethod(id)
+            await loadMethods()
+
+        } catch (error) {
+            setError(getErrorMessage(error))
+        }
+    }
+
     return (
-        <View style={{ flex: 1, padding: 24 }}>
-            <Text style={{ color: Colors.primary }}>Payment Methods</Text>
-        </View>
+        <ScrollView style={styles.container} showsVerticalScrollIndicator={false}>
+            <View style={styles.content}>
+                <Pressable style={styles.backButton} onPress={() => router.canGoBack() ? router.back() : router.replace("/profile")}>
+                    <ArrowLeft size={20} color={Colors.primary} />
+                    <Text style={styles.link}>Back</Text>
+                </Pressable>
+                <Text style={styles.heading}>Payment Methods</Text>
+                <Text style={styles.description}>Manage your fictional payment methods for testing.</Text>
+
+                {/* saved payment methods */}
+                {methods.map(method => (
+                    <View key={method.id} style={styles.card}>
+                        <View style={styles.cardHeader}>
+                            <CreditCard size={30} color={Colors.primary} />
+                            <View style={styles.cardDetails}>
+                                <Text style={styles.cardNumber}>
+                                    {method.card_type} •••• {method.last_four_digits}
+                                </Text>
+                                <Text style={styles.description}>{method.cardholder_name}</Text>
+                                <Text style={styles.description}>Expires {method.expiry_month}/{method.expiry_year}</Text>
+                            </View>
+                            <Pressable onPress={() => editPayment(method)}>
+                                <Pencil size={19} color={Colors.primary} />
+                            </Pressable>
+                            <Pressable onPress={() => deletePayment(method.id)}>
+                                <Trash2 size={19} color={Colors.error} />
+                            </Pressable>
+                        </View>
+                        {method.is_default ? (
+                            <Text style={styles.link}>Default payment method</Text>
+                        ) : (
+                            <Pressable onPress={() => setDefaultMethod(method.id)}>
+                                <Text style={styles.link}>Set as default</Text>
+                            </Pressable>
+                        )}
+                    </View>
+                ))}
+
+                {!showForm && (
+                    <Button title="Add Payment Method" onPress={addPayment} />
+                )}
+
+                {/* add or edit payment method form */}
+                {showForm && (
+                    <View style={styles.form}>
+                        <Text style={styles.sectionTitle}>
+                            {editingId ? "Edit Payment Method" : "Add Payment Method"}
+                        </Text>
+                        <Input label="Test Cardholder Name" placeholder="Test Customer" value={form.cardholder_name} onChangeText={value => setForm({ ...form, cardholder_name: value })} />
+                        <Text style={styles.label}>Card Type</Text>
+                        <View style={styles.cardTypes}>
+                            {["Visa", "Mastercard"].map(type => (
+                                <Pressable key={type} style={[styles.cardType, form.card_type === type && styles.selectedType]} onPress={() => setForm({ ...form, card_type: type })}>
+                                    <Text style={[styles.cardTypeText, form.card_type === type && styles.selectedTypeText]}>
+                                        {type}
+                                    </Text>
+                                </Pressable>
+                            ))}
+                        </View>
+
+                        <Input label="Fictional Last Four Digits" placeholder="1234" keyboardType="number-pad" maxLength={4} value={form.last_four_digits} onChangeText={value => setForm({ ...form, last_four_digits: value })} />
+                        <View style={styles.expiryRow}>
+                            <View style={styles.expiryInput}>
+                                <Input label="Expiry Month" placeholder="12" keyboardType="number-pad" maxLength={2} value={form.expiry_month ? String(form.expiry_month) : ""} onChangeText={value => setForm({ ...form, expiry_month: Number(value) })} />
+                            </View>
+                            <View style={styles.expiryInput}>
+                                <Input label="Expiry Year" placeholder="2029" keyboardType="number-pad" maxLength={4} value={form.expiry_year ? String(form.expiry_year) : ""} onChangeText={value => setForm({ ...form, expiry_year: Number(value) })} />
+                            </View>
+                        </View>
+                        <Button title="Save Payment Method" onPress={savemethod} loading={loading} disabled={loading} />
+                        <Button title="Cancel" outlined onPress={() => setShowForm(false)} />
+                    </View>
+                )}
+                {error && <Text style={styles.error}>{error}</Text>}
+
+            </View>
+        </ScrollView>
     )
 }
+
+const styles = StyleSheet.create({
+    container: {
+        flex: 1,
+        backgroundColor: Colors.background
+    },
+    content: {
+        width: "100%",
+        maxWidth: 750,
+        alignSelf: "center",
+        padding: 24,
+        gap: 20
+    },
+    backButton: {
+        flexDirection: "row",
+        alignItems: "center",
+        gap: 8,
+        alignSelf: "flex-start"
+    },
+    heading: {
+        fontFamily: Fonts.headingBold,
+        fontSize: 36,
+        color: Colors.primary
+    },
+    description: {
+        fontFamily: Fonts.regular,
+        fontSize: 13,
+        color: Colors.textSecondary
+    },
+    link: {
+        fontFamily: Fonts.medium,
+        fontSize: 12,
+        color: Colors.primary
+    },
+    card: {
+        borderWidth: 1,
+        borderColor: Colors.border,
+        borderRadius: 6,
+        padding: 18,
+        gap: 16
+    },
+    cardHeader: {
+        flexDirection: "row",
+        alignItems: "center",
+        gap: 14
+    },
+    cardDetails: {
+        flex: 1,
+        gap: 5
+    },
+    cardNumber: {
+        fontFamily: Fonts.medium,
+        fontSize: 15,
+        color: Colors.text
+    },
+    form: {
+        borderWidth: 1,
+        borderColor: Colors.border,
+        borderRadius: 6,
+        padding: 20,
+        gap: 18
+    },
+    sectionTitle: {
+        fontFamily: Fonts.headingBold,
+        fontSize: 23,
+        color: Colors.primary
+    },
+    label: {
+        fontFamily: Fonts.medium,
+        fontSize: 14,
+        color: Colors.primary
+    },
+    cardTypes: {
+        flexDirection: "row",
+        gap: 12
+    },
+    cardType: {
+        flex: 1,
+        padding: 14,
+        borderWidth: 1,
+        borderColor: Colors.border,
+        borderRadius: 4,
+        alignItems: "center"
+    },
+    selectedType: {
+        backgroundColor: Colors.primary,
+        borderColor: Colors.primary
+    },
+    cardTypeText: {
+        fontFamily: Fonts.medium,
+        fontSize: 13,
+        color: Colors.text
+    },
+    selectedTypeText: {
+        color: Colors.secondary
+    },
+    expiryRow: {
+        flexDirection: "row",
+        gap: 14
+    },
+    expiryInput: {
+        flex: 1
+    },
+    error: {
+        fontFamily: Fonts.regular,
+        fontSize: 12,
+        color: Colors.error
+    }
+})

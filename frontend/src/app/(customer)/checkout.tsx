@@ -14,12 +14,15 @@ import { CheckoutDetails, OrderTotal } from "@/types/order"
 import { getRestaurant } from "@/services/restaurantService"
 import { getCheckoutDetails, calculateOrderTotal, placeOrder } from "@/services/orderService"
 import { getErrorMessage } from "@/utils/errorHandler"
+import { useCallback } from "react"
+import { useFocusEffect } from "expo-router"
+import { getPaymentMethods } from "@/services/paymentMethodService"
+
 
 export default function Checkout() {
 
     const router = useRouter()
     const { width } = useWindowDimensions()
-
     const user = useSelector((state: RootState) => state.auth.user)
     const items = useSelector((state: RootState) => state.cart.items)
 
@@ -83,6 +86,35 @@ export default function Checkout() {
             setLoading(false)
         }
     }
+    // refresh payment methods when returning to checkout
+useFocusEffect(
+    useCallback(() => {
+
+        const refreshMethods = async () => {
+            try {
+                const response = await getPaymentMethods()
+                const methods: PaymentMethod[] = response.payment_methods
+                setPaymentMethods(methods)
+
+                setSelectedPayment(previous => {
+                    if (methods.some(method => method.id === previous)) {
+                        return previous
+                    }
+                    const defaultMethod = methods.find(method => method.is_default)
+                    return defaultMethod?.id || methods[0]?.id || null
+                })
+
+            } catch (error) {
+                setError(getErrorMessage(error))
+            }
+        }
+
+        if (user) {
+            refreshMethods()
+        }
+
+    }, [user])
+)
 
     useEffect(() => {
 
