@@ -3,8 +3,10 @@ import { SafeAreaView } from "react-native-safe-area-context"
 import { Colors } from "@/constants/colors"
 import { Fonts } from "@/constants/fonts"
 import { Button } from "@/components/button"
+import { useRouter } from "expo-router"
 
 export const MobileOnboarding = () => {
+const router = useRouter()
 
     return (
         <SafeAreaView style={styles.container}>
@@ -25,11 +27,11 @@ export const MobileOnboarding = () => {
                     </Text>
                     <View style={styles.buttons}>
                         <Button title="Explore Menu" onPress={() => console.log("Explore Menu")} />
-                        <Button title="Sign In" outlined  onPress={() => console.log("Sign In")} />
+                        <Button title="Sign In" outlined  onPress={() => router.push("/login")} />
                     </View>
                     <View style={styles.registerContainer}>
                         <Text style={styles.registerText}>New here?</Text>
-                        <Pressable onPress={() => console.log("Create Account")}>
+                        <Pressable onPress={() => router.push("/register")}>
                             <Text style={styles.registerLink}>Create an account</Text>
                         </Pressable>
                     </View>

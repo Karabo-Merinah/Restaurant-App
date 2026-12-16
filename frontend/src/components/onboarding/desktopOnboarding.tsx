@@ -2,18 +2,20 @@ import { View, Text, Image, StyleSheet, ScrollView, Pressable } from "react-nati
 import { Colors } from "@/constants/colors"
 import { Fonts } from "@/constants/fonts"
 import { Button } from "@/components/button"
+import { useRouter } from "expo-router"
 
 export const DesktopOnboarding = () => {
+const router = useRouter()
 
     return (
         <ScrollView style={styles.container} contentContainerStyle={styles.scrollContent}showsVerticalScrollIndicator={false}>
             <View style={styles.header}>
                 <Text style={styles.logo}>Terra & Thyme</Text>
                 <View style={styles.navigation}>
-                    <Pressable onPress={() => console.log("Sign In")}>
+                    <Pressable onPress={() => router.push("/login")}>
                         <Text style={styles.signIn}>Sign In</Text>
                     </Pressable>
-                    <Button title="Create Account" outlined onPress={() => console.log("Create Account")}/>
+                    <Button title="Create Account" outlined onPress={() => router.push("/register")}/>
                 </View>
             </View>
             {/* main content */}

@@ -1,0 +1,171 @@
+import { View, Text, StyleSheet, Pressable } from "react-native"
+import { useState } from "react"
+import { useRouter } from "expo-router"
+import { useDispatch } from "react-redux"
+import { AuthLayout } from "@/components/auth/authLayout"
+import { Input } from "@/components/input"
+import { Button } from "@/components/button"
+import { Colors } from "@/constants/colors"
+import { Fonts } from "@/constants/fonts"
+import { RegisterUser } from "@/types/user"
+import { registerUser } from "@/services/authService"
+import { saveToken } from "@/utils/tokenStorage"
+import { getErrorMessage } from "@/utils/errorHandler"
+import { setUser } from "@/features/auth/authSlice"
+import { PasswordRequirements } from "@/components/auth/passwordRequirements"
+
+export default function Register() {
+
+    const router = useRouter()
+    const dispatch = useDispatch()
+
+    const [loading, setLoading] = useState(false)
+    const [error, setError] = useState("")
+    const [passwordFocused, setPasswordFocused] = useState(false)
+    const [form, setForm] = useState<RegisterUser>({
+        first_name: "",
+        last_name: "",
+        email: "",
+        phone_number: "",
+        address: "",
+        password: "",
+        confirm_password: ""
+    })
+
+    // update form fields
+    const handleChange = (field: keyof RegisterUser, value: string) => {
+        setForm(previous => ({ ...previous, [field]: value }))
+    }
+
+    // register user
+    const handleRegister = async () => {
+
+        setError("")
+
+        if (!form.first_name.trim() || !form.last_name.trim() || !form.email.trim() || !form.phone_number.trim() || !form.address.trim() || !form.password || !form.confirm_password) {
+            setError("Please complete all fields.")
+            return
+        }
+
+        if (form.password !== form.confirm_password) {
+            setError("Passwords do not match.")
+            return
+        }
+
+        try {
+            setLoading(true)
+
+            const response = await registerUser({
+                ...form,
+                first_name: form.first_name.trim(),
+                last_name: form.last_name.trim(),
+                email: form.email.trim().toLowerCase(),
+                phone_number: form.phone_number.trim(),
+                address: form.address.trim()
+            })
+
+            // save token and registered user
+            await saveToken(response.token)
+            dispatch(setUser(response.user))
+
+            router.replace("/")
+
+        } catch (error) {
+            setError(getErrorMessage(error))
+        } finally {
+            setLoading(false)
+        }
+    }
+
+    return (
+        <AuthLayout>
+
+            {/* welcome message */}
+            <View style={styles.header}>
+                <Text style={styles.heading}>Join our table.</Text>
+                <Text style={styles.description}>
+                    Create your account to get started.
+                </Text>
+            </View>
+            {/* registration form */}
+            <View style={styles.form}>
+
+                <Input label="First name" placeholder="Enter your first name" value={form.first_name} onChangeText={value => handleChange("first_name", value)} autoCapitalize="words" />
+                <Input label="Last name" placeholder="Enter your last name" value={form.last_name} onChangeText={value => handleChange("last_name", value)} autoCapitalize="words" />
+                <Input label="Email address" placeholder="format: example@gmail.com" value={form.email} onChangeText={value => handleChange("email", value)} keyboardType="email-address" autoCapitalize="none" autoCorrect={false} />
+                <Input label="Phone number" placeholder="0123456789" value={form.phone_number} onChangeText={value => handleChange("phone_number", value)} keyboardType="phone-pad" maxLength={10} />
+                <Input label="Address" placeholder="Enter your delivery address" value={form.address} onChangeText={value => handleChange("address", value)} />
+                <View style={styles.passwordContainer}>
+                    <Input label="Password" placeholder="Enter your password" value={form.password} onChangeText={value => handleChange("password", value)} password autoCapitalize="none" onFocus={() => setPasswordFocused(true)} onBlur={() => setPasswordFocused(false)} />
+
+                    {passwordFocused && <PasswordRequirements />}
+                </View>
+                <Input label="Confirm password" placeholder="Confirm your password" value={form.confirm_password} onChangeText={value => handleChange("confirm_password", value)} password autoCapitalize="none" />
+                {error ? (
+                    <Text style={styles.error}>{error}</Text>
+                ) : null}
+
+                <View style={styles.buttonContainer}>
+                    <Button title="Create Account" onPress={handleRegister} loading={loading} disabled={loading} />
+                </View>
+
+            </View>
+
+            {/* login link */}
+            <View style={styles.footer}>
+                <Text style={styles.footerText}> Already have an account?</Text>
+                <Pressable onPress={() => router.replace("/login")}>
+                    <Text style={styles.link}>Sign In</Text>
+                </Pressable>
+            </View>
+
+        </AuthLayout>
+    )
+}
+
+const styles = StyleSheet.create({
+    header: {
+        gap: 8
+    },
+    heading: {
+        fontFamily: Fonts.headingBold,
+        fontSize: 36,
+        color: Colors.primary
+    },
+    description: {
+        fontFamily: Fonts.regular,
+        fontSize: 14,
+        color: Colors.textSecondary
+    },
+    form: {
+        gap: 16
+    },
+    passwordContainer: {
+        gap: 8
+    },
+    buttonContainer: {
+        marginTop: 8
+    },
+    error: {
+        fontFamily: Fonts.regular,
+        fontSize: 12,
+        color: Colors.error
+    },
+    footer: {
+        flexDirection: "row",
+        flexWrap: "wrap",
+        justifyContent: "center",
+        alignItems: "center",
+        gap: 6
+    },
+    footerText: {
+        fontFamily: Fonts.regular,
+        fontSize: 13,
+        color: Colors.textSecondary
+    },
+    link: {
+        fontFamily: Fonts.medium,
+        fontSize: 13,
+        color: Colors.primary
+    }
+})
