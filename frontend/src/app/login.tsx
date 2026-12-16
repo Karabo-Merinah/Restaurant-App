@@ -24,25 +24,24 @@ export default function Login() {
 
     // login user
     const handleLogin = async () => {
-
         setError("")
-
         if (!email.trim() || !password) {
             setError("Please enter your email and password.")
             return
         }
-
         try {
             setLoading(true)
-            const response = await loginUser({ email: email.trim().toLowerCase(), password
+            const response = await loginUser({
+                email: email.trim().toLowerCase(), password
             })
-
             // save token and user details
             await saveToken(response.token)
             dispatch(setUser(response.user))
-
-            router.replace("/home")
-
+            if (response.user.role === "admin") {
+                router.replace("/dashboard")
+            } else {
+                router.replace("/home")
+            }
         } catch (error) {
             setError(getErrorMessage(error))
         } finally {
@@ -57,15 +56,13 @@ export default function Login() {
                 <Text style={styles.heading}>Welcome back.</Text>
                 <Text style={styles.description}> Sign in to your account. </Text>
             </View>
-
             {/* login form */}
             <View style={styles.form}>
                 <Input label="Email address" placeholder="format: example@gmail.com" value={email} onChangeText={setEmail} keyboardType="email-address" autoCapitalize="none" autoCorrect={false} />
-                <Input label="Password"  placeholder="Enter your password" value={password}  onChangeText={setPassword} password autoCapitalize="none"/>
+                <Input label="Password" placeholder="Enter your password" value={password} onChangeText={setPassword} password autoCapitalize="none" />
                 {error ? (
                     <Text style={styles.error}>{error}</Text>
                 ) : null}
-
                 <View style={styles.buttonContainer}>
                     <Button title="Sign In" onPress={handleLogin} loading={loading} disabled={loading} />
                 </View>
@@ -77,7 +74,6 @@ export default function Login() {
                     <Text style={styles.link}>Create an account</Text>
                 </Pressable>
             </View>
-
         </AuthLayout>
     )
 }

@@ -6,10 +6,9 @@ import { Provider } from "react-redux"
 import { store } from "@/store/store"
 import "../global.css"
 import { CartPersistence } from "@/components/customer/cartPersistence"
-
+import { AuthPersistence } from "@/components/auth/authPersistence"
 
 export default function RootLayout() {
-
   // load application fonts
   const [fontsLoaded, error] = useFonts({
     PlayfairDisplay_600SemiBold,
@@ -27,8 +26,10 @@ export default function RootLayout() {
  return (
     <Provider store={store}>
         <CartPersistence />
-        <Slot />
+        <AuthPersistence>
+            <Slot />
+        </AuthPersistence>
+
     </Provider>
 )
-
 }
