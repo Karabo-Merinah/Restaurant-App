@@ -6,7 +6,7 @@ import { Button } from "@/components/button"
 import { useRouter } from "expo-router"
 
 export const MobileOnboarding = () => {
-const router = useRouter()
+    const router = useRouter()
 
     return (
         <SafeAreaView style={styles.container}>
@@ -14,7 +14,7 @@ const router = useRouter()
                 <View style={styles.header}>
                     <Text style={styles.logo}>Terra & Thyme</Text>
                 </View>
-                <Image source={require("../../../assets/images/food-spread.jpg")}style={styles.heroImage}resizeMode="cover"/>
+                <Image source={require("../../../assets/images/food-spread.jpg")} style={styles.heroImage} resizeMode="cover" />
                 <View style={styles.foodImages}>
                     <Image source={require("../../../assets/images/salmon.jpg")} style={styles.foodImage} />
                     <Image source={require("../../../assets/images/pasta.jpg")} style={styles.foodImage} />
@@ -26,8 +26,8 @@ const router = useRouter()
                         Thoughtfully crafted dishes, fresh ingredients and exceptional flavours.
                     </Text>
                     <View style={styles.buttons}>
-                        <Button title="Explore Menu" onPress={() => console.log("Explore Menu")} />
-                        <Button title="Sign In" outlined  onPress={() => router.push("/login")} />
+                        <Button title="Explore Menu" onPress={() => router.push("/home")} />
+                        <Button title="Sign In" outlined onPress={() => router.push("/login")} />
                     </View>
                     <View style={styles.registerContainer}>
                         <Text style={styles.registerText}>New here?</Text>

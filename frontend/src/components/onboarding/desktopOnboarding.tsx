@@ -5,17 +5,17 @@ import { Button } from "@/components/button"
 import { useRouter } from "expo-router"
 
 export const DesktopOnboarding = () => {
-const router = useRouter()
+    const router = useRouter()
 
     return (
-        <ScrollView style={styles.container} contentContainerStyle={styles.scrollContent}showsVerticalScrollIndicator={false}>
+        <ScrollView style={styles.container} contentContainerStyle={styles.scrollContent} showsVerticalScrollIndicator={false}>
             <View style={styles.header}>
                 <Text style={styles.logo}>Terra & Thyme</Text>
                 <View style={styles.navigation}>
                     <Pressable onPress={() => router.push("/login")}>
                         <Text style={styles.signIn}>Sign In</Text>
                     </Pressable>
-                    <Button title="Create Account" outlined onPress={() => router.push("/register")}/>
+                    <Button title="Create Account" outlined onPress={() => router.push("/register")} />
                 </View>
             </View>
             {/* main content */}
@@ -32,7 +32,7 @@ const router = useRouter()
                         Thoughtfully crafted dishes, fresh ingredients and exceptional flavours.
                     </Text>
                     <View style={styles.buttonContainer}>
-                        <Button title="Explore Menu" onPress={() => console.log("Explore Menu")} />
+                        <Button title="Explore Menu" onPress={() => router.push("/home")} />
                     </View>
                     <View style={styles.featured}>
                         <View style={styles.foodImages}>
