@@ -12,6 +12,7 @@ import paymentMethodRoutes from "./routes/paymentMethodRoute"
 import orderRoutes from "./routes/orderRoutes"
 import paymentRoutes from "./routes/paymentRoute"
 import dashboardRoutes from "./routes/dashboardRoutes"
+import { uploadErrorHandler } from "./middleware/uploadErrorMiddleware"
 
 const app = express()
 const PORT = Number(process.env.PORT) || 5000
@@ -32,6 +33,8 @@ app.use("/api/orders", orderRoutes)
 app.use("/api/payments", paymentRoutes)
 app.use("/api/dashboard", dashboardRoutes)
 
+// handle image upload errors
+app.use(uploadErrorHandler)
 // test route
 app.get("/", (req, res) => {
     res.json({message: "Terra & Thyme Restuarant  API is running"})
