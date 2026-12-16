@@ -41,7 +41,7 @@ export default function Login() {
             await saveToken(response.token)
             dispatch(setUser(response.user))
 
-            router.replace("/")
+            router.replace("/home")
 
         } catch (error) {
             setError(getErrorMessage(error))

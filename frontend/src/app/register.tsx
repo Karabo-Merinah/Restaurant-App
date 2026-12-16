@@ -68,7 +68,7 @@ export default function Register() {
             await saveToken(response.token)
             dispatch(setUser(response.user))
 
-            router.replace("/")
+            router.replace("/home")
 
         } catch (error) {
             setError(getErrorMessage(error))
