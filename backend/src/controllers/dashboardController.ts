@@ -45,12 +45,12 @@ export const getOrderStats = async (req: Request, res: Response) => {
 // get monthly revenue for the current year
 export const getMonthlyRevenue = async (req: Request, res: Response) => {
     try {
-        const result = await pool.query( `SELECT EXTRACT(MONTH FROM paid_at)::int AS month,SUM(total_amount) AS revenue FROM orders
+        const result = await pool.query(`SELECT EXTRACT(MONTH FROM paid_at)::int AS month,SUM(total_amount) AS revenue FROM orders
              WHERE payment_status = 'paid' AND EXTRACT(YEAR FROM paid_at) = EXTRACT(YEAR FROM CURRENT_DATE)
              GROUP BY EXTRACT(MONTH FROM paid_at) ORDER BY month`
         )
 
-        return res.status(200).json(result.rows.map(row => ({month: row.month,revenue: Number(row.revenue)})))
+        return res.status(200).json(result.rows.map(row => ({ month: row.month, revenue: Number(row.revenue) })))
 
     } catch (error) {
         console.log(error)
@@ -61,7 +61,7 @@ export const getMonthlyRevenue = async (req: Request, res: Response) => {
 // get the five most ordered menu items
 export const getPopularMenuItems = async (req: Request, res: Response) => {
     try {
-        const result = await pool.query( `SELECT order_items.menu_item_id, order_items.item_name,SUM(order_items.quantity)::int AS total_ordered
+        const result = await pool.query(`SELECT order_items.menu_item_id, order_items.item_name,SUM(order_items.quantity)::int AS total_ordered
              FROM order_items JOIN orders ON order_items.order_id = orders.id WHERE orders.payment_status = 'paid'
              GROUP BY order_items.menu_item_id, order_items.item_name  ORDER BY total_ordered DESC LIMIT 5`
         )
