@@ -44,7 +44,7 @@ export const AdminSidebar = ({ onClose }: AdminSidebarProps) => {
                 <Text style={styles.label}>MANAGEMENT</Text>
                 {navigation.map(item => {
                     const Icon = item.icon
-                    const active = pathname === item.route
+                   const active = pathname === item.route || (item.route === "/manageMenu" && pathname === "/manageMenuOptions")
                     return (
                         <Pressable key={item.name} style={[styles.navItem, active && styles.activeItem]} onPress={() => {
                             router.replace(item.route) 

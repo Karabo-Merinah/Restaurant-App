@@ -143,29 +143,19 @@ export default function ManageRestaurant() {
                 </View>
 
                 <View style={styles.formSection}>
-
                     <Text style={styles.sectionTitle}>Restaurant Information</Text>
-
                     <Input label="Restaurant Name" value={form.name} onChangeText={value => changeForm("name", value)} />
-
                     <Input label="Description" value={form.description} onChangeText={value => changeForm("description", value)} multiline />
-
                     <Input label="Address" value={form.address} onChangeText={value => changeForm("address", value)} />
-
                     <Input label="Contact Number" value={form.phone_number} onChangeText={value => changeForm("phone_number", value)} keyboardType="phone-pad" />
-
                     <Input label="Email Address" value={form.email} onChangeText={value => changeForm("email", value)} keyboardType="email-address" autoCapitalize="none" />
-
                     <Text style={styles.sectionTitle}>Operating Hours</Text>
-
                     <Input label="Opening Time" placeholder="08:00" value={form.opening_time} onChangeText={value => changeForm("opening_time", value)} />
-
                     <Input label="Closing Time" placeholder="22:00" value={form.closing_time} onChangeText={value => changeForm("closing_time", value)} />
 
                     {error !== "" && <Text style={styles.error}>{error}</Text>}
 
                     {message !== "" && <Text style={styles.success}>{message}</Text>}
-
                     <Button title={restaurant ? "Save Changes" : "Create Restaurant"} onPress={saveDetails} loading={loading} disabled={loading || fetching} />
 
                 </View>
