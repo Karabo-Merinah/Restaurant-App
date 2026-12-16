@@ -2,28 +2,38 @@ import { Request, Response } from "express"
 import pool from "../config/db"
 import { MenuItemDetails } from "../types/menuItem"
 import { DatabaseError } from "pg"
+import { uploadImage, deleteImage } from "../services/imageService"
+
 
 export const createMenuItem = async (req: Request, res: Response) => {
+    let image_public_id: string | null = null
     try {
-        const { category_id, name, description, price, is_available = true }: MenuItemDetails = req.body
+        const { name, description }: MenuItemDetails = req.body
+        const category_id = Number(req.body.category_id)
+        const price = Number(req.body.price)
+        const availability = req.body.is_available
         // check if the required fields are provided
-        if (!Number.isInteger(category_id) || category_id <= 0 ) {
+        if (!Number.isInteger(category_id) || category_id <= 0) {
             return res.status(400).json({ message: "Invalid category ID." })
         }
-        if (!name || !name.trim()) {
-            return res.status(400).json({ message: "Menu item name is required." })
+        if (typeof name !== "string" || !name.trim() || name.trim().length > 150) {
+            return res.status(400).json({ message: "Please provide a valid menu item name." })
         }
-        //  check if the price is valid
-        if (typeof price !== "number" || !Number.isFinite(price) || price < 0) {
+        // validate the description
+        if (description != null && typeof description !== "string") {
+            return res.status(400).json({ message: "Invalid description." })
+        }
+        // check if the price is valid
+        if (req.body.price == null || String(req.body.price).trim() === "" || !Number.isFinite(price) || price < 0) {
             return res.status(400).json({ message: "Please provide a valid price." })
         }
         // check if availability is valid
-        if (typeof is_available !== "boolean") {
+        if (availability !== undefined && availability !== "true" && availability !== "false" && typeof availability !== "boolean") {
             return res.status(400).json({ message: "Availability must be true or false." })
         }
+        const is_available = availability === undefined || availability === true || availability === "true"
         // check if the selected category exists
-        const category = await pool.query("SELECT id FROM categories WHERE id = $1", [category_id]
-        )
+        const category = await pool.query("SELECT id FROM categories WHERE id = $1", [category_id])
         if (category.rows.length === 0) {
             return res.status(404).json({ message: "Category not found." })
         }
@@ -34,19 +44,33 @@ export const createMenuItem = async (req: Request, res: Response) => {
         if (existing_item.rows.length > 0) {
             return res.status(409).json({ message: "Menu item already exists in this category." })
         }
-
+        // check if an image was selected
+        if (!req.file) {
+            return res.status(400).json({ message: "Please select a menu item image." })
+        }
+        // upload the image to cloudinary
+        const image = await uploadImage(req.file)
+        image_public_id = image.image_public_id
         // save the menu item in the database
-        const result = await pool.query(`INSERT INTO menu_items (category_id, name, description, price, is_available) VALUES ($1, $2, $3, $4, $5)RETURNING *`,
-            [category_id, name.trim(), description || null, price, is_available]
+        const result = await pool.query(`INSERT INTO menu_items (category_id, name, description, price, is_available, image_url, image_public_id)
+            VALUES ($1, $2, $3, $4, $5, $6, $7) RETURNING *`,
+            [category_id, name.trim(), description || null, price, is_available, image.image_url, image_public_id]
         )
-
+        image_public_id = null
         return res.status(201).json({ message: "Menu item created successfully.", menu_item: result.rows[0] })
     }
     catch (error) {
+        // delete the uploaded image if saving fails
+        if (image_public_id) {
+            await deleteImage(image_public_id).catch(console.log)
+        }
         console.log(error)
         // check for duplicate menu items
         if (error instanceof DatabaseError && error.code === "23505") {
             return res.status(409).json({ message: "Menu item already exists in this category." })
+        }
+        if (error instanceof DatabaseError && error.code === "23503") {
+            return res.status(404).json({ message: "Category not found." })
         }
         return res.status(500).json({ message: "Could not create menu item." })
     }
@@ -121,55 +145,49 @@ export const getMenuItemById = async (req: Request, res: Response) => {
 }
 
 export const updateMenuItem = async (req: Request, res: Response) => {
+    let new_image_public_id: string | null = null
     try {
         const id = Number(req.params.id)
-        const { category_id, name, description, price, is_available }: MenuItemDetails = req.body
+        const { name, description }: MenuItemDetails = req.body
+        const category_id = Number(req.body.category_id)
+        const price = Number(req.body.price)
+        const availability = req.body.is_available
         // check if the menu item ID is valid
-        if (!Number.isInteger(id) || id <= 0 ) {
+        if (!Number.isInteger(id) || id <= 0) {
             return res.status(400).json({ message: "Invalid menu item ID." })
         }
-
         // check if the category ID is valid
-        if (!Number.isInteger(category_id) || category_id <= 0 ) {
+        if (!Number.isInteger(category_id) || category_id <= 0) {
             return res.status(400).json({ message: "Invalid category ID." })
         }
-
         // validate the menu item name
         if (typeof name !== "string" || !name.trim() || name.trim().length > 150) {
             return res.status(400).json({ message: "Please provide a valid menu item name." })
         }
-
         // validate the description
         if (description != null && typeof description !== "string") {
             return res.status(400).json({ message: "Invalid description." })
         }
-
         // validate the price
-        if (typeof price !== "number" || !Number.isFinite(price) || price < 0 ) {
+        if (req.body.price == null || String(req.body.price).trim() === "" || !Number.isFinite(price) || price < 0) {
             return res.status(400).json({ message: "Please provide a valid price." })
         }
-
         // validate availability
-        if (typeof is_available !== "boolean") {
+        if (availability !== "true" && availability !== "false" && typeof availability !== "boolean") {
             return res.status(400).json({ message: "Availability must be true or false." })
         }
-
+        const is_available = availability === true || availability === "true"
         // check if the menu item exists
-        const menu_item = await pool.query("SELECT id FROM menu_items WHERE id = $1", [id]
-        )
-
+        const menu_item = await pool.query("SELECT * FROM menu_items WHERE id = $1", [id])
         if (menu_item.rows.length === 0) {
             return res.status(404).json({ message: "Menu item not found." })
         }
-
+        const item = menu_item.rows[0]
         // check if the selected category exists
-        const category = await pool.query("SELECT id FROM categories WHERE id = $1", [category_id]
-        )
-
+        const category = await pool.query("SELECT id FROM categories WHERE id = $1", [category_id])
         if (category.rows.length === 0) {
             return res.status(404).json({ message: "Category not found." })
         }
-
         // check if another menu item has the same name
         const existing_item = await pool.query(`SELECT id FROM menu_items WHERE category_id = $1 AND LOWER(name) = LOWER($2) AND id != $3`,
             [category_id, name.trim(), id]
@@ -177,23 +195,45 @@ export const updateMenuItem = async (req: Request, res: Response) => {
         if (existing_item.rows.length > 0) {
             return res.status(409).json({ message: "Menu item already exists in this category." })
         }
+        // keep the existing image
+        let image_url = item.image_url
+        let image_public_id = item.image_public_id
+        // upload a new image if selected
+        if (req.file) {
+            const image = await uploadImage(req.file)
+            image_url = image.image_url
+            image_public_id = image.image_public_id
+            new_image_public_id = image.image_public_id
+        }
         // update the menu item information
-        const result = await pool.query(`UPDATE menu_items SET category_id = $1, name = $2,description = $3,price = $4, is_available = $5 WHERE id = $6
-             RETURNING *`,
-            [category_id, name.trim(), description || null, price, is_available, id]
+        const result = await pool.query(`UPDATE menu_items SET category_id = $1, name = $2, description = $3, price = $4, is_available = $5, image_url = $6, image_public_id = $7
+            WHERE id = $8 RETURNING *`,
+            [category_id, name.trim(), description || null, price, is_available, image_url, image_public_id, id]
         )
         if (result.rows.length === 0) {
+            if (new_image_public_id) {
+                await deleteImage(new_image_public_id).catch(console.log)
+            }
             return res.status(404).json({ message: "Menu item not found." })
+        }
+        new_image_public_id = null
+        // delete the old image after a successful update
+        if (req.file && item.image_public_id) {
+            await deleteImage(item.image_public_id).catch(console.log)
         }
         return res.status(200).json({ message: "Menu item updated successfully.", menu_item: result.rows[0] })
     }
     catch (error) {
+        // delete the new image if updating fails
+        if (new_image_public_id) {
+            await deleteImage(new_image_public_id).catch(console.log)
+        }
         console.log(error)
-        // handled duplicate menu items
+        // handle duplicate menu items
         if (error instanceof DatabaseError && error.code === "23505") {
             return res.status(409).json({ message: "Menu item already exists in this category." })
         }
-        // handled a category being deleted during the update
+        // handle a category being deleted during the update
         if (error instanceof DatabaseError && error.code === "23503") {
             return res.status(404).json({ message: "Category not found." })
         }
@@ -204,16 +244,19 @@ export const updateMenuItem = async (req: Request, res: Response) => {
 export const deleteMenuItem = async (req: Request, res: Response) => {
     try {
         const id = Number(req.params.id)
-        // Check if the menu item id is valid
-        if (!Number.isInteger(id) || id <= 0 ) {
+        // check if the menu item ID is valid
+        if (!Number.isInteger(id) || id <= 0) {
             return res.status(400).json({ message: "Invalid menu item ID." })
         }
         // delete the menu item
-        const result = await pool.query("DELETE FROM menu_items WHERE id = $1 RETURNING id", [id]
-        )
+        const result = await pool.query("DELETE FROM menu_items WHERE id = $1 RETURNING id, image_public_id", [id])
         // check if the menu item exists
         if (result.rows.length === 0) {
             return res.status(404).json({ message: "Menu item not found." })
+        }
+        // delete the menu item image from cloudinary
+        if (result.rows[0].image_public_id) {
+            await deleteImage(result.rows[0].image_public_id).catch(console.log)
         }
         return res.status(200).json({ message: "Menu item deleted successfully." })
     }
