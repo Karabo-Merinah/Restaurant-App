@@ -1,17 +1,25 @@
-import { Text, View, StyleSheet } from "react-native";
+import { useWindowDimensions } from "react-native"
+import { useState, useEffect } from "react"
+import { MobileOnboarding } from "@/components/onboarding/mobileOnboarding"
+import { DesktopOnboarding } from "@/components/onboarding/desktopOnboarding"
 
-export default function Index() {
-  return (
-    <View style={styles.container}>
-      <Text>Edit src/app/index.tsx to edit this screen.</Text>
-    </View>
-  );
+export default function Onboarding() {
+
+    const { width } = useWindowDimensions()
+    const [ready, setReady] = useState(false)
+
+    // wait until the application is ready
+    useEffect(() => {
+        setReady(true)
+    }, [])
+
+    if (!ready) {
+        return null
+    }
+
+    if (width >= 1000) {
+        return <DesktopOnboarding />
+    }
+
+    return <MobileOnboarding />
 }
-
-const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-});

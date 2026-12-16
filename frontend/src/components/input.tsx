@@ -18,17 +18,18 @@ export const Input = ({ label, error, password = false, ...props }: InputProps) 
         <View style={styles.container}>
             <Text style={styles.label}>{label}</Text>
             <View style={[styles.inputContainer, error && styles.errorBorder]}>
-                <TextInput{...props} style={[styles.input, props.style]} placeholderTextColor={`${Colors.secondary}99`}secureTextEntry={password ? !showPassword : props.secureTextEntry}/>
+                <TextInput {...props} style={[styles.input, props.style]} placeholderTextColor={Colors.textSecondary}   secureTextEntry={password ? !showPassword : props.secureTextEntry}/>
                 {password && (
-                    <Pressable onPress={() => setShowPassword(!showPassword)} accessibilityLabel={showPassword ? "Hide password" : "Show password"} >
+                    <Pressable  onPress={() => setShowPassword(!showPassword)} accessibilityLabel={showPassword ? "Hide password" : "Show password"}>
                         {showPassword ? (
-                            <EyeOff size={20} color={Colors.secondary} />
+                            <EyeOff size={20} color={Colors.primary} />
                         ) : (
-                            <Eye size={20} color={Colors.secondary} />
+                            <Eye size={20} color={Colors.primary} />
                         )}
                     </Pressable>
                 )}
             </View>
+
             {error && <Text style={styles.error}>{error}</Text>}
         </View>
     )
@@ -41,29 +42,29 @@ const styles = StyleSheet.create({
     label: {
         fontFamily: Fonts.medium,
         fontSize: 14,
-        color: Colors.secondary
+        color: Colors.primary
     },
     inputContainer: {
         flexDirection: "row",
         alignItems: "center",
         borderWidth: 1,
-        borderColor: `${Colors.secondary}66`,
-        borderRadius: 10,
+        borderColor: Colors.border,
+        borderRadius: 4,
         paddingHorizontal: 14,
-        backgroundColor: Colors.white
+        backgroundColor: Colors.background
     },
     input: {
         flex: 1,
         paddingVertical: 14,
         fontFamily: Fonts.regular,
         fontSize: 14,
-        color: Colors.secondary
+        color: Colors.white
     },
     errorBorder: {
-        borderColor: Colors.primary
+        borderColor: Colors.error
     },
     error: {
-        color: Colors.secondary,
+        color: Colors.error,
         fontFamily: Fonts.regular,
         fontSize: 12
     }
