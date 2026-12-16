@@ -1,14 +1,13 @@
 import { Router } from "express"
-import { getRestaurant, createRestaurant,updateRestaurant } from "../controllers/restaurantController"
+import { getRestaurant, createRestaurant, updateRestaurant } from "../controllers/restaurantController"
 import { authenticateUser } from "../middleware/authMiddleware"
 import { authorizeAdmin } from "../middleware/adminMiddleware"
+import upload from "../middleware/uploadMiddleware"
 
 const router = Router()
-// allow everyone to view restaurant information
+
 router.get("/", getRestaurant)
-// allow only the admin to create restaurant information
-router.post("/", authenticateUser, authorizeAdmin, createRestaurant)
-// allow only admins to update restaurant information
-router.put("/:id", authenticateUser, authorizeAdmin, updateRestaurant)
+router.post("/", authenticateUser, authorizeAdmin, upload.single("image"), createRestaurant)
+router.put("/:id", authenticateUser, authorizeAdmin, upload.single("image"), updateRestaurant)
 
 export default router
