@@ -1,0 +1,218 @@
+import { View, Text, StyleSheet, ScrollView, TextInput, Pressable, useWindowDimensions } from "react-native"
+import { useState, useEffect } from "react"
+import { useRouter, useLocalSearchParams } from "expo-router"
+import { Search } from "lucide-react-native"
+import { Colors } from "@/constants/colors"
+import { Fonts } from "@/constants/fonts"
+import { FoodCard } from "@/components/customer/foodCard"
+import { Category } from "@/types/category"
+import { MenuItem } from "@/types/menuItem"
+import { getCategories } from "@/services/categoryService"
+import { getMenuItems } from "@/services/menuService"
+import { getErrorMessage } from "@/utils/errorHandler"
+
+export default function Menu() {
+
+    const router = useRouter()
+    const { width } = useWindowDimensions()
+    const { categoryId } = useLocalSearchParams()
+
+    const [categories, setCategories] = useState<Category[]>([])
+    const [menuItems, setMenuItems] = useState<MenuItem[]>([])
+    const [selectedCategory, setSelectedCategory] = useState<number | null>(null)
+    const [search, setSearch] = useState("")
+    const [error, setError] = useState("")
+
+    const isDesktop = width >= 1000
+
+    // get categories and menu items
+    const loadData = async () => {
+        try {
+            setError("")
+
+            const categoryResponse = await getCategories()
+            const menuResponse = await getMenuItems()
+
+            setCategories(categoryResponse.categories)
+            setMenuItems(menuResponse.menu_items)
+
+        } catch (error) {
+            setError(getErrorMessage(error))
+        }
+    }
+
+    useEffect(() => {
+        loadData()
+    }, [])
+
+    // select the category chosen from the home page
+    useEffect(() => {
+        setSelectedCategory(categoryId ? Number(categoryId) : null)
+    }, [categoryId])
+
+    // filter menu items by category and search
+    const filteredItems = menuItems.filter(item => {
+
+        const matchesCategory = selectedCategory === null || item.category_id === selectedCategory
+
+        const matchesSearch = item.name.toLowerCase().includes(search.trim().toLowerCase()) ||
+            (item.description || "").toLowerCase().includes(search.trim().toLowerCase())
+
+        return item.is_available && matchesCategory && matchesSearch
+    })
+
+    return (
+        <ScrollView style={styles.container} showsVerticalScrollIndicator={false}>
+            <View style={[styles.content, isDesktop && styles.desktopContent]}>
+
+                {/* page heading */}
+                <View style={styles.header}>
+                    <Text style={styles.eyebrow}>CRAFTED WITH PASSION</Text>
+                    <Text style={[styles.heading, isDesktop && styles.desktopHeading]}>Our Menu</Text>
+                    <Text style={styles.description}>Explore our carefully crafted selection of delicious dishes.</Text>
+                </View>
+
+                {/* search bar */}
+                <View style={styles.searchContainer}>
+                    <Search size={21} color={Colors.textSecondary} />
+
+                    <TextInput style={styles.searchInput} placeholder="Search for a dish..." placeholderTextColor={Colors.textSecondary} value={search} onChangeText={setSearch} />
+                </View>
+
+                {/* category tabs */}
+                <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.categories}>
+                    <Pressable style={[styles.category, selectedCategory === null && styles.activeCategory]} onPress={() => setSelectedCategory(null)}>
+                        <Text style={[styles.categoryText, selectedCategory === null && styles.activeCategoryText]}>All</Text>
+                    </Pressable>
+                    {categories.map(category => (
+                        <Pressable key={category.id} style={[styles.category, selectedCategory === category.id && styles.activeCategory]} onPress={() => setSelectedCategory(category.id)}>
+                            <Text style={[styles.categoryText, selectedCategory === category.id && styles.activeCategoryText]}>
+                                {category.name}
+                            </Text>
+                        </Pressable>
+                    ))}
+
+                </ScrollView>
+
+                {/* menu heading */}
+                <View style={styles.sectionHeader}>
+                    <Text style={styles.sectionTitle}>
+                        {categories.find(category => category.id === selectedCategory)?.name || "All Dishes"}
+                    </Text>
+                    <Text style={styles.description}>
+                        {filteredItems.length} items
+                    </Text>
+                </View>
+                {error && <Text style={styles.error}>{error}</Text>}
+                {/* menu items */}
+                <View style={styles.foodGrid}>
+                    {filteredItems.map(item => (
+                        <View key={item.id} style={{ width: isDesktop ? "23.5%" : "48%" }}>
+                            <FoodCard item={item} onPress={() => router.push({ pathname: "/foodDetails", params: { id: item.id } })} />
+                        </View>
+                    ))}
+                </View>
+
+            </View>
+        </ScrollView>
+    )
+}
+
+const styles = StyleSheet.create({
+    container: {
+        flex: 1,
+        backgroundColor: Colors.background
+    },
+    content: {
+        width: "100%",
+        maxWidth: 1440,
+        alignSelf: "center",
+        padding: 20,
+        gap: 24
+    },
+    desktopContent: {
+        paddingHorizontal: 48,
+        paddingVertical: 32
+    },
+    header: {
+        gap: 10
+    },
+    eyebrow: {
+        fontFamily: Fonts.medium,
+        fontSize: 11,
+        letterSpacing: 2,
+        color: Colors.primary
+    },
+    heading: {
+        fontFamily: Fonts.headingBold,
+        fontSize: 36,
+        color: Colors.primary
+    },
+    desktopHeading: {
+        fontSize: 48
+    },
+    description: {
+        fontFamily: Fonts.regular,
+        fontSize: 13,
+        color: Colors.textSecondary
+    },
+    searchContainer: {
+        flexDirection: "row",
+        alignItems: "center",
+        gap: 12,
+        borderWidth: 1,
+        borderColor: Colors.border,
+        borderRadius: 4,
+        paddingHorizontal: 14
+    },
+    searchInput: {
+        flex: 1,
+        paddingVertical: 14,
+        fontFamily: Fonts.regular,
+        fontSize: 13,
+        color: Colors.text
+    },
+    categories: {
+        gap: 10
+    },
+    category: {
+        paddingHorizontal: 22,
+        paddingVertical: 10,
+        borderWidth: 1,
+        borderColor: Colors.border,
+        borderRadius: 4
+    },
+    activeCategory: {
+        backgroundColor: Colors.primary,
+        borderColor: Colors.primary
+    },
+    categoryText: {
+        fontFamily: Fonts.medium,
+        fontSize: 13,
+        color: Colors.textSecondary
+    },
+    activeCategoryText: {
+        color: Colors.secondary
+    },
+    sectionHeader: {
+        flexDirection: "row",
+        justifyContent: "space-between",
+        alignItems: "center"
+    },
+    sectionTitle: {
+        fontFamily: Fonts.headingBold,
+        fontSize: 24,
+        color: Colors.primary
+    },
+    foodGrid: {
+        flexDirection: "row",
+        flexWrap: "wrap",
+        columnGap: "2%",
+        rowGap: 18
+    },
+    error: {
+        fontFamily: Fonts.regular,
+        fontSize: 13,
+        color: Colors.error
+    }
+})

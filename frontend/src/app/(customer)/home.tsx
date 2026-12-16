@@ -149,7 +149,7 @@ const loadData = async () => {
                         <View style={styles.foodGrid}>
                             {(search.trim() ? filteredItems : filteredItems.slice(0, 8)).map(item => (
                                 <View key={item.id} style={[styles.foodItem, { width: isDesktop ? "23.5%" : "48%" }]}>
-                                    <FoodCard item={item} onPress={() => router.push({ pathname: "/menu", params: { itemId: item.id } })} />
+                                    <FoodCard item={item} onPress={() => router.push({ pathname: "/foodDetails", params: { id: item.id } })} />
                                 </View>
                             ))}
                         </View>
