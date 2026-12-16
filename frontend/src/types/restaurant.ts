@@ -11,3 +11,12 @@ export interface Restaurant {
     image_public_id: string
     created_at: string
 }
+export interface RestaurantDetails {
+    name: string
+    description: string
+    address: string
+    phone_number: string
+    email: string
+    opening_time: string
+    closing_time: string
+}
