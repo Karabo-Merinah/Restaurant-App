@@ -12,13 +12,16 @@ import { MenuOption } from "@/types/menuOption"
 import { getMenuItemById } from "@/services/menuService"
 import { getMenuItemSides, getMenuItemExtras } from "@/services/menuOptionService"
 import { getErrorMessage } from "@/utils/errorHandler"
+import { useDispatch } from "react-redux"
+import { addItem } from "@/features/cartSlice"
+import { CartItem } from "@/types/cart"
 
 export default function FoodDetails() {
 
     const router = useRouter()
     const { id } = useLocalSearchParams()
     const { width } = useWindowDimensions()
-
+    const dispatch = useDispatch()
     const [item, setItem] = useState<MenuItem | null>(null)
     const [sides, setSides] = useState<MenuOption[]>([])
     const [extras, setExtras] = useState<MenuOption[]>([])
@@ -95,19 +98,26 @@ export default function FoodDetails() {
     // calculate the total price
     const totalPrice = (Number(item?.price || 0) + extrasTotal) * quantity
 
-    // prepare the selected food item for the cart
-    const handleAddToCart = () => {
+    // prepare the selected food item for the cart and add the customized food item to the cart
+    const addToCart = () => {
+
         if (!item || !item.is_available) return
 
-        const cartItem = {
+        const cartItem: CartItem = {
+            id: Date.now().toString(),
             menu_item_id: item.id,
+            name: item.name,
+            image_url: item.image_url,
+            price: Number(item.price),
             quantity: quantity,
-            sides: selectedSides,
-            extras: selectedExtras,
-            special_instructions: instructions
+            sides: sides.filter(side => selectedSides.includes(side.id)),
+            extras: extras.filter(extra => selectedExtras.includes(extra.id)),
+            special_instructions: instructions.trim()
         }
 
-        console.log(cartItem)
+        dispatch(addItem(cartItem))
+
+        router.push("/cart")
     }
 
     if (!item) {
@@ -186,14 +196,10 @@ export default function FoodDetails() {
                                 <Text style={styles.sectionTitle}>Total</Text>
                                 <Text style={styles.price}>R{totalPrice.toFixed(2)}</Text>
                             </View>
-                            <Button title={item.is_available ? "Add to Cart" : "Unavailable"} onPress={handleAddToCart} disabled={!item.is_available} />
-
+                            <Button title={item.is_available ? "Add to Cart" : "Unavailable"} onPress={addToCart} disabled={!item.is_available} />
                         </View>
-
                     </View>
-
                 </View>
-
             </View>
         </ScrollView>
     )

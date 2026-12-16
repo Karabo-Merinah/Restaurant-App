@@ -5,6 +5,8 @@ import { Poppins_400Regular, Poppins_500Medium, Poppins_600SemiBold, Poppins_700
 import { Provider } from "react-redux"
 import { store } from "@/store/store"
 import "../global.css"
+import { CartPersistence } from "@/components/customer/cartPersistence"
+
 
 export default function RootLayout() {
 
@@ -22,9 +24,11 @@ export default function RootLayout() {
     return null
   }
 
-  return (
+ return (
     <Provider store={store}>
-      <Slot />
+        <CartPersistence />
+        <Slot />
     </Provider>
-  )
+)
+
 }
