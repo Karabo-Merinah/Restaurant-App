@@ -4,9 +4,13 @@ import { Fonts } from "@/constants/fonts"
 
 interface OrderStatusProps {
     status: string
+    paymentStatus?: string
 }
 
-export const OrderStatus = ({ status }: OrderStatusProps) => {
+export const OrderStatus = ({ status, paymentStatus }: OrderStatusProps) => {
+
+    // display order received after successful payment
+    const label = status === "pending" && paymentStatus === "paid" ? "Order Received" : status.replaceAll("_", " ")
 
     const getColor = () => {
         if (status === "delivered" || status === "paid") {
@@ -20,7 +24,7 @@ export const OrderStatus = ({ status }: OrderStatusProps) => {
 
     return (
         <View style={[styles.container, { borderColor: getColor() }]}>
-            <Text style={[styles.status, { color: getColor() }]}> {status.replace(/_/g, " ")}</Text>
+            <Text style={[styles.status, { color: getColor() }]}>{label}</Text>
         </View>
     )
 }

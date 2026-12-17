@@ -149,7 +149,7 @@ export default function ManageOrderDetails() {
                             <View style={styles.section}>
                                 <View style={styles.row}>
                                     <Text style={styles.sectionTitle}>Order Progress</Text>
-                                    <OrderStatus status={order.status} />
+                                    <OrderStatus status={order.status} paymentStatus={order.payment_status} />
                                 </View>
 
                                 <OrderProgress status={order.status} />

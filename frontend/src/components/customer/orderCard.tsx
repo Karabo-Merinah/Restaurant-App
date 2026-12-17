@@ -28,7 +28,7 @@ export const OrderCard = ({ order, onPress }: OrderCardProps) => {
             </View>
             <View style={styles.row}>
                 <Text style={styles.description}>Order Status</Text>
-                <OrderStatus status={order.status} />
+                <OrderStatus status={order.status} paymentStatus={order.payment_status} />
             </View>
             <View style={styles.row}>
                 <Text style={styles.description}>Payment Status</Text>

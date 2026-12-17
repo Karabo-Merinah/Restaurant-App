@@ -16,7 +16,7 @@ export const AdminOrderCard = ({ order, onPress }: AdminOrderCardProps) => {
         <View style={styles.container}>
             <View style={styles.row}>
                 <Text style={styles.heading}>Order #{order.id}</Text>
-                <OrderStatus status={order.status} />
+                <OrderStatus status={order.status} paymentStatus={order.payment_status} />
             </View>
             <Text style={styles.description}>{new Date(order.created_at).toLocaleString("en-ZA")}</Text>
             <View style={styles.divider} />
