@@ -88,34 +88,34 @@ function CheckoutContent() {
         }
     }
     // refresh payment methods when returning to checkout
-useFocusEffect(
-    useCallback(() => {
+    useFocusEffect(
+        useCallback(() => {
 
-        const refreshMethods = async () => {
-            try {
-                const response = await getPaymentMethods()
-                const methods: PaymentMethod[] = response.payment_methods
-                setPaymentMethods(methods)
+            const refreshMethods = async () => {
+                try {
+                    const response = await getPaymentMethods()
+                    const methods: PaymentMethod[] = response
+                    setPaymentMethods(methods)
 
-                setSelectedPayment(previous => {
-                    if (methods.some(method => method.id === previous)) {
-                        return previous
-                    }
-                    const defaultMethod = methods.find(method => method.is_default)
-                    return defaultMethod?.id || methods[0]?.id || null
-                })
+                    setSelectedPayment(previous => {
+                        if (methods.some(method => method.id === previous)) {
+                            return previous
+                        }
+                        const defaultMethod = methods.find(method => method.is_default)
+                        return defaultMethod?.id || methods[0]?.id || null
+                    })
 
-            } catch (error) {
-                setError(getErrorMessage(error))
+                } catch (error) {
+                    setError(getErrorMessage(error))
+                }
             }
-        }
 
-        if (user) {
-            refreshMethods()
-        }
+            if (user) {
+                refreshMethods()
+            }
 
-    }, [user])
-)
+        }, [user])
+    )
 
     useEffect(() => {
 

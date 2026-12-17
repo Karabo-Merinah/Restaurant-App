@@ -51,7 +51,7 @@ function PaymentMethodsContent() {
             setFetchError("")
 
             const response = await getPaymentMethods()
-            setMethods(response.payment_methods)
+            setMethods(response)
 
         } catch (error) {
             setFetchError(getErrorMessage(error))
