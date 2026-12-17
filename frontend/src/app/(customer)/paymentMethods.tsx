@@ -194,8 +194,8 @@ function PaymentMethodsContent() {
 
                 {/* page heading */}
                 <View style={styles.header}>
-                    <Text style={styles.heading}>{isSetup ? "Set Up Test Payment Method" : "Payment Methods"}</Text>
-                    <Text style={styles.description}>Manage your fictional payment methods for testing. Do not enter real card details.</Text>
+                    <Text style={styles.heading}>{isSetup ? "Set Up Payment Method" : "Payment Methods"}</Text>
+                    <Text style={styles.description}>Manage your saved payment methods.</Text>
                 </View>
 
                 {/* loading state */}
@@ -210,7 +210,7 @@ function PaymentMethodsContent() {
                 {/* no saved payment methods */}
                 {!fetching && !fetchError && methods.length === 0 && !showForm && (
                     <EmptyState icon={<CreditCard size={42} color={Colors.primary} />} title="No Payment Methods"
-                        description="Add a fictional payment method to test your orders."
+                        description="Add a payment method to get started."
                         buttonTitle="Add Payment Method" onPress={addPayment} />
                 )}
 
@@ -255,7 +255,7 @@ function PaymentMethodsContent() {
 
                         <Text style={styles.sectionTitle}>{editingId ? "Edit Payment Method" : "Add Payment Method"}</Text>
 
-                        <Input label="Test Cardholder Name" placeholder="Test Customer" value={form.cardholder_name} onChangeText={value => setForm({ ...form, cardholder_name: value })} />
+                        <Input label="Cardholder Name" placeholder="NN Customer" value={form.cardholder_name} onChangeText={value => setForm({ ...form, cardholder_name: value })} />
 
                         <Text style={styles.label}>Card Type</Text>
 
@@ -267,8 +267,7 @@ function PaymentMethodsContent() {
                             ))}
                         </View>
 
-                        <Input label="Fictional Last Four Digits" placeholder="1234" keyboardType="number-pad" maxLength={4}
-                            value={form.last_four_digits} onChangeText={value => setForm({ ...form, last_four_digits: value })} />
+                        <Input label="Last Four Digits" placeholder="1234" keyboardType="number-pad" maxLength={4} value={form.last_four_digits} onChangeText={value => setForm({ ...form, last_four_digits: value })} />
 
                         <View style={styles.expiryRow}>
                             <View style={styles.expiryInput}>

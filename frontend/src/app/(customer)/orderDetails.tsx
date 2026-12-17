@@ -191,7 +191,7 @@ function OrderDetailsContent() {
                         </View>
 
                         {order.payment_status === "pending" && order.status === "pending" && (
-                            <Button title="Complete Test Payment" onPress={() => router.push({ pathname: "/payment", params: { orderId: order.id } })} />
+                            <Button title="Complete  Payment" onPress={() => router.push({ pathname: "/payment", params: { orderId: order.id } })} />
                         )}
                     </View>
 

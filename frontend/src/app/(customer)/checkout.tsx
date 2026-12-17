@@ -214,7 +214,7 @@ function CheckoutContent() {
                                 <Text style={styles.sectionTitle}>Payment Method</Text>
                             </View>
 
-                            <Text style={styles.description}>Select your preferred test payment method.</Text>
+                            <Text style={styles.description}>Select your preferred  payment method.</Text>
 
                             {paymentMethods.map(method => (
                                 <PaymentMethodCard key={method.id} method={method} selected={selectedPayment === method.id} onPress={() => setSelectedPayment(method.id)} />
@@ -228,39 +228,29 @@ function CheckoutContent() {
 
                     {/* order summary */}
                     <View style={[styles.summary, isDesktop && styles.desktopSummary]}>
-
                         <Text style={styles.sectionTitle}>Order Summary</Text>
-
                         {items.map(item => (
                             <View key={item.id} style={styles.summaryRow}>
                                 <Text style={styles.itemName}>{item.quantity} × {item.name}</Text>
                             </View>
                         ))}
-
                         <View style={styles.divider} />
-
                         <View style={styles.summaryRow}>
                             <Text style={styles.description}>Subtotal</Text>
                             <Text style={styles.amount}>R{Number(orderTotal?.subtotal || 0).toFixed(2)}</Text>
                         </View>
-
                         <View style={styles.summaryRow}>
                             <Text style={styles.description}>Delivery Fee</Text>
                             <Text style={styles.amount}>R{Number(orderTotal?.delivery_fee || 0).toFixed(2)}</Text>
                         </View>
-
                         <View style={styles.divider} />
-
                         <View style={styles.summaryRow}>
                             <Text style={styles.sectionTitle}>Total</Text>
                             <Text style={styles.total}>R{Number(orderTotal?.total_amount || 0).toFixed(2)}</Text>
                         </View>
-
                         {error && <Text style={styles.error}>{error}</Text>}
-
                         <Button title="Place Order" onPress={placeOrderManagement} loading={placingOrder} disabled={loading || placingOrder || !orderTotal || !selectedPayment} />
-
-                        <Text style={styles.description}>Payments are processed in test mode.</Text>
+                        <Text style={styles.description}>Review your order before proceeding to payment.</Text>
 
                     </View>
 

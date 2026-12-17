@@ -16,7 +16,7 @@ function OrderSuccessContent() {
             <View style={styles.content}>
                 <CircleCheck size={85} color={Colors.primary} strokeWidth={1.5} />
                 <Text style={styles.heading}>Order Successful!</Text>
-                <Text style={styles.description}>Your test payment has been confirmed successfully. </Text>
+                <Text style={styles.description}>Your payment has been confirmed. Thank you for ordering with Terra & Thyme!</Text>
                 <View style={styles.orderNumber}>
                     <Text style={styles.description}>Order Number</Text>
                     <Text style={styles.number}>#{orderId}</Text>

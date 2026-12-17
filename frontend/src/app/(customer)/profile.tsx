@@ -144,9 +144,11 @@ export default function Profile() {
                     <View style={styles.sectionHeader}>
                         <Text style={styles.sectionTitle}>Personal Information</Text>
                         {!editing && (
-                            <Pressable onPress={() => { setEditing(true)
-                                 setMessage("")
-                                 setError("") }}>
+                            <Pressable onPress={() => {
+                                setEditing(true)
+                                setMessage("")
+                                setError("")
+                            }}>
                                 <Text style={styles.link}>Edit Profile</Text>
                             </Pressable>
                         )}
@@ -174,7 +176,7 @@ export default function Profile() {
                         <CreditCard size={23} color={Colors.primary} />
                         <View style={styles.settingDetails}>
                             <Text style={styles.settingTitle}>Payment Methods</Text>
-                            <Text style={styles.description}>Manage your saved test cards</Text>
+                            <Text style={styles.description}>Manage your saved payment methods</Text>
                         </View>
                         <ChevronRight size={20} color={Colors.textSecondary} />
                     </Pressable>

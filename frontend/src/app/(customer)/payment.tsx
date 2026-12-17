@@ -2,7 +2,7 @@ import { View, Text, ScrollView, StyleSheet, Platform, AppState } from "react-na
 import { useState, useEffect, useRef } from "react"
 import { useLocalSearchParams, useRouter } from "expo-router"
 import { useDispatch } from "react-redux"
-import { CreditCard, ShieldCheck } from "lucide-react-native"
+import { CreditCard} from "lucide-react-native"
 import { Colors } from "@/constants/colors"
 import { Fonts } from "@/constants/fonts"
 import { Button } from "@/components/button"
@@ -58,7 +58,7 @@ function PaymentContent() {
                     pathname: "/orderSuccess", params: { orderId: Number(orderId) }
                 })
             } else {
-                setError("Test payment has not been confirmed.")
+                setError("Payment has not been confirmed.")
             }
 
         } catch (error) {
@@ -139,13 +139,8 @@ function PaymentContent() {
                         <Text style={styles.total}> R{Number(order.total_amount).toFixed(2)} </Text>
                     </View>
                 )}
-
-                <View style={styles.notice}>
-                    <ShieldCheck size={24} color={Colors.primary} />
-                    <Text style={styles.noticeText}>Test environment only. No real card details or money should be used.</Text>
-                </View>
                 {error && <Text style={styles.error}>{error}</Text>}
-                <Button title="Pay Now (Test Mode)" onPress={payment} loading={loading} disabled={loading || !order || order.payment_status === "paid"} />
+                <Button title="Pay Now " onPress={payment} loading={loading} disabled={loading || !order || order.payment_status === "paid"} />
                 <Button title="Verify Payment" outlined onPress={verifyPaymentResults} disabled={loading || !order} />
                 <Button title="View Orders" outlined onPress={() => router.replace("/orders")} />
 
