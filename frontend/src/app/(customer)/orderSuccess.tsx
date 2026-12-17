@@ -4,8 +4,9 @@ import { CircleCheck } from "lucide-react-native"
 import { Colors } from "@/constants/colors"
 import { Fonts } from "@/constants/fonts"
 import { Button } from "@/components/button"
+import { RequireAuth } from "@/components/auth/requireAuth"
 
-export default function OrderSuccess() {
+function OrderSuccessContent() {
 
     const router = useRouter()
     const { orderId } = useLocalSearchParams()
@@ -75,3 +76,11 @@ const styles = StyleSheet.create({
         gap: 14
     }
 })
+
+export default function OrderSuccess() {
+    return (
+        <RequireAuth>
+            <OrderSuccessContent />
+        </RequireAuth>
+    )
+}

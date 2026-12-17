@@ -1,6 +1,6 @@
 import { View, Text, StyleSheet, Pressable } from "react-native"
 import { useState } from "react"
-import { useRouter } from "expo-router"
+import { useRouter, useLocalSearchParams } from "expo-router"
 import { useDispatch } from "react-redux"
 import { AuthLayout } from "@/components/auth/authLayout"
 import { Button } from "@/components/button"
@@ -16,14 +16,14 @@ export default function Login() {
 
     const router = useRouter()
     const dispatch = useDispatch()
-
+    const { redirect } = useLocalSearchParams()
     const [email, setEmail] = useState("")
     const [password, setPassword] = useState("")
     const [loading, setLoading] = useState(false)
     const [error, setError] = useState("")
 
     // login user
-    const handleLogin = async () => {
+    const login = async () => {
         setError("")
         if (!email.trim() || !password) {
             setError("Please enter your email and password.")
@@ -37,8 +37,11 @@ export default function Login() {
             // save token and user details
             await saveToken(response.token)
             dispatch(setUser(response.user))
+            // redirect the user after login
             if (response.user.role === "admin") {
                 router.replace("/dashboard")
+            } else if (redirect === "checkout") {
+                router.replace("/checkout")
             } else {
                 router.replace("/home")
             }
@@ -51,12 +54,10 @@ export default function Login() {
 
     return (
         <AuthLayout>
-            {/* welcome message */}
             <View style={styles.header}>
                 <Text style={styles.heading}>Welcome back.</Text>
                 <Text style={styles.description}> Sign in to your account. </Text>
             </View>
-            {/* login form */}
             <View style={styles.form}>
                 <Input label="Email address" placeholder="format: example@gmail.com" value={email} onChangeText={setEmail} keyboardType="email-address" autoCapitalize="none" autoCorrect={false} />
                 <Input label="Password" placeholder="Enter your password" value={password} onChangeText={setPassword} password autoCapitalize="none" />
@@ -64,13 +65,18 @@ export default function Login() {
                     <Text style={styles.error}>{error}</Text>
                 ) : null}
                 <View style={styles.buttonContainer}>
-                    <Button title="Sign In" onPress={handleLogin} loading={loading} disabled={loading} />
+                    <Button title="Sign In" onPress={login} loading={loading} disabled={loading} />
                 </View>
             </View>
-            {/* register link */}
             <View style={styles.footer}>
                 <Text style={styles.footerText}>Don't have an account?</Text>
-                <Pressable onPress={() => router.replace("/register")}>
+                <Pressable onPress={() => {
+                    if (redirect === "checkout") {
+                        router.push({ pathname: "/register", params: { redirect: "checkout" } })
+                    } else {
+                        router.push("/register")
+                    }
+                }}>
                     <Text style={styles.link}>Create an account</Text>
                 </Pressable>
             </View>

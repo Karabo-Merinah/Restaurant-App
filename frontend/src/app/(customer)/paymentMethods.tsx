@@ -9,6 +9,10 @@ import { Input } from "@/components/input"
 import { PaymentMethod, PaymentMethodDetails } from "@/types/paymentMethod"
 import { getPaymentMethods, addPaymentMethod, updatePaymentMethod, deletePaymentMethod, setDefaultPaymentMethod } from "@/services/paymentMethodService"
 import { getErrorMessage } from "@/utils/errorHandler"
+import { RequireAuth } from "@/components/auth/requireAuth"
+import { useLocalSearchParams } from "expo-router"
+import { useEffect } from "react"
+
 
 const initialForm: PaymentMethodDetails = {
     cardholder_name: "",
@@ -18,16 +22,25 @@ const initialForm: PaymentMethodDetails = {
     expiry_year: 0
 }
 
-export default function PaymentMethods() {
+function PaymentMethodsContent() {
 
     const router = useRouter()
-
     const [methods, setMethods] = useState<PaymentMethod[]>([])
     const [form, setForm] = useState(initialForm)
     const [showForm, setShowForm] = useState(false)
     const [editingId, setEditingId] = useState<number | null>(null)
     const [loading, setLoading] = useState(false)
     const [error, setError] = useState("")
+    const { setup, redirect } = useLocalSearchParams()
+    const isSetup = setup === "true"
+
+    // open the form after registration
+    useEffect(() => {
+        if (isSetup) {
+            setShowForm(true)
+        }
+    }, [isSetup])
+
 
     // get saved payment methods
     const loadMethods = async () => {
@@ -106,6 +119,14 @@ export default function PaymentMethods() {
             setForm(initialForm)
 
             await loadMethods()
+            if (isSetup) {
+                if (redirect === "checkout") {
+                    router.replace("/checkout")
+                } else {
+                    router.replace("/home")
+                }
+                return
+            }
 
         } catch (error) {
             setError(getErrorMessage(error))
@@ -328,3 +349,11 @@ const styles = StyleSheet.create({
         color: Colors.error
     }
 })
+
+export default function PaymentMethods() {
+    return (
+        <RequireAuth>
+            <PaymentMethodsContent />
+        </RequireAuth>
+    )
+}

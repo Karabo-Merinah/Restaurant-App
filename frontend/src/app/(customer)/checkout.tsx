@@ -17,9 +17,10 @@ import { getErrorMessage } from "@/utils/errorHandler"
 import { useCallback } from "react"
 import { useFocusEffect } from "expo-router"
 import { getPaymentMethods } from "@/services/paymentMethodService"
+import { RequireAuth } from "@/components/auth/requireAuth"
 
 
-export default function Checkout() {
+function CheckoutContent() {
 
     const router = useRouter()
     const { width } = useWindowDimensions()
@@ -377,3 +378,11 @@ const styles = StyleSheet.create({
         color: Colors.error
     }
 })
+
+export default function Checkout() {
+    return (
+        <RequireAuth>
+            <CheckoutContent />
+        </RequireAuth>
+    )
+}

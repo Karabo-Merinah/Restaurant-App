@@ -13,12 +13,12 @@ import { saveToken } from "@/utils/tokenStorage"
 import { getErrorMessage } from "@/utils/errorHandler"
 import { setUser } from "@/features/auth/authSlice"
 import { PasswordRequirements } from "@/components/auth/passwordRequirements"
-
+import { useLocalSearchParams } from "expo-router"
 export default function Register() {
 
     const router = useRouter()
     const dispatch = useDispatch()
-
+const { redirect } = useLocalSearchParams()
     const [loading, setLoading] = useState(false)
     const [error, setError] = useState("")
     const [passwordFocused, setPasswordFocused] = useState(false)
@@ -33,20 +33,17 @@ export default function Register() {
     })
 
     // update form fields
-    const handleChange = (field: keyof RegisterUser, value: string) => {
+    const changeFields = (field: keyof RegisterUser, value: string) => {
         setForm(previous => ({ ...previous, [field]: value }))
     }
 
     // register user
-    const handleRegister = async () => {
-
+    const register = async () => {
         setError("")
-
         if (!form.first_name.trim() || !form.last_name.trim() || !form.email.trim() || !form.phone_number.trim() || !form.address.trim() || !form.password || !form.confirm_password) {
             setError("Please complete all fields.")
             return
         }
-
         if (form.password !== form.confirm_password) {
             setError("Passwords do not match.")
             return
@@ -63,13 +60,10 @@ export default function Register() {
                 phone_number: form.phone_number.trim(),
                 address: form.address.trim()
             })
-
             // save token and registered user
             await saveToken(response.token)
             dispatch(setUser(response.user))
-
-            router.replace("/home")
-
+           router.replace({pathname: "/paymentMethods",params: { setup: "true", redirect: redirect === "checkout" ? "checkout" : "home" }})
         } catch (error) {
             setError(getErrorMessage(error))
         } finally {
@@ -90,23 +84,23 @@ export default function Register() {
             {/* registration form */}
             <View style={styles.form}>
 
-                <Input label="First name" placeholder="Enter your first name" value={form.first_name} onChangeText={value => handleChange("first_name", value)} autoCapitalize="words" />
-                <Input label="Last name" placeholder="Enter your last name" value={form.last_name} onChangeText={value => handleChange("last_name", value)} autoCapitalize="words" />
-                <Input label="Email address" placeholder="format: example@gmail.com" value={form.email} onChangeText={value => handleChange("email", value)} keyboardType="email-address" autoCapitalize="none" autoCorrect={false} />
-                <Input label="Phone number" placeholder="0123456789" value={form.phone_number} onChangeText={value => handleChange("phone_number", value)} keyboardType="phone-pad" maxLength={10} />
-                <Input label="Address" placeholder="Enter your delivery address" value={form.address} onChangeText={value => handleChange("address", value)} />
+                <Input label="First name" placeholder="Enter your first name" value={form.first_name} onChangeText={value => changeFields("first_name", value)} autoCapitalize="words" />
+                <Input label="Last name" placeholder="Enter your last name" value={form.last_name} onChangeText={value => changeFields("last_name", value)} autoCapitalize="words" />
+                <Input label="Email address" placeholder="format: example@gmail.com" value={form.email} onChangeText={value => changeFields("email", value)} keyboardType="email-address" autoCapitalize="none" autoCorrect={false} />
+                <Input label="Phone number" placeholder="0123456789" value={form.phone_number} onChangeText={value => changeFields("phone_number", value)} keyboardType="phone-pad" maxLength={10} />
+                <Input label="Address" placeholder="Enter your delivery address" value={form.address} onChangeText={value => changeFields("address", value)} />
                 <View style={styles.passwordContainer}>
-                    <Input label="Password" placeholder="Enter your password" value={form.password} onChangeText={value => handleChange("password", value)} password autoCapitalize="none" onFocus={() => setPasswordFocused(true)} onBlur={() => setPasswordFocused(false)} />
+                    <Input label="Password" placeholder="Enter your password" value={form.password} onChangeText={value => changeFields("password", value)} password autoCapitalize="none" onFocus={() => setPasswordFocused(true)} onBlur={() => setPasswordFocused(false)} />
 
                     {passwordFocused && <PasswordRequirements />}
                 </View>
-                <Input label="Confirm password" placeholder="Confirm your password" value={form.confirm_password} onChangeText={value => handleChange("confirm_password", value)} password autoCapitalize="none" />
+                <Input label="Confirm password" placeholder="Confirm your password" value={form.confirm_password} onChangeText={value => changeFields("confirm_password", value)} password autoCapitalize="none" />
                 {error ? (
                     <Text style={styles.error}>{error}</Text>
                 ) : null}
 
                 <View style={styles.buttonContainer}>
-                    <Button title="Create Account" onPress={handleRegister} loading={loading} disabled={loading} />
+                    <Button title="Create Account" onPress={register} loading={loading} disabled={loading} />
                 </View>
 
             </View>

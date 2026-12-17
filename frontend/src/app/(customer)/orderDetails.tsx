@@ -10,8 +10,9 @@ import { OrderProgress } from "@/components/customer/orderProgress"
 import { Order, OrderItem } from "@/types/order"
 import { getOrderById } from "@/services/orderService"
 import { getErrorMessage } from "@/utils/errorHandler"
+import { RequireAuth } from "@/components/auth/requireAuth"
 
-export default function OrderDetails() {
+function OrderDetailsContent() {
 
     const router = useRouter()
     const { id } = useLocalSearchParams()
@@ -270,3 +271,11 @@ const styles = StyleSheet.create({
         color: Colors.error
     }
 })
+
+export default function OrderDetails() {
+    return (
+        <RequireAuth>
+            <OrderDetailsContent />
+        </RequireAuth>
+    )
+}

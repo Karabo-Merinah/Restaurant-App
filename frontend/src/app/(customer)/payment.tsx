@@ -12,8 +12,9 @@ import { initializePayment, verifyPayment } from "@/services/paymentService"
 import { clearCart } from "@/features/cartSlice"
 import { getErrorMessage } from "@/utils/errorHandler"
 import * as WebBrowser from "expo-web-browser"
+import { RequireAuth } from "@/components/auth/requireAuth"
 
-export default function Payment() {
+function PaymentContent() {
 
     const router = useRouter()
     const dispatch = useDispatch()
@@ -196,3 +197,11 @@ const styles = StyleSheet.create({
         color: Colors.error
     }
 })
+
+export default function Payment() {
+    return (
+        <RequireAuth>
+            <PaymentContent />
+        </RequireAuth>
+    )
+}
