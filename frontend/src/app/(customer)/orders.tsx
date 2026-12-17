@@ -13,7 +13,7 @@ import { Order } from "@/types/order"
 import { getUserOrders } from "@/services/orderService"
 import { getErrorMessage } from "@/utils/errorHandler"
 
-export default function Orders() {
+function OrdersContent() {
 
     const router = useRouter()
     const { width } = useWindowDimensions()
@@ -27,10 +27,20 @@ export default function Orders() {
 
     // get customer orders
     const loadOrders = async () => {
+        if (!user) return
+
         try {
             setLoading(true)
             setError("")
-            const response = await getUserOrders()
+            setOrders([])
+
+            const response: Order[] = await getUserOrders()
+            // check that the orders belong to the logged in user
+            if (!Array.isArray(response) || response.some(order => order.user_id !== user.id)) {
+                setError("Could not retrieve your orders securely.")
+                return
+            }
+
             setOrders(response)
 
         } catch (error) {
@@ -198,3 +208,10 @@ const styles = StyleSheet.create({
         padding: 24
     }
 })
+
+export default function Orders() {
+
+    const user = useSelector((state: RootState) => state.auth.user)
+
+    return <OrdersContent key={user?.id ?? "guest"} />
+}
