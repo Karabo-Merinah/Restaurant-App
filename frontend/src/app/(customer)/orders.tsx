@@ -31,7 +31,7 @@ export default function Orders() {
             setLoading(true)
             setError("")
             const response = await getUserOrders()
-            setOrders(response.orders)
+            setOrders(response)
 
         } catch (error) {
             setError(getErrorMessage(error))

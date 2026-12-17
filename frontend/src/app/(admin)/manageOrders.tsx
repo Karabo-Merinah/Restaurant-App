@@ -41,8 +41,7 @@ export default function ManageOrders() {
             setError("")
 
             const response = await getAllOrders()
-
-            setOrders(response.orders)
+            setOrders(response)
 
         } catch (error) {
             setError(getErrorMessage(error))
