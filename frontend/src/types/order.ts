@@ -36,8 +36,9 @@ export interface Order {
     status: string
     payment_status: string
     created_at: string,
-    restaurant_name?: string
-    restaurant_image?: string
+    restaurant_name?: string,
+    restaurant_image?: string,
+    payment_reference?: string | null
 }
 export interface OrderSide {
     id: number
@@ -61,4 +62,9 @@ export interface OrderItem {
     special_instructions: string
     sides: OrderSide[]
     extras: OrderExtra[]
+}
+export interface AdminOrder extends Order {
+    first_name: string
+    last_name: string
+    email: string
 }

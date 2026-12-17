@@ -1,0 +1,320 @@
+import { View, Text, Pressable, StyleSheet, useWindowDimensions } from "react-native"
+import { useState, useCallback } from "react"
+import { useRouter, useLocalSearchParams, useFocusEffect } from "expo-router"
+import { ArrowLeft, RefreshCw } from "lucide-react-native"
+import { AdminPage } from "@/components/admin/adminPage"
+import { ConfirmDialog } from "@/components/admin/confirmDialog"
+import { OrderStatus } from "@/components/customer/orderStatus"
+import { OrderProgress } from "@/components/customer/orderProgress"
+import { Button } from "@/components/button"
+import { Order, OrderItem } from "@/types/order"
+import { getOrderById, updateOrderStatus } from "@/services/orderService"
+import { getNextOrderStatus, getOrderAction } from "@/utils/orderUtils"
+import { getErrorMessage } from "@/utils/errorHandler"
+import { Colors } from "@/constants/colors"
+import { Fonts } from "@/constants/fonts"
+
+export default function ManageOrderDetails() {
+
+    const router = useRouter()
+    const { id } = useLocalSearchParams()
+    const { width } = useWindowDimensions()
+
+    const [order, setOrder] = useState<Order | null>(null)
+    const [items, setItems] = useState<OrderItem[]>([])
+    const [selectedStatus, setSelectedStatus] = useState<string | null>(null)
+
+    const [loading, setLoading] = useState(false)
+    const [error, setError] = useState("")
+    const [message, setMessage] = useState("")
+
+    const isDesktop = width >= 1200
+
+    // get the selected order
+    const loadOrder = async () => {
+        try {
+            setLoading(true)
+            setError("")
+
+            const response = await getOrderById(Number(id))
+
+            setOrder(response.order)
+            setItems(response.items)
+
+        } catch (error) {
+            setError(getErrorMessage(error))
+        } finally {
+            setLoading(false)
+        }
+    }
+
+    useFocusEffect(
+        useCallback(() => {
+            if (id) {
+                loadOrder()
+            }
+        }, [id])
+    )
+
+    // update the order status
+    const updateStatus = async () => {
+
+        if (!order || !selectedStatus || loading) return
+
+        try {
+            setLoading(true)
+            setError("")
+            setMessage("")
+
+            await updateOrderStatus(order.id, selectedStatus)
+            setSelectedStatus(null)
+            await loadOrder()
+
+            setMessage("Order status updated successfully.")
+
+        } catch (error) {
+            setError(getErrorMessage(error))
+            setSelectedStatus(null)
+        } finally {
+            setLoading(false)
+        }
+    }
+
+    const nextStatus = order ? getNextOrderStatus(order.status) : null
+
+    const canUpdate = order?.payment_status === "paid" && nextStatus !== null
+
+    return (
+        <AdminPage title="Order Details" description="View order information and manage its progress.">
+            <View style={styles.row}>
+                <Pressable style={styles.backButton} onPress={() => router.replace("/manageOrders")}>
+                    <ArrowLeft size={20} color={Colors.primary} />
+                    <Text style={styles.link}>Back to Orders</Text>
+                </Pressable>
+                <Pressable onPress={loadOrder} disabled={loading}>
+                    <RefreshCw size={22} color={Colors.primary} />
+                </Pressable>
+
+            </View>
+
+            {error !== "" && <Text style={styles.error}>{error}</Text>}
+
+            {message !== "" && <Text style={styles.success}>{message}</Text>}
+
+            {loading && <Text style={styles.description}>Loading order...</Text>}
+
+            {order && (
+                <>
+
+                    <View style={styles.header}>
+                        <Text style={styles.heading}>Order #{order.id}</Text>
+                        <Text style={styles.description}>
+                            {new Date(order.created_at).toLocaleString("en-ZA")}
+                        </Text>
+                    </View>
+
+                    <View style={[styles.layout, isDesktop && styles.desktopLayout]}>
+                        <View style={styles.main}>
+                            {/* order progress */}
+                            <View style={styles.section}>
+                                <View style={styles.row}>
+                                    <Text style={styles.sectionTitle}>Order Progress</Text>
+                                    <OrderStatus status={order.status} />
+                                </View>
+
+                                <OrderProgress status={order.status} />
+
+                            </View>
+                            {/* delivery information */}
+                            <View style={styles.section}>
+                                <Text style={styles.sectionTitle}>Delivery Information</Text>
+                                <Text style={styles.label}>Delivery Address</Text>
+                                <Text style={styles.description}>{order.delivery_address}</Text>
+                                <Text style={styles.label}>Contact Number</Text>
+                                <Text style={styles.description}>{order.phone_number}</Text>
+
+                            </View>
+
+                            {/* ordered meals */}
+                            <View style={styles.section}>
+
+                                <Text style={styles.sectionTitle}>Ordered Items</Text>
+
+                                {items.map(item => (
+                                    <View key={item.id} style={styles.item}>
+
+                                        <View style={styles.row}>
+                                            <Text style={styles.itemName}>{item.quantity} × {item.item_name}</Text>
+                                            <Text style={styles.amount}>R{Number(item.total_price).toFixed(2)}</Text>
+
+                                        </View>
+
+                                        {(item.sides || []).length > 0 && (
+                                            <Text style={styles.description}>Sides: {item.sides.map(side => side.side_name).join(", ")} </Text>
+                                        )}
+
+                                        {(item.extras || []).length > 0 && (
+                                            <Text style={styles.description}>
+                                                Extras: {item.extras.map(extra => extra.extra_name).join(", ")}
+                                            </Text>
+                                        )}
+                                        {!!item.special_instructions && (
+                                            <Text style={styles.description}>Special Instructions: {item.special_instructions}</Text>
+                                        )}
+                                    </View>
+                                ))}
+                            </View>
+                        </View>
+
+                        <View style={[styles.summary, isDesktop && styles.desktopSummary]}>
+                            {/* payment information */}
+                            <View style={styles.section}>
+                                <Text style={styles.sectionTitle}>Payment Summary</Text>
+                                <View style={styles.row}>
+                                    <Text style={styles.description}>Payment Status</Text>
+                                    <OrderStatus status={order.payment_status} />
+                                </View>
+                                <View style={styles.row}>
+                                    <Text style={styles.description}>Subtotal</Text>
+                                    <Text style={styles.amount}>R{Number(order.subtotal).toFixed(2)}</Text>
+                                </View>
+                                <View style={styles.row}>
+                                    <Text style={styles.description}>Delivery Fee</Text>
+                                    <Text style={styles.amount}>R{Number(order.delivery_fee).toFixed(2)}</Text>
+                                </View>
+                                <View style={styles.divider} />
+                                <View style={styles.row}>
+                                    <Text style={styles.sectionTitle}>Total</Text>
+                                    <Text style={styles.total}>R{Number(order.total_amount).toFixed(2)}</Text>
+                                </View>
+                            </View>
+                            {/* order management */}
+                            <View style={styles.section}>
+                                <Text style={styles.sectionTitle}>Manage Order</Text>
+                                {canUpdate && (
+                                    <Button title={getOrderAction(order.status)} onPress={() => setSelectedStatus(nextStatus)} disabled={loading} />
+                                )}
+                                {order.status === "pending" && order.payment_status === "pending" && !order.payment_reference && (
+                                    <Button title="Cancel Order" outlined onPress={() => setSelectedStatus("cancelled")} disabled={loading} />
+                                )}
+                                {order.payment_status !== "paid" && order.status === "pending" && (
+                                    <Text style={styles.description}>Payment must be verified before confirming this order.</Text>
+                                )}
+
+                                {order.status === "delivered" && (
+                                    <Text style={styles.success}>This order has been delivered successfully.</Text>
+                                )}
+                                {order.status === "cancelled" && (
+                                    <Text style={styles.error}>This order has been cancelled.</Text>
+                                )}
+                            </View>
+                        </View>
+                    </View>
+                </>
+            )}
+            <ConfirmDialog visible={selectedStatus !== null} title="Update Order Status" message={`Are you sure you want to change this order status to ${selectedStatus?.replaceAll("_", " ") || ""}?`} onConfirm={updateStatus} onCancel={() => setSelectedStatus(null)} loading={loading} />
+        </AdminPage>
+    )
+}
+
+const styles = StyleSheet.create({
+    row: {
+        flexDirection: "row",
+        alignItems: "center",
+        justifyContent: "space-between",
+        gap: 12
+    },
+    backButton: {
+        flexDirection: "row",
+        alignItems: "center",
+        gap: 10
+    },
+    link: {
+        fontFamily: Fonts.medium,
+        fontSize: 13,
+        color: Colors.primary
+    },
+    header: {
+        gap: 8
+    },
+    heading: {
+        fontFamily: Fonts.headingBold,
+        fontSize: 32,
+        color: Colors.primary
+    },
+    description: {
+        fontFamily: Fonts.regular,
+        fontSize: 13,
+        color: Colors.textSecondary
+    },
+    layout: {
+        gap: 24
+    },
+    desktopLayout: {
+        flexDirection: "row",
+        alignItems: "flex-start"
+    },
+    main: {
+        flex: 1,
+        gap: 24
+    },
+    summary: {
+        gap: 24
+    },
+    desktopSummary: {
+        width: 340
+    },
+    section: {
+        borderWidth: 1,
+        borderColor: Colors.border,
+        borderRadius: 6,
+        padding: 20,
+        gap: 18
+    },
+    sectionTitle: {
+        fontFamily: Fonts.headingBold,
+        fontSize: 22,
+        color: Colors.primary
+    },
+    label: {
+        fontFamily: Fonts.medium,
+        fontSize: 13,
+        color: Colors.text
+    },
+    item: {
+        gap: 10,
+        borderBottomWidth: 1,
+        borderBottomColor: Colors.border,
+        paddingBottom: 16
+    },
+    itemName: {
+        flex: 1,
+        fontFamily: Fonts.medium,
+        fontSize: 14,
+        color: Colors.text
+    },
+    amount: {
+        fontFamily: Fonts.medium,
+        fontSize: 14,
+        color: Colors.text
+    },
+    total: {
+        fontFamily: Fonts.semiBold,
+        fontSize: 24,
+        color: Colors.primary
+    },
+    divider: {
+        height: 1,
+        backgroundColor: Colors.border
+    },
+    error: {
+        fontFamily: Fonts.regular,
+        fontSize: 12,
+        color: Colors.error
+    },
+    success: {
+        fontFamily: Fonts.regular,
+        fontSize: 12,
+        color: Colors.success
+    }
+})

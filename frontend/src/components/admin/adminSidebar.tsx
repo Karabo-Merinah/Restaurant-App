@@ -28,7 +28,7 @@ export const AdminSidebar = ({ onClose }: AdminSidebarProps) => {
     const dispatch = useDispatch()
 
     // sign out the admin
-    const handleLogout = async () => {
+    const logoutAdmin = async () => {
         await removeToken()
         dispatch(logout())
         router.replace("/login")
@@ -44,7 +44,7 @@ export const AdminSidebar = ({ onClose }: AdminSidebarProps) => {
                 <Text style={styles.label}>MANAGEMENT</Text>
                 {navigation.map(item => {
                     const Icon = item.icon
-                   const active = pathname === item.route || (item.route === "/manageMenu" && pathname === "/manageMenuOptions")
+                   const active = pathname === item.route || (item.route === "/manageMenu" && pathname === "/manageMenuOptions") || (item.route === "/manageOrders" && pathname === "/manageOrderDetails")
                     return (
                         <Pressable key={item.name} style={[styles.navItem, active && styles.activeItem]} onPress={() => {
                             router.replace(item.route) 
@@ -57,7 +57,7 @@ export const AdminSidebar = ({ onClose }: AdminSidebarProps) => {
 
             </ScrollView>
 
-            <Pressable style={styles.logout} onPress={handleLogout}>
+            <Pressable style={styles.logout} onPress={logoutAdmin}>
                 <LogOut size={21} color={Colors.error} />
                 <Text style={styles.logoutText}>Sign Out</Text>
             </Pressable>

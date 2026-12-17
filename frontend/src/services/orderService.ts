@@ -36,3 +36,16 @@ export const getOrderById = async (id: number) => {
     const response = await api.get(`/orders/${id}`, { headers: { Authorization: `Bearer ${token}` } })
     return response.data
 }
+// get all customer orders
+export const getAllOrders = async () => {
+    const token = await getToken()
+    const response = await api.get("/orders/admin", { headers: { Authorization: `Bearer ${token}` } })
+    return response.data
+}
+
+// update the order status
+export const updateOrderStatus = async (id: number, status: string) => {
+    const token = await getToken()
+    const response = await api.patch(`/orders/${id}/status`, { status }, { headers: { Authorization: `Bearer ${token}` } })
+    return response.data
+}
