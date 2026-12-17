@@ -42,37 +42,37 @@ export default function FoodDetails() {
 
     const isDesktop = width >= 1000
 
-    // get food details, sides and extras
-    const loadData = async () => {
-        try {
-            setLoading(true)
-            setError("")
+ // get food details, sides and extras
+const loadData = async () => {
+    try {
+        setLoading(true)
+        setError("")
 
-            if (!id) {
-                setError("Meal not found.")
-                return
-            }
-
-            const itemResponse = await getMenuItemById(Number(id))
-            const sidesResponse = await getMenuItemSides(Number(id))
-            const extrasResponse = await getMenuItemExtras(Number(id))
-
-            setItem(itemResponse.menu_item)
-            setSides(sidesResponse.sides)
-            setExtras(extrasResponse.extras)
-
-            // restore available options when editing a cart item
-            if (editingItem) {
-                setSelectedSides(sidesResponse.sides.filter((side: MenuOption) => editingItem.sides.some(savedSide => savedSide.id === side.id)).map((side: MenuOption) => side.id))
-                setSelectedExtras(extrasResponse.extras.filter((extra: MenuOption) => editingItem.extras.some(savedExtra => savedExtra.id === extra.id)).map((extra: MenuOption) => extra.id))
-            }
-
-        } catch (error) {
-            setError(getErrorMessage(error))
-        } finally {
-            setLoading(false)
+        if (!id) {
+            setError("Meal not found.")
+            return
         }
+
+        const itemResponse = await getMenuItemById(Number(id))
+        const sidesResponse = await getMenuItemSides(Number(id))
+        const extrasResponse = await getMenuItemExtras(Number(id))
+
+        setItem(itemResponse.menu_item)
+        setSides(sidesResponse)
+        setExtras(extrasResponse)
+
+        // restore available options when editing a cart item
+        if (editingItem) {
+            setSelectedSides(sidesResponse.filter((side: MenuOption) => editingItem.sides.some(savedSide => savedSide.id === side.id)).map((side: MenuOption) => side.id))
+            setSelectedExtras(extrasResponse.filter((extra: MenuOption) => editingItem.extras.some(savedExtra => savedExtra.id === extra.id)).map((extra: MenuOption) => extra.id))
+        }
+
+    } catch (error) {
+        setError(getErrorMessage(error))
+    } finally {
+        setLoading(false)
     }
+}
 
     // reset or restore the selected food options
     useEffect(() => {
