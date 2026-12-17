@@ -14,7 +14,7 @@ export const authenticateUser = (req: Request, res: Response, next: NextFunction
         const token = authorization.split(" ")[1]
 
         //  verify the token
-        const decoded = jwt.verify(token, process.env.JWT_SECRET as string) as {userId: number,role: string}
+        const decoded = jwt.verify(token, process.env.JWT_CODE as string) as {userId: number,role: string}
 
         // save the user id and role so we can use them in the controllers
         res.locals.userId = decoded.userId
