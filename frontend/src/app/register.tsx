@@ -18,7 +18,7 @@ export default function Register() {
 
     const router = useRouter()
     const dispatch = useDispatch()
-const { redirect } = useLocalSearchParams()
+    const { redirect } = useLocalSearchParams()
     const [loading, setLoading] = useState(false)
     const [error, setError] = useState("")
     const [passwordFocused, setPasswordFocused] = useState(false)
@@ -63,7 +63,12 @@ const { redirect } = useLocalSearchParams()
             // save token and registered user
             await saveToken(response.token)
             dispatch(setUser(response.user))
-           router.replace({pathname: "/paymentMethods",params: { setup: "true", redirect: redirect === "checkout" ? "checkout" : "home" }})
+            // redirect the customer after registration
+            if (redirect === "checkout") {
+                router.replace({ pathname: "/paymentMethods", params: { setup: "true", redirect: "checkout" } })
+            } else {
+                router.replace("/home")
+            }
         } catch (error) {
             setError(getErrorMessage(error))
         } finally {
@@ -108,7 +113,13 @@ const { redirect } = useLocalSearchParams()
             {/* login link */}
             <View style={styles.footer}>
                 <Text style={styles.footerText}> Already have an account?</Text>
-                <Pressable onPress={() => router.replace("/login")}>
+                <Pressable onPress={() => {
+                    if (redirect === "checkout") {
+                        router.replace({ pathname: "/login", params: { redirect: "checkout" } })
+                    } else {
+                        router.replace("/login")
+                    }
+                }}>
                     <Text style={styles.link}>Sign In</Text>
                 </Pressable>
             </View>

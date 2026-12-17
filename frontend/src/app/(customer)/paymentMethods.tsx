@@ -187,7 +187,15 @@ function PaymentMethodsContent() {
         <ScrollView style={styles.container} showsVerticalScrollIndicator={false}>
             <View style={styles.content}>
 
-                <Pressable style={styles.backButton} onPress={() => router.canGoBack() ? router.back() : router.replace("/profile")}>
+                <Pressable style={styles.backButton} onPress={() => {
+                    if (isSetup && redirect === "checkout") {
+                        router.replace("/checkout")
+                    } else if (router.canGoBack()) {
+                        router.back()
+                    } else {
+                        router.replace("/profile")
+                    }
+                }}>
                     <ArrowLeft size={20} color={Colors.primary} />
                     <Text style={styles.link}>Back</Text>
                 </Pressable>

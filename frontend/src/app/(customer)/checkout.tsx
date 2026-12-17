@@ -220,7 +220,13 @@ function CheckoutContent() {
                                 <PaymentMethodCard key={method.id} method={method} selected={selectedPayment === method.id} onPress={() => setSelectedPayment(method.id)} />
                             ))}
 
-                            <Button title="Manage Payment Methods" outlined onPress={() => router.push("/paymentMethods")} />
+                            <Button title={paymentMethods.length === 0 ? "Add Payment Method" : "Manage Payment Methods"} outlined onPress={() => {
+                                if (paymentMethods.length === 0) {
+                                    router.push({ pathname: "/paymentMethods", params: { setup: "true", redirect: "checkout" } })
+                                } else {
+                                    router.push("/paymentMethods")
+                                }
+                            }} />
 
                         </View>
 
