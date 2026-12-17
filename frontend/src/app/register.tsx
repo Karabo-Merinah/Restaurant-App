@@ -77,8 +77,7 @@ export default function Register() {
     }
 
     return (
-        <AuthLayout>
-
+       <AuthLayout compact>
             {/* welcome message */}
             <View style={styles.header}>
                 <Text style={styles.heading}>Join our table.</Text>
@@ -143,7 +142,7 @@ const styles = StyleSheet.create({
         color: Colors.textSecondary
     },
     form: {
-        gap: 16
+        gap: 12
     },
     passwordContainer: {
         gap: 8

@@ -8,18 +8,19 @@ import { Logo } from "@/components/logo"
 
 interface AuthLayoutProps {
     children: ReactNode
+    compact?: boolean
 }
 
-export const AuthLayout = ({ children }: AuthLayoutProps) => {
+export const AuthLayout = ({ children, compact = false }: AuthLayoutProps) => {
 
     const router = useRouter()
     return (
         <SafeAreaView style={styles.container}>
             <KeyboardAvoidingView style={styles.container} behavior={Platform.OS === "ios" ? "padding" : undefined}>
-                <ScrollView contentContainerStyle={styles.scrollContent} showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled" >
-                    <View style={styles.content}>
+                <ScrollView contentContainerStyle={[styles.scrollContent, compact && styles.compactScrollContent]} showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled">
+                    <View style={[styles.content, compact && styles.compactContent]}>
                         {/* back button */}
-                        <Pressable style={styles.backButton} accessibilityLabel="Go back"  onPress={() => router.canGoBack() ? router.back() : router.replace("/")}>
+                        <Pressable style={styles.backButton} accessibilityLabel="Go back" onPress={() => router.canGoBack() ? router.back() : router.replace("/")}>
                             <ArrowLeft size={26} color={Colors.primary} />
                         </Pressable>
                         <Logo />
@@ -42,6 +43,13 @@ const styles = StyleSheet.create({
         justifyContent: "center",
         paddingHorizontal: 24,
         paddingVertical: 24
+    },
+    compactScrollContent: {
+        justifyContent: "flex-start",
+        paddingVertical: 12
+    },
+    compactContent: {
+        gap: 12
     },
     content: {
         width: "100%",

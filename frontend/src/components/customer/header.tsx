@@ -1,5 +1,5 @@
 import { View, Text, StyleSheet, Pressable } from "react-native"
-import { ShoppingBag } from "lucide-react-native"
+import { ShoppingBasket } from "lucide-react-native"
 import { useRouter } from "expo-router"
 import { Colors } from "@/constants/colors"
 import { Fonts } from "@/constants/fonts"
@@ -13,7 +13,7 @@ export const Header = () => {
 
             <Text style={styles.logo}>Terra & Thyme</Text>
             <Pressable onPress={() => router.push("/cart")}>
-                <ShoppingBag size={24} color={Colors.primary} />
+                <ShoppingBasket size={26} color={Colors.primary} />
             </Pressable>
         </View>
     )

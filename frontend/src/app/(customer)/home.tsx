@@ -105,16 +105,13 @@ export default function Home() {
 
                 {!search.trim() && (
                     <>
-                        {/* restaurant banner */}
                         <View style={styles.banner}>
                             <Image source={restaurant?.image_url ? { uri: restaurant.image_url } : require("../../../assets/images/food-spread.jpg")} style={[styles.bannerImage, isDesktop && styles.desktopBanner]} resizeMode="cover"/>
                             <View style={styles.overlay}>
                                 <Text style={styles.bannerTitle}>A Taste Beyond the Ordinary.</Text>
                                 <Text style={styles.bannerDescription}>Discover something delicious today.</Text>
-
                                 <Pressable style={styles.bannerButton} onPress={() => router.push("/menu")}>
                                     <Text style={styles.bannerButtonText}>Explore Menu</Text>
-                                    <ArrowUpRight size={18} color={Colors.secondary} />
                                 </Pressable>
                             </View>
                         </View>
@@ -123,12 +120,10 @@ export default function Home() {
                         <View style={styles.section}>
                             <View style={styles.sectionHeader}>
                                 <Text style={styles.sectionTitle}>Explore Categories</Text>
-
                                 <Pressable onPress={() => router.push("/menu")}>
                                     <Text style={styles.link}>View all</Text>
                                 </Pressable>
                             </View>
-
                             {categories.length === 0 ? (
                                 <EmptyState icon={<Layers size={42} color={Colors.primary} />} title="No Categories Available" description="Our food categories will appear here once they are available."
                                 />

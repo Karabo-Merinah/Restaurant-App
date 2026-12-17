@@ -1,5 +1,5 @@
 import { View, Text, Image, Pressable, StyleSheet } from "react-native"
-import { ArrowUpRight } from "lucide-react-native"
+import { ChevronRight } from "lucide-react-native"
 import { MenuItem } from "@/types/menuItem"
 import { Colors } from "@/constants/colors"
 import { Fonts } from "@/constants/fonts"
@@ -18,11 +18,9 @@ export const FoodCard = ({ item, onPress }: FoodCardProps) => {
                 <Text style={styles.description} numberOfLines={2}>{item.description}</Text>
                 <View style={styles.footer}>
                     <Text style={styles.price}>R{Number(item.price).toFixed(2)}</Text>
-                    <View style={styles.button}>
-                        <ArrowUpRight size={20} color={Colors.secondary} />
+                       <ChevronRight size={24} color={Colors.primary} strokeWidth={1.5} />
                     </View>
                 </View>
-            </View>
         </Pressable>
     )
 }
