@@ -7,6 +7,7 @@ import { store } from "@/store/store"
 import "../global.css"
 import { CartPersistence } from "@/components/customer/cartPersistence"
 import { AuthPersistence } from "@/components/auth/authPersistence"
+import Head from "expo-router/head"
 
 export default function RootLayout() {
   // load application fonts
@@ -23,13 +24,16 @@ export default function RootLayout() {
     return null
   }
 
- return (
+  return (
     <Provider store={store}>
-        <CartPersistence />
-        <AuthPersistence>
-            <Slot />
-        </AuthPersistence>
+      <CartPersistence />
+      <Head>
+        <title>Terra & Thyme</title>
+      </Head>
+      <AuthPersistence>
+        <Slot />
+      </AuthPersistence>
 
     </Provider>
-)
+  )
 }

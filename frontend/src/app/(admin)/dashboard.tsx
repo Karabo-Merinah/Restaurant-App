@@ -41,10 +41,10 @@ export default function Dashboard() {
             const revenueResponse = await getDashboardRevenue()
             const popularResponse = await getPopularItems()
 
-            setStats(statsResponse.stats)
-            setOrderStatuses(ordersResponse.orders)
-            setRevenue(revenueResponse.revenue)
-            setPopularItems(popularResponse.popular_items)
+            setStats(statsResponse)
+setOrderStatuses(ordersResponse)
+setRevenue(revenueResponse)
+setPopularItems(popularResponse)
 
         } catch (error) {
             setError(getErrorMessage(error))
@@ -155,7 +155,7 @@ export default function Dashboard() {
                                     {popularItems.map((item, index) => (
                                         <View key={index} style={styles.tableRow}>
                                             <Text style={styles.itemName}>{index + 1}. {item.item_name}</Text>
-                                            <Text style={styles.quantity}>{item.total_quantity}</Text>
+                                           <Text style={styles.quantity}>{item.total_ordered}</Text>
                                         </View>
                                     ))}
                                 </>

@@ -10,7 +10,7 @@ interface RevenueChartProps {
 export const RevenueChart = ({ data }: RevenueChartProps) => {
 
     // get the highest revenue for calculating bar heights
-    const maxRevenue = Math.max(...data.map(item => Number(item.total_revenue)), 1)
+    const maxRevenue = Math.max(...data.map(item => Number(item.revenue)), 1)
     return (
         <View style={styles.container}>
             <Text style={styles.heading}>Revenue Overview</Text>
@@ -18,9 +18,9 @@ export const RevenueChart = ({ data }: RevenueChartProps) => {
             <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.chart}>
                 {data.map((item, index) => (
                     <View key={index} style={styles.column}>
-                        <Text style={styles.amount}>R{Number(item.total_revenue).toFixed(0)}</Text>
+                        <Text style={styles.amount}>R{Number(item.revenue).toFixed(0)}</Text>
                         <View style={styles.barContainer}>
-                            <View style={[styles.bar, { height: (Number(item.total_revenue) / maxRevenue) * 180 }]} />
+                            <View style={[styles.bar, { height: (Number(item.revenue) / maxRevenue) * 180 }]} />
                         </View>
                         <Text style={styles.month}>{item.month}</Text>
                     </View>

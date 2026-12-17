@@ -1,21 +1,22 @@
 export interface DashboardStats {
-    total_customers: number | string
-    total_orders: number | string
-    total_revenue: number | string
-    total_menu_items: number | string
+    total_customers: number
+    total_orders: number
+    total_revenue: number
+    total_menu_items: number
 }
 
 export interface OrderStatusData {
     status: string
-    total_orders: number | string
+    total_orders: number
 }
 
 export interface RevenueData {
-    month: string
-    total_revenue: number | string
+    month: number
+    revenue: number
 }
 
 export interface PopularItem {
+    menu_item_id: number | null
     item_name: string
-    total_quantity: number | string
+    total_ordered: number
 }
