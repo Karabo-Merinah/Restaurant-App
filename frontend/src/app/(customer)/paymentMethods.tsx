@@ -1,18 +1,17 @@
 import { View, Text, ScrollView, Pressable, StyleSheet } from "react-native"
-import { useState, useCallback } from "react"
-import { useRouter, useFocusEffect } from "expo-router"
+import { useState, useCallback, useEffect } from "react"
+import { useRouter, useFocusEffect, useLocalSearchParams } from "expo-router"
 import { ArrowLeft, Pencil, Trash2, CreditCard } from "lucide-react-native"
 import { Colors } from "@/constants/colors"
 import { Fonts } from "@/constants/fonts"
 import { Button } from "@/components/button"
 import { Input } from "@/components/input"
+import { EmptyState } from "@/components/emptyState"
+import { LoadingState } from "@/components/loadingState"
+import { RequireAuth } from "@/components/auth/requireAuth"
 import { PaymentMethod, PaymentMethodDetails } from "@/types/paymentMethod"
 import { getPaymentMethods, addPaymentMethod, updatePaymentMethod, deletePaymentMethod, setDefaultPaymentMethod } from "@/services/paymentMethodService"
 import { getErrorMessage } from "@/utils/errorHandler"
-import { RequireAuth } from "@/components/auth/requireAuth"
-import { useLocalSearchParams } from "expo-router"
-import { useEffect } from "react"
-
 
 const initialForm: PaymentMethodDetails = {
     cardholder_name: "",
@@ -25,13 +24,17 @@ const initialForm: PaymentMethodDetails = {
 function PaymentMethodsContent() {
 
     const router = useRouter()
+    const { setup, redirect } = useLocalSearchParams()
+
     const [methods, setMethods] = useState<PaymentMethod[]>([])
     const [form, setForm] = useState(initialForm)
     const [showForm, setShowForm] = useState(false)
     const [editingId, setEditingId] = useState<number | null>(null)
     const [loading, setLoading] = useState(false)
+    const [fetching, setFetching] = useState(true)
     const [error, setError] = useState("")
-    const { setup, redirect } = useLocalSearchParams()
+    const [fetchError, setFetchError] = useState("")
+
     const isSetup = setup === "true"
 
     // open the form after registration
@@ -41,18 +44,19 @@ function PaymentMethodsContent() {
         }
     }, [isSetup])
 
-
     // get saved payment methods
     const loadMethods = async () => {
         try {
-            setError("")
+            setFetching(true)
+            setFetchError("")
 
             const response = await getPaymentMethods()
-
             setMethods(response.payment_methods)
 
         } catch (error) {
-            setError(getErrorMessage(error))
+            setFetchError(getErrorMessage(error))
+        } finally {
+            setFetching(false)
         }
     }
 
@@ -85,8 +89,18 @@ function PaymentMethodsContent() {
         setShowForm(true)
     }
 
-    // add or update a test payment method
+    // close the payment method form
+    const cancelForm = () => {
+        setShowForm(false)
+        setEditingId(null)
+        setForm(initialForm)
+        setError("")
+    }
+
+    // add or update a fictional test payment method
     const savemethod = async () => {
+
+        if (loading) return
 
         setError("")
 
@@ -113,12 +127,8 @@ function PaymentMethodsContent() {
             } else {
                 await addPaymentMethod(form)
             }
+            cancelForm()
 
-            setShowForm(false)
-            setEditingId(null)
-            setForm(initialForm)
-
-            await loadMethods()
             if (isSetup) {
                 if (redirect === "checkout") {
                     router.replace("/checkout")
@@ -127,6 +137,8 @@ function PaymentMethodsContent() {
                 }
                 return
             }
+
+            await loadMethods()
 
         } catch (error) {
             setError(getErrorMessage(error))
@@ -137,19 +149,28 @@ function PaymentMethodsContent() {
 
     // remove a payment method
     const deletePayment = async (id: number) => {
+
+        if (loading) return
         try {
+            setLoading(true)
             setError("")
 
             await deletePaymentMethod(id)
             await loadMethods()
+
         } catch (error) {
             setError(getErrorMessage(error))
+        } finally {
+            setLoading(false)
         }
     }
 
     // set a payment method as default
     const setDefaultMethod = async (id: number) => {
+
+        if (loading) return
         try {
+            setLoading(true)
             setError("")
 
             await setDefaultPaymentMethod(id)
@@ -157,84 +178,119 @@ function PaymentMethodsContent() {
 
         } catch (error) {
             setError(getErrorMessage(error))
+        } finally {
+            setLoading(false)
         }
     }
 
     return (
         <ScrollView style={styles.container} showsVerticalScrollIndicator={false}>
             <View style={styles.content}>
+
                 <Pressable style={styles.backButton} onPress={() => router.canGoBack() ? router.back() : router.replace("/profile")}>
                     <ArrowLeft size={20} color={Colors.primary} />
                     <Text style={styles.link}>Back</Text>
                 </Pressable>
-                <Text style={styles.heading}>Payment Methods</Text>
-                <Text style={styles.description}>Manage your fictional payment methods for testing.</Text>
+
+                {/* page heading */}
+                <View style={styles.header}>
+                    <Text style={styles.heading}>{isSetup ? "Set Up Test Payment Method" : "Payment Methods"}</Text>
+                    <Text style={styles.description}>Manage your fictional payment methods for testing. Do not enter real card details.</Text>
+                </View>
+
+                {/* loading state */}
+                {fetching && <LoadingState message="Loading payment methods..." />}
+
+                {/* error state */}
+                {!fetching && fetchError !== "" && (
+                    <EmptyState icon={<CreditCard size={42} color={Colors.primary} />} title="Unable to Load Payment Methods"
+                        description={fetchError} buttonTitle="Try Again" onPress={loadMethods} />
+                )}
+
+                {/* no saved payment methods */}
+                {!fetching && !fetchError && methods.length === 0 && !showForm && (
+                    <EmptyState icon={<CreditCard size={42} color={Colors.primary} />} title="No Payment Methods"
+                        description="Add a fictional payment method to test your orders."
+                        buttonTitle="Add Payment Method" onPress={addPayment} />
+                )}
 
                 {/* saved payment methods */}
-                {methods.map(method => (
+                {!fetching && !fetchError && methods.map(method => (
                     <View key={method.id} style={styles.card}>
                         <View style={styles.cardHeader}>
                             <CreditCard size={30} color={Colors.primary} />
+
                             <View style={styles.cardDetails}>
-                                <Text style={styles.cardNumber}>
-                                    {method.card_type} •••• {method.last_four_digits}
-                                </Text>
+                                <Text style={styles.cardNumber}>{method.card_type} •••• {method.last_four_digits}</Text>
                                 <Text style={styles.description}>{method.cardholder_name}</Text>
                                 <Text style={styles.description}>Expires {method.expiry_month}/{method.expiry_year}</Text>
                             </View>
-                            <Pressable onPress={() => editPayment(method)}>
+
+                            <Pressable disabled={loading} onPress={() => editPayment(method)}>
                                 <Pencil size={19} color={Colors.primary} />
                             </Pressable>
-                            <Pressable onPress={() => deletePayment(method.id)}>
+
+                            <Pressable disabled={loading} onPress={() => deletePayment(method.id)}>
                                 <Trash2 size={19} color={Colors.error} />
                             </Pressable>
                         </View>
+
                         {method.is_default ? (
                             <Text style={styles.link}>Default payment method</Text>
                         ) : (
-                            <Pressable onPress={() => setDefaultMethod(method.id)}>
+                            <Pressable disabled={loading} onPress={() => setDefaultMethod(method.id)}>
                                 <Text style={styles.link}>Set as default</Text>
                             </Pressable>
                         )}
                     </View>
                 ))}
 
-                {!showForm && (
-                    <Button title="Add Payment Method" onPress={addPayment} />
+                {!fetching && !fetchError && methods.length > 0 && !showForm && (
+                    <Button title="Add Payment Method" onPress={addPayment} disabled={loading} />
                 )}
 
                 {/* add or edit payment method form */}
-                {showForm && (
+                {!fetching && !fetchError && showForm && (
                     <View style={styles.form}>
-                        <Text style={styles.sectionTitle}>
-                            {editingId ? "Edit Payment Method" : "Add Payment Method"}
-                        </Text>
+
+                        <Text style={styles.sectionTitle}>{editingId ? "Edit Payment Method" : "Add Payment Method"}</Text>
+
                         <Input label="Test Cardholder Name" placeholder="Test Customer" value={form.cardholder_name} onChangeText={value => setForm({ ...form, cardholder_name: value })} />
+
                         <Text style={styles.label}>Card Type</Text>
+
                         <View style={styles.cardTypes}>
                             {["Visa", "Mastercard"].map(type => (
                                 <Pressable key={type} style={[styles.cardType, form.card_type === type && styles.selectedType]} onPress={() => setForm({ ...form, card_type: type })}>
-                                    <Text style={[styles.cardTypeText, form.card_type === type && styles.selectedTypeText]}>
-                                        {type}
-                                    </Text>
+                                    <Text style={[styles.cardTypeText, form.card_type === type && styles.selectedTypeText]}>{type}</Text>
                                 </Pressable>
                             ))}
                         </View>
 
-                        <Input label="Fictional Last Four Digits" placeholder="1234" keyboardType="number-pad" maxLength={4} value={form.last_four_digits} onChangeText={value => setForm({ ...form, last_four_digits: value })} />
+                        <Input label="Fictional Last Four Digits" placeholder="1234" keyboardType="number-pad" maxLength={4}
+                            value={form.last_four_digits} onChangeText={value => setForm({ ...form, last_four_digits: value })} />
+
                         <View style={styles.expiryRow}>
                             <View style={styles.expiryInput}>
-                                <Input label="Expiry Month" placeholder="12" keyboardType="number-pad" maxLength={2} value={form.expiry_month ? String(form.expiry_month) : ""} onChangeText={value => setForm({ ...form, expiry_month: Number(value) })} />
+                                <Input label="Expiry Month" placeholder="12" keyboardType="number-pad" maxLength={2}
+                                    value={form.expiry_month ? String(form.expiry_month) : ""} onChangeText={value => setForm({ ...form, expiry_month: Number(value) })} />
                             </View>
+
                             <View style={styles.expiryInput}>
-                                <Input label="Expiry Year" placeholder="2029" keyboardType="number-pad" maxLength={4} value={form.expiry_year ? String(form.expiry_year) : ""} onChangeText={value => setForm({ ...form, expiry_year: Number(value) })} />
+                                <Input label="Expiry Year" placeholder="2029" keyboardType="number-pad" maxLength={4}
+                                    value={form.expiry_year ? String(form.expiry_year) : ""} onChangeText={value => setForm({ ...form, expiry_year: Number(value) })} />
                             </View>
                         </View>
+
+                        {error !== "" && <Text style={styles.error}>{error}</Text>}
+
                         <Button title="Save Payment Method" onPress={savemethod} loading={loading} disabled={loading} />
-                        <Button title="Cancel" outlined onPress={() => setShowForm(false)} />
+                        <Button title="Cancel" outlined onPress={cancelForm} disabled={loading} />
+
                     </View>
                 )}
-                {error && <Text style={styles.error}>{error}</Text>}
+
+                {!showForm && error !== "" && <Text style={styles.error}>{error}</Text>}
 
             </View>
         </ScrollView>
@@ -258,6 +314,9 @@ const styles = StyleSheet.create({
         alignItems: "center",
         gap: 8,
         alignSelf: "flex-start"
+    },
+    header: {
+        gap: 8
     },
     heading: {
         fontFamily: Fonts.headingBold,

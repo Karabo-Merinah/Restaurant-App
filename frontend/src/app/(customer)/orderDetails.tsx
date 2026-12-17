@@ -1,10 +1,12 @@
 import { View, Text, ScrollView, StyleSheet, Pressable, useWindowDimensions } from "react-native"
 import { useState, useCallback } from "react"
 import { useRouter, useLocalSearchParams, useFocusEffect } from "expo-router"
-import { ArrowLeft, MapPin, RefreshCw } from "lucide-react-native"
+import { ArrowLeft, MapPin, RefreshCw, ReceiptText } from "lucide-react-native"
 import { Colors } from "@/constants/colors"
 import { Fonts } from "@/constants/fonts"
 import { Button } from "@/components/button"
+import { EmptyState } from "@/components/emptyState"
+import { LoadingState } from "@/components/loadingState"
 import { OrderStatus } from "@/components/customer/orderStatus"
 import { OrderProgress } from "@/components/customer/orderProgress"
 import { Order, OrderItem } from "@/types/order"
@@ -20,6 +22,7 @@ function OrderDetailsContent() {
 
     const [order, setOrder] = useState<Order | null>(null)
     const [items, setItems] = useState<OrderItem[]>([])
+    const [loading, setLoading] = useState(true)
     const [error, setError] = useState("")
 
     const isDesktop = width >= 1000
@@ -27,28 +30,54 @@ function OrderDetailsContent() {
     // get order details
     const loadOrder = async () => {
         try {
+            setLoading(true)
             setError("")
+
+            if (!id) {
+                setOrder(null)
+                setItems([])
+                setError("Order not found.")
+                return
+            }
+
             const response = await getOrderById(Number(id))
+
             setOrder(response.order)
             setItems(response.items)
+
         } catch (error) {
+            setOrder(null)
+            setItems([])
             setError(getErrorMessage(error))
+        } finally {
+            setLoading(false)
         }
     }
 
     useFocusEffect(
         useCallback(() => {
-            if (id) {
-                loadOrder()
-            }
+            loadOrder()
         }, [id])
     )
 
-    if (!order) {
+    // loading state
+    if (loading) {
         return (
             <View style={styles.center}>
-                <Text style={styles.description}>{error || "Loading order details..."} </Text>
-                <Button title="Back to Orders" outlined onPress={() => router.replace("/orders")} />
+                <LoadingState message="Loading order details..." />
+            </View>
+        )
+    }
+
+    // error or missing order
+    if (error || !order) {
+        return (
+            <View style={styles.center}>
+                <EmptyState icon={<ReceiptText size={42} color={Colors.primary} />} title="Unable to Load Order"
+                    description={error || "The selected order could not be found."}
+                    buttonTitle="Back to Orders" onPress={() => router.replace("/orders")} />
+
+                <Button title="Try Again" outlined onPress={loadOrder} />
             </View>
         )
     }
@@ -56,11 +85,13 @@ function OrderDetailsContent() {
     return (
         <ScrollView style={styles.container} showsVerticalScrollIndicator={false}>
             <View style={styles.content}>
+
                 <View style={styles.row}>
                     <Pressable style={styles.backButton} onPress={() => router.replace("/orders")}>
                         <ArrowLeft size={20} color={Colors.primary} />
                         <Text style={styles.link}>Back to Orders</Text>
                     </Pressable>
+
                     <Pressable onPress={loadOrder} accessibilityLabel="Refresh order details">
                         <RefreshCw size={21} color={Colors.primary} />
                     </Pressable>
@@ -69,24 +100,21 @@ function OrderDetailsContent() {
                 {/* order heading */}
                 <View style={styles.header}>
                     <Text style={styles.heading}>Order #{order.id}</Text>
-                    <Text style={styles.description}>
-                        Placed on {new Date(order.created_at).toLocaleDateString("en-ZA")}
-                    </Text>
+                    <Text style={styles.description}>Placed on {new Date(order.created_at).toLocaleDateString("en-ZA")}</Text>
                 </View>
-
-                {error && <Text style={styles.error}>{error}</Text>}
 
                 <View style={[styles.orderContent, isDesktop && styles.desktopContent]}>
 
                     <View style={styles.details}>
+
                         {/* order progress */}
                         <View style={styles.section}>
                             <View style={styles.row}>
                                 <Text style={styles.sectionTitle}>Order Progress</Text>
                                 <OrderStatus status={order.status} />
                             </View>
-                            <OrderProgress status={order.status} />
 
+                            <OrderProgress status={order.status} />
                         </View>
 
                         {/* delivery details */}
@@ -95,64 +123,78 @@ function OrderDetailsContent() {
                                 <MapPin size={22} color={Colors.primary} />
                                 <Text style={styles.sectionTitle}>Delivery Details</Text>
                             </View>
+
                             <Text style={styles.label}>Delivery Address</Text>
                             <Text style={styles.description}>{order.delivery_address}</Text>
+
                             <Text style={styles.label}>Contact Number</Text>
                             <Text style={styles.description}>{order.phone_number}</Text>
-
                         </View>
 
                         {/* ordered items */}
                         <View style={styles.section}>
                             <Text style={styles.sectionTitle}>Ordered Items</Text>
-                            {items.map(item => (
-                                <View key={item.id} style={styles.orderItem}>
-                                    <View style={styles.row}>
-                                        <Text style={styles.itemName}>{item.quantity} × {item.item_name}</Text>
-                                        <Text style={styles.amount}>R{Number(item.total_price).toFixed(2)}</Text>
+
+                            {items.length === 0 ? (
+                                <EmptyState icon={<ReceiptText size={42} color={Colors.primary} />} title="No Order Items"
+                                    description="There are no items available for this order." />
+                            ) : (
+                                items.map(item => (
+                                    <View key={item.id} style={styles.orderItem}>
+                                        <View style={styles.row}>
+                                            <Text style={styles.itemName}>{item.quantity} × {item.item_name}</Text>
+                                            <Text style={styles.amount}>R{Number(item.total_price).toFixed(2)}</Text>
+                                        </View>
+
+                                        {(item.sides || []).length > 0 && (
+                                            <Text style={styles.description}>Sides: {item.sides.map(side => side.side_name).join(", ")}</Text>
+                                        )}
+
+                                        {(item.extras || []).length > 0 && (
+                                            <Text style={styles.description}>Extras: {item.extras.map(extra => extra.extra_name).join(", ")}</Text>
+                                        )}
+
+                                        {!!item.special_instructions && (
+                                            <Text style={styles.description}>Note: {item.special_instructions}</Text>
+                                        )}
                                     </View>
-                                    {(item.sides || []).length > 0 && (
-                                        <Text style={styles.description}>Sides: {item.sides.map(side => side.side_name).join(", ")} </Text>
-                                    )}
-                                    {(item.extras || []).length > 0 && (
-                                        <Text style={styles.description}>
-                                            Extras: {item.extras.map(extra => extra.extra_name).join(", ")}
-                                        </Text>
-                                    )}
-                                    {!!item.special_instructions && (
-                                        <Text style={styles.description}>
-                                            Note: {item.special_instructions}
-                                        </Text>
-                                    )}
-                                </View>
-                            ))}
+                                ))
+                            )}
                         </View>
+
                     </View>
 
                     {/* payment summary */}
                     <View style={[styles.section, isDesktop && styles.desktopSummary]}>
                         <Text style={styles.sectionTitle}>Payment Summary</Text>
+
                         <View style={styles.row}>
                             <Text style={styles.description}>Payment Status</Text>
                             <OrderStatus status={order.payment_status} />
                         </View>
+
                         <View style={styles.row}>
                             <Text style={styles.description}>Subtotal</Text>
                             <Text style={styles.amount}>R{Number(order.subtotal).toFixed(2)}</Text>
                         </View>
+
                         <View style={styles.row}>
                             <Text style={styles.description}>Delivery Fee</Text>
                             <Text style={styles.amount}>R{Number(order.delivery_fee).toFixed(2)}</Text>
                         </View>
+
                         <View style={styles.divider} />
+
                         <View style={styles.row}>
                             <Text style={styles.sectionTitle}>Total</Text>
                             <Text style={styles.total}>R{Number(order.total_amount).toFixed(2)}</Text>
                         </View>
+
                         {order.payment_status === "pending" && order.status === "pending" && (
                             <Button title="Complete Test Payment" onPress={() => router.push({ pathname: "/payment", params: { orderId: order.id } })} />
                         )}
                     </View>
+
                 </View>
             </View>
         </ScrollView>
@@ -260,15 +302,11 @@ const styles = StyleSheet.create({
     },
     center: {
         flex: 1,
+        backgroundColor: Colors.background,
         justifyContent: "center",
         alignItems: "center",
         padding: 24,
         gap: 20
-    },
-    error: {
-        fontFamily: Fonts.regular,
-        fontSize: 12,
-        color: Colors.error
     }
 })
 

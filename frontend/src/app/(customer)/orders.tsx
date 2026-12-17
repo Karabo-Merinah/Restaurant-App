@@ -2,10 +2,12 @@ import { View, Text, ScrollView, StyleSheet, Pressable, useWindowDimensions } fr
 import { useState, useCallback } from "react"
 import { useRouter, useFocusEffect } from "expo-router"
 import { useSelector } from "react-redux"
+import { ReceiptText, LogIn } from "lucide-react-native"
 import { RootState } from "@/store/store"
 import { Colors } from "@/constants/colors"
 import { Fonts } from "@/constants/fonts"
-import { Button } from "@/components/button"
+import { EmptyState } from "@/components/emptyState"
+import { LoadingState } from "@/components/loadingState"
 import { OrderCard } from "@/components/customer/orderCard"
 import { Order } from "@/types/order"
 import { getUserOrders } from "@/services/orderService"
@@ -15,11 +17,10 @@ export default function Orders() {
 
     const router = useRouter()
     const { width } = useWindowDimensions()
-
     const user = useSelector((state: RootState) => state.auth.user)
-
     const [orders, setOrders] = useState<Order[]>([])
     const [selectedFilter, setSelectedFilter] = useState("All")
+    const [loading, setLoading] = useState(true)
     const [error, setError] = useState("")
 
     const isDesktop = width >= 1000
@@ -27,11 +28,15 @@ export default function Orders() {
     // get customer orders
     const loadOrders = async () => {
         try {
+            setLoading(true)
             setError("")
             const response = await getUserOrders()
             setOrders(response.orders)
+
         } catch (error) {
             setError(getErrorMessage(error))
+        } finally {
+            setLoading(false)
         }
     }
 
@@ -41,6 +46,7 @@ export default function Orders() {
                 loadOrders()
             } else {
                 setOrders([])
+                setLoading(false)
             }
         }, [user])
     )
@@ -51,9 +57,11 @@ export default function Orders() {
         if (selectedFilter === "Active") {
             return !["delivered", "cancelled"].includes(order.status)
         }
+
         if (selectedFilter === "Completed") {
             return order.status === "delivered"
         }
+
         if (selectedFilter === "Cancelled") {
             return order.status === "cancelled"
         }
@@ -61,12 +69,13 @@ export default function Orders() {
         return true
     })
 
+    // guest users must sign in to view orders
     if (!user) {
         return (
             <View style={styles.guestContainer}>
-                <Text style={styles.heading}>My Orders</Text>
-                <Text style={styles.description}>Sign in to view your order history.</Text>
-                <Button title="Sign In" onPress={() => router.push("/login")} />
+                <EmptyState icon={<LogIn size={42} color={Colors.primary} />} title="Sign In Required"
+                    description="Sign in to view and keep track of your orders."
+                    buttonTitle="Sign In" onPress={() => router.push("/login")} />
             </View>
         )
     }
@@ -74,31 +83,53 @@ export default function Orders() {
     return (
         <ScrollView style={styles.container} showsVerticalScrollIndicator={false}>
             <View style={styles.content}>
+                {/* page heading */}
                 <View style={styles.header}>
                     <Text style={styles.heading}>My Orders</Text>
-                    <Text style={styles.description}>View and keep track of your orders. </Text>
+                    <Text style={styles.description}>View and keep track of your orders.</Text>
                 </View>
-
                 {/* order filters */}
                 <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.filters}>
                     {["All", "Active", "Completed", "Cancelled"].map(filter => (
                         <Pressable key={filter} style={[styles.filter, selectedFilter === filter && styles.activeFilter]} onPress={() => setSelectedFilter(filter)}>
-                            <Text style={[styles.filterText, selectedFilter === filter && styles.activeFilterText]}>
-                                {filter}
-                            </Text>
+                            <Text style={[styles.filterText, selectedFilter === filter && styles.activeFilterText]}>{filter}</Text>
                         </Pressable>
                     ))}
                 </ScrollView>
-                {error && <Text style={styles.error}>{error}</Text>}
-                {/* customer orders */}
-                <View style={styles.grid}>
-                    {filteredOrders.map(order => (
-                        <View key={order.id} style={{ width: isDesktop ? "32%" : "100%" }}>
-                            <OrderCard order={order} onPress={() => router.push({ pathname: "/orderDetails", params: { id: order.id } })} />
-                        </View>
-                    ))}
 
-                </View>
+                {/* loading state */}
+                {loading && <LoadingState message="Loading your orders..." />}
+
+                {/* error state */}
+                {!loading && error !== "" && (
+                    <EmptyState icon={<ReceiptText size={42} color={Colors.primary} />} title="Unable to Load Orders"
+                        description={error} buttonTitle="Try Again" onPress={loadOrders} />
+                )}
+
+                {/* no customer orders */}
+                {!loading && !error && orders.length === 0 && (
+                    <EmptyState icon={<ReceiptText size={42} color={Colors.primary} />} title="No Orders Yet"
+                        description="Your orders will appear here once you place an order."
+                        buttonTitle="Explore Menu" onPress={() => router.push("/menu")} />
+                )}
+
+                {/* no orders matching the selected filter */}
+                {!loading && !error && orders.length > 0 && filteredOrders.length === 0 && (
+                    <EmptyState icon={<ReceiptText size={42} color={Colors.primary} />} title="No Matching Orders"
+                        description="There are no orders matching the selected filter."
+                        buttonTitle="View All Orders" onPress={() => setSelectedFilter("All")} />
+                )}
+
+                {/* customer orders */}
+                {!loading && !error && filteredOrders.length > 0 && (
+                    <View style={styles.grid}>
+                        {filteredOrders.map(order => (
+                            <View key={order.id} style={{ width: isDesktop ? "32%" : "100%" }}>
+                                <OrderCard order={order} onPress={() => router.push({ pathname: "/orderDetails", params: { id: order.id } })} />
+                            </View>
+                        ))}
+                    </View>
+                )}
 
             </View>
         </ScrollView>
@@ -164,12 +195,6 @@ const styles = StyleSheet.create({
         maxWidth: 450,
         alignSelf: "center",
         justifyContent: "center",
-        padding: 24,
-        gap: 20
-    },
-    error: {
-        fontFamily: Fonts.regular,
-        fontSize: 12,
-        color: Colors.error
+        padding: 24
     }
 })

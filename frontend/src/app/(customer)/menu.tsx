@@ -5,6 +5,8 @@ import { Search } from "lucide-react-native"
 import { Colors } from "@/constants/colors"
 import { Fonts } from "@/constants/fonts"
 import { FoodCard } from "@/components/customer/foodCard"
+import { EmptyState } from "@/components/emptyState"
+import { LoadingState } from "@/components/loadingState"
 import { Category } from "@/types/category"
 import { MenuItem } from "@/types/menuItem"
 import { getCategories } from "@/services/categoryService"
@@ -21,6 +23,7 @@ export default function Menu() {
     const [menuItems, setMenuItems] = useState<MenuItem[]>([])
     const [selectedCategory, setSelectedCategory] = useState<number | null>(null)
     const [search, setSearch] = useState("")
+    const [loading, setLoading] = useState(true)
     const [error, setError] = useState("")
 
     const isDesktop = width >= 1000
@@ -28,6 +31,7 @@ export default function Menu() {
     // get categories and menu items
     const loadData = async () => {
         try {
+            setLoading(true)
             setError("")
 
             const categoryResponse = await getCategories()
@@ -38,6 +42,8 @@ export default function Menu() {
 
         } catch (error) {
             setError(getErrorMessage(error))
+        } finally {
+            setLoading(false)
         }
     }
 
@@ -53,13 +59,21 @@ export default function Menu() {
     // filter menu items by category and search
     const filteredItems = menuItems.filter(item => {
 
+        const query = search.trim().toLowerCase()
+
         const matchesCategory = selectedCategory === null || item.category_id === selectedCategory
 
-        const matchesSearch = item.name.toLowerCase().includes(search.trim().toLowerCase()) ||
-            (item.description || "").toLowerCase().includes(search.trim().toLowerCase())
+        const matchesSearch = item.name.toLowerCase().includes(query) ||
+            (item.description || "").toLowerCase().includes(query)
 
         return item.is_available && matchesCategory && matchesSearch
     })
+
+    // clear search and category filters
+    const clearFilters = () => {
+        setSearch("")
+        setSelectedCategory(null)
+    }
 
     return (
         <ScrollView style={styles.container} showsVerticalScrollIndicator={false}>
@@ -75,7 +89,6 @@ export default function Menu() {
                 {/* search bar */}
                 <View style={styles.searchContainer}>
                     <Search size={21} color={Colors.textSecondary} />
-
                     <TextInput style={styles.searchInput} placeholder="Search for a dish..." placeholderTextColor={Colors.textSecondary} value={search} onChangeText={setSearch} />
                 </View>
 
@@ -86,32 +99,48 @@ export default function Menu() {
                     </Pressable>
                     {categories.map(category => (
                         <Pressable key={category.id} style={[styles.category, selectedCategory === category.id && styles.activeCategory]} onPress={() => setSelectedCategory(category.id)}>
-                            <Text style={[styles.categoryText, selectedCategory === category.id && styles.activeCategoryText]}>
-                                {category.name}
-                            </Text>
+                            <Text style={[styles.categoryText, selectedCategory === category.id && styles.activeCategoryText]}>{category.name}</Text>
                         </Pressable>
                     ))}
-
                 </ScrollView>
 
                 {/* menu heading */}
                 <View style={styles.sectionHeader}>
-                    <Text style={styles.sectionTitle}>
-                        {categories.find(category => category.id === selectedCategory)?.name || "All Dishes"}
-                    </Text>
-                    <Text style={styles.description}>
-                        {filteredItems.length} items
-                    </Text>
+                    <Text style={styles.sectionTitle}>{categories.find(category => category.id === selectedCategory)?.name || "All Dishes"}</Text>
+                    {!loading && !error && <Text style={styles.description}>{filteredItems.length} items</Text>}
                 </View>
-                {error && <Text style={styles.error}>{error}</Text>}
+                {/* loading state */}
+                {loading && <LoadingState message="Loading menu..." />}
+                {/* error state */}
+                {!loading && error !== "" && (
+                    <EmptyState icon={<Search size={42} color={Colors.primary} />}  title="Unable to Load Menu"
+                        description={error}
+                        buttonTitle="Try Again"
+                        onPress={loadData}
+                    />
+                )}
+
+                {/* empty menu */}
+                {!loading && !error && filteredItems.length === 0 && (
+                    <EmptyState
+                        icon={<Search size={42} color={Colors.primary} />}
+                        title="No Meals Found"
+                        description="Try a different search or explore another category."
+                        buttonTitle="View All Meals"
+                        onPress={clearFilters}
+                    />
+                )}
+
                 {/* menu items */}
-                <View style={styles.foodGrid}>
-                    {filteredItems.map(item => (
-                        <View key={item.id} style={{ width: isDesktop ? "23.5%" : "48%" }}>
-                            <FoodCard item={item} onPress={() => router.push({ pathname: "/foodDetails", params: { id: item.id } })} />
-                        </View>
-                    ))}
-                </View>
+                {!loading && !error && filteredItems.length > 0 && (
+                    <View style={styles.foodGrid}>
+                        {filteredItems.map(item => (
+                            <View key={item.id} style={{ width: isDesktop ? "23.5%" : "48%" }}>
+                                <FoodCard item={item} onPress={() => router.push({ pathname: "/foodDetails", params: { id: item.id } })} />
+                            </View>
+                        ))}
+                    </View>
+                )}
 
             </View>
         </ScrollView>
@@ -209,10 +238,5 @@ const styles = StyleSheet.create({
         flexWrap: "wrap",
         columnGap: "2%",
         rowGap: 18
-    },
-    error: {
-        fontFamily: Fonts.regular,
-        fontSize: 13,
-        color: Colors.error
     }
 })

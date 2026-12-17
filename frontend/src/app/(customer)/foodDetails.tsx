@@ -1,27 +1,34 @@
 import { View, Text, Image, ScrollView, StyleSheet, TextInput, Pressable, useWindowDimensions } from "react-native"
 import { useState, useEffect } from "react"
 import { useLocalSearchParams, useRouter } from "expo-router"
-import { ArrowLeft } from "lucide-react-native"
+import { ArrowLeft, Utensils } from "lucide-react-native"
+import { useDispatch, useSelector } from "react-redux"
+import { RootState } from "@/store/store"
 import { Colors } from "@/constants/colors"
 import { Fonts } from "@/constants/fonts"
 import { Button } from "@/components/button"
+import { EmptyState } from "@/components/emptyState"
+import { LoadingState } from "@/components/loadingState"
 import { QuantitySelector } from "@/components/customer/quantitySelector"
 import { OptionSelector } from "@/components/customer/optionSelector"
 import { MenuItem } from "@/types/menuItem"
 import { MenuOption } from "@/types/menuOption"
+import { CartItem } from "@/types/cart"
 import { getMenuItemById } from "@/services/menuService"
 import { getMenuItemSides, getMenuItemExtras } from "@/services/menuOptionService"
 import { getErrorMessage } from "@/utils/errorHandler"
-import { useDispatch } from "react-redux"
-import { addItem } from "@/features/cartSlice"
-import { CartItem } from "@/types/cart"
+import { addItem, updateItem } from "@/features/cartSlice"
 
 export default function FoodDetails() {
 
     const router = useRouter()
-    const { id } = useLocalSearchParams()
+    const { id, cartItemId } = useLocalSearchParams()
     const { width } = useWindowDimensions()
     const dispatch = useDispatch()
+
+    const cartItems = useSelector((state: RootState) => state.cart.items)
+    const editingItem = cartItems.find(item => item.id === cartItemId)
+
     const [item, setItem] = useState<MenuItem | null>(null)
     const [sides, setSides] = useState<MenuOption[]>([])
     const [extras, setExtras] = useState<MenuOption[]>([])
@@ -29,6 +36,7 @@ export default function FoodDetails() {
     const [selectedExtras, setSelectedExtras] = useState<number[]>([])
     const [quantity, setQuantity] = useState(1)
     const [instructions, setInstructions] = useState("")
+    const [loading, setLoading] = useState(true)
     const [error, setError] = useState("")
     const [sideError, setSideError] = useState("")
 
@@ -37,7 +45,13 @@ export default function FoodDetails() {
     // get food details, sides and extras
     const loadData = async () => {
         try {
+            setLoading(true)
             setError("")
+
+            if (!id) {
+                setError("Meal not found.")
+                return
+            }
 
             const itemResponse = await getMenuItemById(Number(id))
             const sidesResponse = await getMenuItemSides(Number(id))
@@ -47,22 +61,30 @@ export default function FoodDetails() {
             setSides(sidesResponse.sides)
             setExtras(extrasResponse.extras)
 
+            // restore available options when editing a cart item
+            if (editingItem) {
+                setSelectedSides(sidesResponse.sides.filter((side: MenuOption) => editingItem.sides.some(savedSide => savedSide.id === side.id)).map((side: MenuOption) => side.id))
+                setSelectedExtras(extrasResponse.extras.filter((extra: MenuOption) => editingItem.extras.some(savedExtra => savedExtra.id === extra.id)).map((extra: MenuOption) => extra.id))
+            }
+
         } catch (error) {
             setError(getErrorMessage(error))
+        } finally {
+            setLoading(false)
         }
     }
 
+    // reset or restore the selected food options
     useEffect(() => {
-        if (id) {
-            setItem(null)
-            setSelectedSides([])
-            setSelectedExtras([])
-            setQuantity(1)
-            setInstructions("")
-            setSideError("")
-            loadData()
-        }
-    }, [id])
+        setItem(null)
+        setSelectedSides([])
+        setSelectedExtras([])
+        setQuantity(editingItem?.quantity || 1)
+        setInstructions(editingItem?.special_instructions || "")
+        setSideError("")
+
+        loadData()
+    }, [id, cartItemId])
 
     // select or remove a side
     const toggleSide = (sideId: number) => {
@@ -91,20 +113,18 @@ export default function FoodDetails() {
     }
 
     // calculate the price of selected extras
-    const extrasTotal = extras
-        .filter(extra => selectedExtras.includes(extra.id))
-        .reduce((total, extra) => total + Number(extra.price), 0)
+    const extrasTotal = extras.filter(extra => selectedExtras.includes(extra.id)).reduce((total, extra) => total + Number(extra.price), 0)
 
     // calculate the total price
     const totalPrice = (Number(item?.price || 0) + extrasTotal) * quantity
 
-    // prepare the selected food item for the cart and add the customized food item to the cart
+    // add a new cart item or update an existing one
     const addToCart = () => {
 
         if (!item || !item.is_available) return
 
         const cartItem: CartItem = {
-            id: Date.now().toString(),
+            id: editingItem ? editingItem.id : Date.now().toString(),
             menu_item_id: item.id,
             name: item.name,
             image_url: item.image_url,
@@ -115,15 +135,31 @@ export default function FoodDetails() {
             special_instructions: instructions.trim()
         }
 
-        dispatch(addItem(cartItem))
+        if (editingItem) {
+            dispatch(updateItem(cartItem))
+        } else {
+            dispatch(addItem(cartItem))
+        }
 
-        router.push("/cart")
+        router.replace("/cart")
     }
 
-    if (!item) {
+    // loading state
+    if (loading) {
         return (
             <View style={styles.center}>
-                <Text style={styles.description}>{error || "Loading food details..."}</Text>
+                <LoadingState message="Loading food details..." />
+            </View>
+        )
+    }
+
+    // error or missing meal
+    if (error || !item) {
+        return (
+            <View style={styles.center}>
+                <EmptyState icon={<Utensils size={42} color={Colors.primary} />} title="Unable to Load Meal"
+                    description={error || "The selected meal could not be found."}
+                    buttonTitle="Back to Menu" onPress={() => router.replace("/menu")} />
             </View>
         )
     }
@@ -131,11 +167,14 @@ export default function FoodDetails() {
     return (
         <ScrollView style={styles.container} showsVerticalScrollIndicator={false}>
             <View style={styles.content}>
+
                 <Pressable style={styles.backButton} onPress={() => router.canGoBack() ? router.back() : router.replace("/menu")}>
                     <ArrowLeft size={22} color={Colors.primary} />
                     <Text style={styles.backText}>Back</Text>
                 </Pressable>
+
                 <View style={[styles.foodContent, isDesktop && styles.desktopFoodContent]}>
+
                     <View style={styles.imageContainer}>
                         <Image source={{ uri: item.image_url }} style={[styles.image, isDesktop && styles.desktopImage]} resizeMode="cover" />
                     </View>
@@ -155,11 +194,12 @@ export default function FoodDetails() {
                             <View style={styles.section}>
                                 <Text style={styles.sectionTitle}>Choose Your Sides</Text>
                                 <Text style={styles.description}>Select up to 2 complimentary sides.</Text>
+
                                 {sides.map(side => (
                                     <OptionSelector key={side.id} name={side.name} price={0} selected={selectedSides.includes(side.id)} onPress={() => toggleSide(side.id)} />
                                 ))}
-                                {sideError && <Text style={styles.error}>{sideError}</Text>}
 
+                                {sideError !== "" && <Text style={styles.error}>{sideError}</Text>}
                             </View>
                         )}
 
@@ -168,10 +208,10 @@ export default function FoodDetails() {
                             <View style={styles.section}>
                                 <Text style={styles.sectionTitle}>Add Extras</Text>
                                 <Text style={styles.description}>Customize your meal with additional options.</Text>
+
                                 {extras.map(extra => (
                                     <OptionSelector key={extra.id} name={extra.name} price={Number(extra.price)} selected={selectedExtras.includes(extra.id)} onPress={() => toggleExtra(extra.id)} />
                                 ))}
-
                             </View>
                         )}
 
@@ -179,15 +219,14 @@ export default function FoodDetails() {
                         <View style={styles.section}>
                             <Text style={styles.sectionTitle}>Special Instructions</Text>
                             <Text style={styles.description}>Let us know how you would like your meal prepared.</Text>
-                            <TextInput style={styles.instructions} placeholder="e.g. No onions, sauce on the side..." placeholderTextColor={Colors.textSecondary} value={instructions} onChangeText={setInstructions} multiline />
-
+                            <TextInput style={styles.instructions} placeholder="e.g. No onions, sauce on the side..." placeholderTextColor={Colors.textSecondary}
+                                value={instructions} onChangeText={setInstructions} multiline />
                         </View>
 
                         {/* quantity */}
                         <View style={styles.section}>
                             <Text style={styles.sectionTitle}>Quantity</Text>
                             <QuantitySelector quantity={quantity} onIncrease={() => setQuantity(quantity + 1)} onDecrease={() => setQuantity(Math.max(1, quantity - 1))} />
-
                         </View>
 
                         {/* total and add to cart */}
@@ -196,8 +235,10 @@ export default function FoodDetails() {
                                 <Text style={styles.sectionTitle}>Total</Text>
                                 <Text style={styles.price}>R{totalPrice.toFixed(2)}</Text>
                             </View>
-                            <Button title={item.is_available ? "Add to Cart" : "Unavailable"} onPress={addToCart} disabled={!item.is_available} />
+
+                            <Button title={!item.is_available ? "Unavailable" : editingItem ? "Update Cart" : "Add to Cart"} onPress={addToCart} disabled={!item.is_available} />
                         </View>
+
                     </View>
                 </View>
             </View>
@@ -307,8 +348,10 @@ const styles = StyleSheet.create({
     },
     center: {
         flex: 1,
+        backgroundColor: Colors.background,
         justifyContent: "center",
-        alignItems: "center"
+        alignItems: "center",
+        padding: 24
     },
     error: {
         fontFamily: Fonts.regular,
