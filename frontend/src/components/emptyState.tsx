@@ -16,19 +16,12 @@ export const EmptyState = ({ icon, title, description, buttonTitle, onPress }: E
 
     return (
         <View style={styles.container}>
-
-            <View style={styles.icon}>
-                {icon}
-            </View>
-
+            <View style={styles.icon}>{icon}</View>
             <Text style={styles.title}>{title}</Text>
-
             <Text style={styles.description}>{description}</Text>
-
-            {buttonTitle && onPress && (
+            {buttonTitle && onPress ? (
                 <Button title={buttonTitle} onPress={onPress} />
-            )}
-
+            ) : null}
         </View>
     )
 }

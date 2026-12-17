@@ -254,7 +254,7 @@ function CheckoutContent() {
                             <Text style={styles.sectionTitle}>Total</Text>
                             <Text style={styles.total}>R{Number(orderTotal?.total_amount || 0).toFixed(2)}</Text>
                         </View>
-                        {error && <Text style={styles.error}>{error}</Text>}
+                       {error !== "" && <Text style={styles.error}>{error}</Text>}
                         <Button title="Place Order" onPress={placeOrderManagement} loading={placingOrder} disabled={loading || placingOrder || !orderTotal || !selectedPayment} />
                         <Text style={styles.description}>Review your order before proceeding to payment.</Text>
 

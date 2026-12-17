@@ -37,8 +37,7 @@ export const Input = ({ label, error, password = false, ...props }: InputProps) 
                     </Pressable>
                 )}
             </View>
-
-            {error && <Text style={styles.error}>{error}</Text>}
+           {error ? <Text style={styles.error}>{error}</Text> : null}
         </View>
     )
 }

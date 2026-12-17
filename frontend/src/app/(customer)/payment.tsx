@@ -139,7 +139,7 @@ function PaymentContent() {
                         <Text style={styles.total}> R{Number(order.total_amount).toFixed(2)} </Text>
                     </View>
                 )}
-                {error && <Text style={styles.error}>{error}</Text>}
+                {error !== "" && <Text style={styles.error}>{error}</Text>}
                 <Button title="Pay Now " onPress={payment} loading={loading} disabled={loading || !order || order.payment_status === "paid"} />
                 <Button title="Verify Payment" outlined onPress={verifyPaymentResults} disabled={loading || !order} />
                 <Button title="View Orders" outlined onPress={() => router.replace("/orders")} />
