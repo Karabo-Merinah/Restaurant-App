@@ -1,9 +1,11 @@
 import { View, Text, ScrollView, Pressable, StyleSheet, useWindowDimensions } from "react-native"
 import { useState, useCallback } from "react"
 import { useRouter, useFocusEffect } from "expo-router"
-import { RefreshCw } from "lucide-react-native"
+import { RefreshCw, ReceiptText, Search } from "lucide-react-native"
 import { AdminPage } from "@/components/admin/adminPage"
 import { AdminOrderCard } from "@/components/admin/adminOrderCard"
+import { EmptyState } from "@/components/emptyState"
+import { LoadingState } from "@/components/loadingState"
 import { Input } from "@/components/input"
 import { AdminOrder } from "@/types/order"
 import { getAllOrders } from "@/services/orderService"
@@ -29,7 +31,7 @@ export default function ManageOrders() {
     const [orders, setOrders] = useState<AdminOrder[]>([])
     const [search, setSearch] = useState("")
     const [selectedFilter, setSelectedFilter] = useState("all")
-    const [loading, setLoading] = useState(false)
+    const [loading, setLoading] = useState(true)
     const [error, setError] = useState("")
 
     // get all customer orders
@@ -55,11 +57,18 @@ export default function ManageOrders() {
         }, [])
     )
 
+    // reset search and status filters
+    const clearFilters = () => {
+        setSearch("")
+        setSelectedFilter("all")
+    }
+
     // filter orders by status and customer information
     const filteredOrders = orders.filter(order => {
 
         const query = search.trim().toLowerCase()
         const customerName = `${order.first_name} ${order.last_name}`.toLowerCase()
+
         const matchesSearch = String(order.id).includes(query) || customerName.includes(query) || (order.email || "").toLowerCase().includes(query)
         const matchesStatus = selectedFilter === "all" || order.status === selectedFilter
 
@@ -69,48 +78,68 @@ export default function ManageOrders() {
     return (
         <AdminPage title="Order Management" description="View customer orders and manage their progress.">
 
+            {/* search and refresh */}
             <View style={styles.toolbar}>
                 <View style={styles.search}>
                     <Input label="Search Orders" placeholder="Search by order ID, name or email..." value={search} onChangeText={setSearch} />
                 </View>
-                <Pressable style={styles.refreshButton} onPress={loadOrders} disabled={loading}>
+
+                <Pressable style={styles.refreshButton} onPress={loadOrders} disabled={loading} accessibilityLabel="Refresh orders">
                     <RefreshCw size={22} color={Colors.primary} />
                 </Pressable>
-
             </View>
 
             {/* order status filters */}
             <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.filters}>
-
                 {filters.map(filter => (
-                    <Pressable key={filter.value} style={[styles.filter, selectedFilter === filter.value && styles.activeFilter]} onPress={() => setSelectedFilter(filter.value)}>
-                        <Text style={[styles.filterText, selectedFilter === filter.value && styles.activeText]}>
-                            {filter.label}
-                        </Text>
+                    <Pressable key={filter.value} style={[styles.filter, selectedFilter === filter.value && styles.activeFilter]}
+                        onPress={() => setSelectedFilter(filter.value)}>
+
+                        <Text style={[styles.filterText, selectedFilter === filter.value && styles.activeText]}>{filter.label}</Text>
 
                     </Pressable>
                 ))}
-
             </ScrollView>
 
-            {error !== "" && <Text style={styles.error}>{error}</Text>}
+            {/* loading state */}
+            {loading && <LoadingState message="Loading customer orders..." />}
 
-            {loading && <Text style={styles.description}>Loading orders...</Text>}
+            {/* error state */}
+            {!loading && error !== "" && (
+                <EmptyState icon={<ReceiptText size={42} color={Colors.primary} />} title="Unable to Load Orders"
+                    description={error} buttonTitle="Try Again" onPress={loadOrders} />
+            )}
 
-            <Text style={styles.heading}>Orders ({filteredOrders.length})</Text>
+            {!loading && !error && (
+                <>
+                    <Text style={styles.heading}>Orders ({filteredOrders.length})</Text>
 
-            {/* customer orders */}
-            <View style={styles.grid}>
+                    {/* no customer orders */}
+                    {orders.length === 0 && (
+                        <EmptyState icon={<ReceiptText size={42} color={Colors.primary} />} title="No Orders Yet"
+                            description="Customer orders will appear here once customers place orders."
+                            buttonTitle="Refresh Orders" onPress={loadOrders} />
+                    )}
 
-                {filteredOrders.map(order => (
-                    <View key={order.id} style={{ width: width >= 1200 ? "32%" : width >= 600 ? "49%" : "100%" }}>
+                    {/* no matching orders */}
+                    {orders.length > 0 && filteredOrders.length === 0 && (
+                        <EmptyState icon={<Search size={42} color={Colors.primary} />} title="No Matching Orders"
+                            description="No orders match your search or selected status. Try changing your filters."
+                            buttonTitle="View All Orders" onPress={clearFilters} />
+                    )}
 
-                        <AdminOrderCard order={order} onPress={() => router.push({ pathname: "/manageOrderDetails", params: { id: order.id } })} />
-
-                    </View>
-                ))}
-
-            </View>
+                    {/* customer orders */}
+                    {filteredOrders.length > 0 && (
+                        <View style={styles.grid}>
+                            {filteredOrders.map(order => (
+                                <View key={order.id} style={{ width: width >= 1200 ? "32%" : width >= 600 ? "49%" : "100%" }}>
+                                    <AdminOrderCard order={order} onPress={() => router.push({ pathname: "/manageOrderDetails", params: { id: order.id } })} />
+                                </View>
+                            ))}
+                        </View>
+                    )}
+                </>
+            )}
 
         </AdminPage>
     )
@@ -158,20 +187,10 @@ const styles = StyleSheet.create({
         fontSize: 24,
         color: Colors.primary
     },
-    description: {
-        fontFamily: Fonts.regular,
-        fontSize: 12,
-        color: Colors.textSecondary
-    },
     grid: {
         flexDirection: "row",
         flexWrap: "wrap",
         columnGap: "2%",
         rowGap: 20
-    },
-    error: {
-        fontFamily: Fonts.regular,
-        fontSize: 12,
-        color: Colors.error
     }
 })

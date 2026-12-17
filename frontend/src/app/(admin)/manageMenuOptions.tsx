@@ -1,8 +1,10 @@
 import { View, Text, Pressable, StyleSheet, useWindowDimensions } from "react-native"
 import { useState, useCallback } from "react"
 import { useRouter, useLocalSearchParams, useFocusEffect } from "expo-router"
-import { ArrowLeft, Check, Plus } from "lucide-react-native"
+import { ArrowLeft, Check, Plus, Salad, PlusCircle, Utensils } from "lucide-react-native"
 import { AdminPage } from "@/components/admin/adminPage"
+import { EmptyState } from "@/components/emptyState"
+import { LoadingState } from "@/components/loadingState"
 import { MenuItem } from "@/types/menuItem"
 import { MenuOption } from "@/types/menuOption"
 import { getMenuItemById } from "@/services/menuService"
@@ -27,15 +29,24 @@ export default function ManageMenuOptions() {
     const [assignedSides, setAssignedSides] = useState<number[]>([])
     const [assignedExtras, setAssignedExtras] = useState<number[]>([])
 
-    const [loading, setLoading] = useState(true)
+    const [loading, setLoading] = useState(false)
+    const [fetching, setFetching] = useState(true)
     const [error, setError] = useState("")
+    const [fetchError, setFetchError] = useState("")
     const [message, setMessage] = useState("")
 
     // get menu item and its assigned options
     const loadData = async () => {
         try {
-            setLoading(true)
+            setFetching(true)
+            setFetchError("")
             setError("")
+
+            if (!id) {
+                setMenuItem(null)
+                setFetchError("Menu item not found.")
+                return
+            }
 
             const menuResponse = await getMenuItemById(Number(id))
             const sideResponse = await getSides()
@@ -50,24 +61,22 @@ export default function ManageMenuOptions() {
             setAssignedExtras(optionResponse.extras.map((extra: MenuOption) => extra.id))
 
         } catch (error) {
-            setError(getErrorMessage(error))
+            setFetchError(getErrorMessage(error))
         } finally {
-            setLoading(false)
+            setFetching(false)
         }
     }
 
     useFocusEffect(
         useCallback(() => {
-            if (id) {
-                loadData()
-            }
+            loadData()
         }, [id])
     )
 
     // assign or remove a side
     const handleSide = async (sideId: number) => {
 
-        if (!menuItem || loading) return
+        if (!menuItem || loading || fetching || fetchError) return
 
         try {
             setLoading(true)
@@ -79,7 +88,6 @@ export default function ManageMenuOptions() {
                 await removeSideFromMenuItem(menuItem.id, sideId)
 
                 setAssignedSides(previous => previous.filter(id => id !== sideId))
-
                 setMessage("Side removed successfully.")
 
             } else {
@@ -87,7 +95,6 @@ export default function ManageMenuOptions() {
                 await assignSideToMenuItem(menuItem.id, sideId)
 
                 setAssignedSides(previous => [...previous, sideId])
-
                 setMessage("Side assigned successfully.")
             }
 
@@ -101,7 +108,7 @@ export default function ManageMenuOptions() {
     // assign or remove an extra
     const handleExtra = async (extraId: number) => {
 
-        if (!menuItem || loading) return
+        if (!menuItem || loading || fetching || fetchError) return
 
         try {
             setLoading(true)
@@ -113,7 +120,6 @@ export default function ManageMenuOptions() {
                 await removeExtraFromMenuItem(menuItem.id, extraId)
 
                 setAssignedExtras(previous => previous.filter(id => id !== extraId))
-
                 setMessage("Extra removed successfully.")
 
             } else {
@@ -121,7 +127,6 @@ export default function ManageMenuOptions() {
                 await assignExtraToMenuItem(menuItem.id, extraId)
 
                 setAssignedExtras(previous => [...previous, extraId])
-
                 setMessage("Extra assigned successfully.")
             }
 
@@ -135,104 +140,114 @@ export default function ManageMenuOptions() {
     return (
         <AdminPage title="Manage Meal Options" description="Assign sides and extras to the selected menu item.">
 
-            <Pressable style={styles.backButton} onPress={() => router.replace("/manageMenu")}>
+            <Pressable style={styles.backButton} onPress={() => router.replace("/manageMenu")} disabled={loading}>
                 <ArrowLeft size={20} color={Colors.primary} />
                 <Text style={styles.link}>Back to Menu Management</Text>
             </Pressable>
 
-            <Text style={styles.heading}>{menuItem?.name}</Text>
+            {/* loading state */}
+            {fetching && <LoadingState message="Loading meal options..." />}
 
-            {error !== "" && <Text style={styles.error}>{error}</Text>}
+            {/* error state */}
+            {!fetching && fetchError !== "" && (
+                <EmptyState icon={<Utensils size={42} color={Colors.primary} />} title="Unable to Load Meal Options"
+                    description={fetchError} buttonTitle="Try Again" onPress={loadData} />
+            )}
 
-            {message !== "" && <Text style={styles.success}>{message}</Text>}
+            {/* missing menu item */}
+            {!fetching && !fetchError && !menuItem && (
+                <EmptyState icon={<Utensils size={42} color={Colors.primary} />} title="Menu Item Not Found"
+                    description="The selected menu item could not be found."
+                    buttonTitle="Back to Menu" onPress={() => router.replace("/manageMenu")} />
+            )}
 
-            <View style={[styles.layout, width >= 1200 && styles.desktopLayout]}>
+            {!fetching && !fetchError && menuItem && (
+                <>
+                    <Text style={styles.heading}>{menuItem.name}</Text>
 
-                {/* assign sides */}
-                <View style={styles.section}>
+                    {error !== "" && <Text style={styles.error}>{error}</Text>}
 
-                    <Text style={styles.sectionTitle}>Sides</Text>
+                    {message !== "" && <Text style={styles.success}>{message}</Text>}
 
-                    <Text style={styles.description}>
-                        Select the sides customers can choose with this meal.
-                    </Text>
+                    <View style={[styles.layout, width >= 1200 && styles.desktopLayout]}>
 
-                    <Text style={styles.description}>
-                        Assigned: {assignedSides.length}
-                    </Text>
+                        {/* assign sides */}
+                        <View style={styles.section}>
+                            <Text style={styles.sectionTitle}>Sides</Text>
+                            <Text style={styles.description}>Select the sides customers can choose with this meal.</Text>
+                            <Text style={styles.description}>Assigned: {assignedSides.length}</Text>
 
-                    {sides.map(side => {
+                            {/* no sides available */}
+                            {sides.length === 0 && (
+                                <EmptyState icon={<Salad size={42} color={Colors.primary} />} title="No Sides Yet"
+                                    description="Create sides before assigning them to this meal."
+                                    buttonTitle="Manage Sides" onPress={() => router.push("/manageSides")} />
+                            )}
 
-                        const selected = assignedSides.includes(side.id)
+                            {sides.map(side => {
 
-                        return (
-                            <Pressable key={side.id} style={[styles.option, selected && styles.selectedOption]} onPress={() => handleSide(side.id)} disabled={loading || !menuItem}>
+                                const selected = assignedSides.includes(side.id)
 
-                                <View style={styles.optionDetails}>
+                                return (
+                                    <Pressable key={side.id} style={[styles.option, selected && styles.selectedOption]}
+                                        onPress={() => handleSide(side.id)} disabled={loading}>
 
-                                    <Text style={styles.optionName}>{side.name}</Text>
+                                        <View style={styles.optionDetails}>
+                                            <Text style={styles.optionName}>{side.name}</Text>
+                                            <Text style={styles.description}>{side.is_available ? "Included" : "Unavailable"}</Text>
+                                        </View>
 
-                                    <Text style={styles.description}>
-                                        {side.is_available ? "Included" : "Unavailable"}
-                                    </Text>
+                                        {selected ? (
+                                            <Check size={22} color={Colors.primary} />
+                                        ) : (
+                                            <Plus size={22} color={Colors.textSecondary} />
+                                        )}
 
-                                </View>
+                                    </Pressable>
+                                )
+                            })}
+                        </View>
 
-                                {selected ? (
-                                    <Check size={22} color={Colors.primary} />
-                                ) : (
-                                    <Plus size={22} color={Colors.textSecondary} />
-                                )}
+                        {/* assign extras */}
+                        <View style={styles.section}>
+                            <Text style={styles.sectionTitle}>Extras</Text>
+                            <Text style={styles.description}>Select additional options and drinks for this meal.</Text>
+                            <Text style={styles.description}>Assigned: {assignedExtras.length}</Text>
 
-                            </Pressable>
-                        )
-                    })}
+                            {/* no extras available */}
+                            {extras.length === 0 && (
+                                <EmptyState icon={<PlusCircle size={42} color={Colors.primary} />} title="No Extras Yet"
+                                    description="Create extras before assigning them to this meal."
+                                    buttonTitle="Manage Extras" onPress={() => router.push("/manageExtras")} />
+                            )}
 
-                </View>
+                            {extras.map(extra => {
 
-                {/* assign extras */}
-                <View style={styles.section}>
+                                const selected = assignedExtras.includes(extra.id)
 
-                    <Text style={styles.sectionTitle}>Extras</Text>
+                                return (
+                                    <Pressable key={extra.id} style={[styles.option, selected && styles.selectedOption]}
+                                        onPress={() => handleExtra(extra.id)} disabled={loading}>
 
-                    <Text style={styles.description}>
-                        Select additional options and drinks for this meal.
-                    </Text>
+                                        <View style={styles.optionDetails}>
+                                            <Text style={styles.optionName}>{extra.name}</Text>
+                                            <Text style={styles.description}>{extra.is_available ? `R${Number(extra.price).toFixed(2)}` : "Unavailable"}</Text>
+                                        </View>
 
-                    <Text style={styles.description}>
-                        Assigned: {assignedExtras.length}
-                    </Text>
+                                        {selected ? (
+                                            <Check size={22} color={Colors.primary} />
+                                        ) : (
+                                            <Plus size={22} color={Colors.textSecondary} />
+                                        )}
 
-                    {extras.map(extra => {
+                                    </Pressable>
+                                )
+                            })}
+                        </View>
 
-                        const selected = assignedExtras.includes(extra.id)
-
-                        return (
-                            <Pressable key={extra.id} style={[styles.option, selected && styles.selectedOption]} onPress={() => handleExtra(extra.id)} disabled={loading || !menuItem}>
-
-                                <View style={styles.optionDetails}>
-
-                                    <Text style={styles.optionName}>{extra.name}</Text>
-
-                                    <Text style={styles.description}>
-                                        {extra.is_available ? `R${Number(extra.price).toFixed(2)}` : "Unavailable"}
-                                    </Text>
-
-                                </View>
-
-                                {selected ? (
-                                    <Check size={22} color={Colors.primary} />
-                                ) : (
-                                    <Plus size={22} color={Colors.textSecondary} />
-                                )}
-
-                            </Pressable>
-                        )
-                    })}
-
-                </View>
-
-            </View>
+                    </View>
+                </>
+            )}
 
         </AdminPage>
     )

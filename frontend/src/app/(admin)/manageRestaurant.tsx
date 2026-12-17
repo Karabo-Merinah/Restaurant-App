@@ -1,11 +1,14 @@
 import { View, Text, StyleSheet, useWindowDimensions } from "react-native"
 import { useState, useEffect } from "react"
 import { ImagePickerAsset } from "expo-image-picker"
+import { Store } from "lucide-react-native"
 import axios from "axios"
 import { AdminPage } from "@/components/admin/adminPage"
 import { AdminImagePicker } from "@/components/admin/imagePicker"
 import { Input } from "@/components/input"
 import { Button } from "@/components/button"
+import { EmptyState } from "@/components/emptyState"
+import { LoadingState } from "@/components/loadingState"
 import { Restaurant, RestaurantDetails } from "@/types/restaurant"
 import { getRestaurant, createRestaurant, updateRestaurant } from "@/services/restaurantService"
 import { appendImage } from "@/utils/imageUpload"
@@ -21,7 +24,9 @@ export default function ManageRestaurant() {
     const [selectedImage, setSelectedImage] = useState<ImagePickerAsset | null>(null)
     const [loading, setLoading] = useState(false)
     const [fetching, setFetching] = useState(true)
+    const [showForm, setShowForm] = useState(false)
     const [error, setError] = useState("")
+    const [fetchError, setFetchError] = useState("")
     const [message, setMessage] = useState("")
 
     const [form, setForm] = useState<RestaurantDetails>({
@@ -40,7 +45,7 @@ export default function ManageRestaurant() {
     const loadRestaurant = async () => {
         try {
             setFetching(true)
-            setError("")
+            setFetchError("")
 
             const response = await getRestaurant()
             const data = response.restaurant
@@ -57,12 +62,15 @@ export default function ManageRestaurant() {
                 closing_time: data.closing_time
             })
 
+            setShowForm(true)
+
         } catch (error) {
 
             if (axios.isAxiosError(error) && error.response?.status === 404) {
                 setRestaurant(null)
+                setShowForm(false)
             } else {
-                setError(getErrorMessage(error))
+                setFetchError(getErrorMessage(error))
             }
 
         } finally {
@@ -74,6 +82,24 @@ export default function ManageRestaurant() {
         loadRestaurant()
     }, [])
 
+    // open the form to create a restaurant
+    const addRestaurant = () => {
+        setForm({
+            name: "",
+            description: "",
+            address: "",
+            phone_number: "",
+            email: "",
+            opening_time: "",
+            closing_time: ""
+        })
+
+        setSelectedImage(null)
+        setError("")
+        setMessage("")
+        setShowForm(true)
+    }
+
     // update form fields
     const changeForm = (field: keyof RestaurantDetails, value: string) => {
         setForm(previous => ({ ...previous, [field]: value }))
@@ -81,6 +107,8 @@ export default function ManageRestaurant() {
 
     // create or update restaurant details
     const saveDetails = async () => {
+
+        if (loading || fetching || fetchError) return
 
         setError("")
         setMessage("")
@@ -119,8 +147,9 @@ export default function ManageRestaurant() {
             }
 
             setSelectedImage(null)
-            await loadRestaurant()
             setMessage("Restaurant details saved successfully.")
+
+            await loadRestaurant()
 
         } catch (error) {
             setError(getErrorMessage(error))
@@ -132,35 +161,61 @@ export default function ManageRestaurant() {
     return (
         <AdminPage title="Restaurant Management" description="Manage your restaurant information and operating hours.">
 
-            <View style={[styles.layout, isDesktop && styles.desktopLayout]}>
+            {/* loading state */}
+            {fetching && <LoadingState message="Loading restaurant details..." />}
 
-                <View style={styles.imageSection}>
+            {/* error state */}
+            {!fetching && fetchError !== "" && (
+                <EmptyState icon={<Store size={42} color={Colors.primary} />} title="Unable to Load Restaurant"
+                    description={fetchError} buttonTitle="Try Again" onPress={loadRestaurant} />
+            )}
 
-                    <Text style={styles.sectionTitle}>Restaurant Image</Text>
+            {/* no restaurant available */}
+            {!fetching && !fetchError && !restaurant && !showForm && (
+                <EmptyState icon={<Store size={42} color={Colors.primary} />} title="No Restaurant Yet"
+                    description="Create your restaurant to start managing its information, menu and operating hours."
+                    buttonTitle="Create Restaurant" onPress={addRestaurant} />
+            )}
 
-                    <AdminImagePicker image={selectedImage?.uri || restaurant?.image_url || ""} onSelect={setSelectedImage} />
+            {/* restaurant information form */}
+            {!fetching && !fetchError && showForm && (
+                <View style={[styles.layout, isDesktop && styles.desktopLayout]}>
+
+                    {/* restaurant image */}
+                    <View style={styles.imageSection}>
+                        <Text style={styles.sectionTitle}>Restaurant Image</Text>
+                        <AdminImagePicker image={selectedImage?.uri || restaurant?.image_url || ""} onSelect={setSelectedImage} />
+                    </View>
+
+                    {/* restaurant information */}
+                    <View style={styles.formSection}>
+                        <Text style={styles.sectionTitle}>Restaurant Information</Text>
+
+                        <Input label="Restaurant Name" value={form.name} onChangeText={value => changeForm("name", value)} />
+                        <Input label="Description" value={form.description} onChangeText={value => changeForm("description", value)} multiline />
+                        <Input label="Address" value={form.address} onChangeText={value => changeForm("address", value)} />
+                        <Input label="Contact Number" value={form.phone_number} onChangeText={value => changeForm("phone_number", value)} keyboardType="phone-pad" />
+                        <Input label="Email Address" value={form.email} onChangeText={value => changeForm("email", value)} keyboardType="email-address" autoCapitalize="none" />
+
+                        {/* operating hours */}
+                        <Text style={styles.sectionTitle}>Operating Hours</Text>
+
+                        <Input label="Opening Time" placeholder="08:00" value={form.opening_time} onChangeText={value => changeForm("opening_time", value)} />
+                        <Input label="Closing Time" placeholder="22:00" value={form.closing_time} onChangeText={value => changeForm("closing_time", value)} />
+
+                        {error !== "" && <Text style={styles.error}>{error}</Text>}
+
+                        {message !== "" && <Text style={styles.success}>{message}</Text>}
+
+                        <Button title={restaurant ? "Save Changes" : "Create Restaurant"} onPress={saveDetails} loading={loading} disabled={loading || fetching} />
+
+                        {!restaurant && (
+                            <Button title="Cancel" outlined onPress={() => setShowForm(false)} disabled={loading} />
+                        )}
+                    </View>
 
                 </View>
-
-                <View style={styles.formSection}>
-                    <Text style={styles.sectionTitle}>Restaurant Information</Text>
-                    <Input label="Restaurant Name" value={form.name} onChangeText={value => changeForm("name", value)} />
-                    <Input label="Description" value={form.description} onChangeText={value => changeForm("description", value)} multiline />
-                    <Input label="Address" value={form.address} onChangeText={value => changeForm("address", value)} />
-                    <Input label="Contact Number" value={form.phone_number} onChangeText={value => changeForm("phone_number", value)} keyboardType="phone-pad" />
-                    <Input label="Email Address" value={form.email} onChangeText={value => changeForm("email", value)} keyboardType="email-address" autoCapitalize="none" />
-                    <Text style={styles.sectionTitle}>Operating Hours</Text>
-                    <Input label="Opening Time" placeholder="08:00" value={form.opening_time} onChangeText={value => changeForm("opening_time", value)} />
-                    <Input label="Closing Time" placeholder="22:00" value={form.closing_time} onChangeText={value => changeForm("closing_time", value)} />
-
-                    {error !== "" && <Text style={styles.error}>{error}</Text>}
-
-                    {message !== "" && <Text style={styles.success}>{message}</Text>}
-                    <Button title={restaurant ? "Save Changes" : "Create Restaurant"} onPress={saveDetails} loading={loading} disabled={loading || fetching} />
-
-                </View>
-
-            </View>
+            )}
 
         </AdminPage>
     )

@@ -1,10 +1,13 @@
 import { View, Text, StyleSheet, useWindowDimensions } from "react-native"
 import { useState, useCallback } from "react"
 import { useFocusEffect } from "expo-router"
+import { Salad, PlusCircle, Search } from "lucide-react-native"
 import { AdminPage } from "@/components/admin/adminPage"
 import { AdminOptionCard } from "@/components/admin/adminOptionCard"
 import { AvailabilitySwitch } from "@/components/admin/availabilitySwitch"
 import { ConfirmDialog } from "@/components/admin/confirmDialog"
+import { EmptyState } from "@/components/emptyState"
+import { LoadingState } from "@/components/loadingState"
 import { Input } from "@/components/input"
 import { Button } from "@/components/button"
 import { MenuOption } from "@/types/menuOption"
@@ -21,24 +24,33 @@ interface ManageOptionsProps {
 export const ManageOptions = ({ type }: ManageOptionsProps) => {
 
     const { width } = useWindowDimensions()
+
     const isSide = type === "sides"
     const label = isSide ? "Side" : "Extra"
+
     const [options, setOptions] = useState<MenuOption[]>([])
     const [editingOption, setEditingOption] = useState<MenuOption | null>(null)
     const [deletingOption, setDeletingOption] = useState<MenuOption | null>(null)
+
     const [name, setName] = useState("")
     const [price, setPrice] = useState("")
     const [available, setAvailable] = useState(true)
     const [search, setSearch] = useState("")
     const [showForm, setShowForm] = useState(false)
     const [loading, setLoading] = useState(false)
+    const [fetching, setFetching] = useState(true)
     const [error, setError] = useState("")
+    const [fetchError, setFetchError] = useState("")
     const [message, setMessage] = useState("")
+
+    const OptionIcon = isSide ? Salad : PlusCircle
 
     // get sides or extras
     const loadOptions = async () => {
         try {
-            setError("")
+            setFetching(true)
+            setFetchError("")
+
             if (isSide) {
                 const response = await getSides()
                 setOptions(response.sides)
@@ -48,7 +60,9 @@ export const ManageOptions = ({ type }: ManageOptionsProps) => {
             }
 
         } catch (error) {
-            setError(getErrorMessage(error))
+            setFetchError(getErrorMessage(error))
+        } finally {
+            setFetching(false)
         }
     }
 
@@ -80,15 +94,29 @@ export const ManageOptions = ({ type }: ManageOptionsProps) => {
         setShowForm(true)
     }
 
+    // close and reset the form
+    const cancelForm = () => {
+        setShowForm(false)
+        setEditingOption(null)
+        setName("")
+        setPrice("")
+        setAvailable(true)
+        setError("")
+    }
+
     // create or update a side or extra
     const saveSides = async () => {
 
+        if (loading || fetching || fetchError) return
+
         setError("")
         setMessage("")
+
         if (!name.trim()) {
             setError("Please enter a name.")
             return
         }
+
         if (!isSide && (!price.trim() || !Number.isFinite(Number(price)) || Number(price) < 0)) {
             setError("Please enter a valid price.")
             return
@@ -116,12 +144,10 @@ export const ManageOptions = ({ type }: ManageOptionsProps) => {
                 }
             }
 
-            setShowForm(false)
-            setEditingOption(null)
+            cancelForm()
+            setMessage(`${label} saved successfully.`)
 
             await loadOptions()
-
-            setMessage(`${label} saved successfully.`)
 
         } catch (error) {
             setError(getErrorMessage(error))
@@ -133,7 +159,7 @@ export const ManageOptions = ({ type }: ManageOptionsProps) => {
     // delete a side or extra
     const deleteSidesExtras = async () => {
 
-        if (!deletingOption) return
+        if (!deletingOption || loading || fetching) return
 
         try {
             setLoading(true)
@@ -147,10 +173,9 @@ export const ManageOptions = ({ type }: ManageOptionsProps) => {
             }
 
             setDeletingOption(null)
+            setMessage(`${label} deleted successfully.`)
 
             await loadOptions()
-
-            setMessage(`${label} deleted successfully.`)
 
         } catch (error) {
             setError(getErrorMessage(error))
@@ -162,6 +187,9 @@ export const ManageOptions = ({ type }: ManageOptionsProps) => {
 
     // change availability
     const availability = async (id: number, value: boolean) => {
+
+        if (loading || fetching || showForm) return
+
         try {
             setLoading(true)
             setError("")
@@ -172,8 +200,10 @@ export const ManageOptions = ({ type }: ManageOptionsProps) => {
             } else {
                 await updateExtraAvailability(id, value)
             }
-            await loadOptions()
+
             setMessage("Availability updated successfully.")
+
+            await loadOptions()
 
         } catch (error) {
             setError(getErrorMessage(error))
@@ -182,6 +212,7 @@ export const ManageOptions = ({ type }: ManageOptionsProps) => {
         }
     }
 
+    // filter sides or extras by name
     const filteredOptions = options.filter(option =>
         option.name.toLowerCase().includes(search.trim().toLowerCase())
     )
@@ -189,49 +220,87 @@ export const ManageOptions = ({ type }: ManageOptionsProps) => {
     return (
         <AdminPage title={`${label}s Management`} description={isSide ? "Manage sides included with restaurant meals." : "Manage additional meal options and drinks."}>
 
-            <View style={styles.toolbar}>
-                <View style={styles.search}>
-                    <Input label={`Search ${label}s`} placeholder="Search by name..." value={search} onChangeText={setSearch} />
-                </View>
-                <Button title={`Add ${label}`} onPress={addForm } disabled={loading || showForm} />
-            </View>
-            {error !== "" && <Text style={styles.error}>{error}</Text>}
+            {/* loading state */}
+            {fetching && <LoadingState message={`Loading ${type}...`} />}
 
-            {message !== "" && <Text style={styles.success}>{message}</Text>}
-
-            {showForm && (
-                <View style={styles.form}>
-                    <Text style={styles.heading}>
-                        {editingOption ? `Edit ${label}` : `Add ${label}`}
-                    </Text>
-                    <Input label={`${label} Name`} value={name} onChangeText={setName} />
-                    {!isSide && (
-                        <Input label="Price (R)" value={price} onChangeText={setPrice} keyboardType="decimal-pad" />
-                    )}
-                    {isSide && (
-                        <Text style={styles.description}>Sides are included in the meal price.</Text>
-                    )}
-
-                    <AvailabilitySwitch available={available} onChange={setAvailable} disabled={loading} />
-                    <Button title={editingOption ? "Save Changes" : `Create ${label}`} onPress={saveSides} loading={loading} disabled={loading} />
-                    <Button title="Cancel" outlined onPress={() => setShowForm(false)} disabled={loading} />
-
-                </View>
+            {/* error state */}
+            {!fetching && fetchError !== "" && (
+                <EmptyState icon={<OptionIcon size={42} color={Colors.primary} />} title={`Unable to Load ${label}s`}
+                    description={fetchError} buttonTitle="Try Again" onPress={loadOptions} />
             )}
 
-            <Text style={styles.heading}>
-                All {label}s ({filteredOptions.length})
-            </Text>
+            {!fetching && !fetchError && (
+                <>
+                    {/* search and add option */}
+                    <View style={styles.toolbar}>
+                        <View style={styles.search}>
+                            <Input label={`Search ${label}s`} placeholder="Search by name..." value={search} onChangeText={setSearch} />
+                        </View>
 
-            <View style={styles.grid}>
-
-                {filteredOptions.map(option => (
-                    <View key={option.id} style={{ width: width >= 1200 ? "32%" : width >= 600 ? "49%" : "100%" }}>
-                        <AdminOptionCard option={option} onEdit={() => editForm(option)} onDelete={() => setDeletingOption(option)} onAvailabilityChange={value => availability(option.id, value)} disabled={loading || showForm} />
+                        <Button title={`Add ${label}`} onPress={addForm} disabled={loading || showForm} />
                     </View>
-                ))}
-            </View>
-            <ConfirmDialog visible={deletingOption !== null} title={`Delete ${label}`} message={`Are you sure you want to delete ${deletingOption?.name || "this option"}?`} onConfirm={deleteSidesExtras} onCancel={() => setDeletingOption(null)} loading={loading} />
+
+                    {message !== "" && <Text style={styles.success}>{message}</Text>}
+
+                    {!showForm && error !== "" && <Text style={styles.error}>{error}</Text>}
+
+                    {/* add and edit form */}
+                    {showForm && (
+                        <View style={styles.form}>
+                            <Text style={styles.heading}>{editingOption ? `Edit ${label}` : `Add ${label}`}</Text>
+
+                            <Input label={`${label} Name`} value={name} onChangeText={setName} />
+
+                            {!isSide && (
+                                <Input label="Price (R)" value={price} onChangeText={setPrice} keyboardType="decimal-pad" />
+                            )}
+
+                            {isSide && (
+                                <Text style={styles.description}>Sides are included in the meal price.</Text>
+                            )}
+
+                            <AvailabilitySwitch available={available} onChange={setAvailable} disabled={loading} />
+
+                            {error !== "" && <Text style={styles.error}>{error}</Text>}
+
+                            <Button title={editingOption ? "Save Changes" : `Create ${label}`} onPress={saveSides} loading={loading} disabled={loading} />
+                            <Button title="Cancel" outlined onPress={cancelForm} disabled={loading} />
+                        </View>
+                    )}
+
+                    <Text style={styles.heading}>All {label}s ({filteredOptions.length})</Text>
+
+                    {/* no sides or extras available */}
+                    {options.length === 0 && !showForm && (
+                        <EmptyState icon={<OptionIcon size={42} color={Colors.primary} />} title={`No ${label}s Yet`}
+                            description={`Add your first ${label.toLowerCase()} to start customising restaurant meals.`}
+                            buttonTitle={`Add ${label}`} onPress={addForm} />
+                    )}
+
+                    {/* no matching search results */}
+                    {options.length > 0 && filteredOptions.length === 0 && (
+                        <EmptyState icon={<Search size={42} color={Colors.primary} />} title={`No ${label}s Found`}
+                            description={`No ${type} match your search. Try searching for a different name.`}
+                            buttonTitle="Clear Search" onPress={() => setSearch("")} />
+                    )}
+
+                    {/* available sides or extras */}
+                    {filteredOptions.length > 0 && (
+                        <View style={styles.grid}>
+                            {filteredOptions.map(option => (
+                                <View key={option.id} style={{ width: width >= 1200 ? "32%" : width >= 600 ? "49%" : "100%" }}>
+                                    <AdminOptionCard option={option} onEdit={() => editForm(option)} onDelete={() => setDeletingOption(option)}
+                                        onAvailabilityChange={value => availability(option.id, value)} disabled={loading || showForm} />
+                                </View>
+                            ))}
+                        </View>
+                    )}
+                </>
+            )}
+
+            <ConfirmDialog visible={deletingOption !== null} title={`Delete ${label}`}
+                message={`Are you sure you want to delete ${deletingOption?.name || "this option"}?`}
+                onConfirm={deleteSidesExtras} onCancel={() => setDeletingOption(null)} loading={loading} />
 
         </AdminPage>
     )

@@ -2,11 +2,14 @@ import { View, Text, Pressable, StyleSheet, useWindowDimensions } from "react-na
 import { useState, useCallback } from "react"
 import { useRouter, useFocusEffect } from "expo-router"
 import { ImagePickerAsset } from "expo-image-picker"
+import { Utensils, Search, Layers } from "lucide-react-native"
 import { AdminPage } from "@/components/admin/adminPage"
 import { AdminImagePicker } from "@/components/admin/imagePicker"
 import { AdminMenuCard } from "@/components/admin/adminMenuCard"
 import { ConfirmDialog } from "@/components/admin/confirmDialog"
 import { AvailabilitySwitch } from "@/components/admin/availabilitySwitch"
+import { EmptyState } from "@/components/emptyState"
+import { LoadingState } from "@/components/loadingState"
 import { Input } from "@/components/input"
 import { Button } from "@/components/button"
 import { Category } from "@/types/category"
@@ -39,21 +42,27 @@ export default function ManageMenu() {
     const [search, setSearch] = useState("")
     const [showForm, setShowForm] = useState(false)
     const [loading, setLoading] = useState(false)
+    const [fetching, setFetching] = useState(true)
     const [error, setError] = useState("")
+    const [fetchError, setFetchError] = useState("")
     const [message, setMessage] = useState("")
 
     // get menu items and categories
     const loadData = async () => {
         try {
-            setError("")
+            setFetching(true)
+            setFetchError("")
 
             const menuResponse = await getMenuItems()
             const categoryResponse = await getCategories()
+
             setMenuItems(menuResponse.menu_items)
             setCategories(categoryResponse.categories)
 
         } catch (error) {
-            setError(getErrorMessage(error))
+            setFetchError(getErrorMessage(error))
+        } finally {
+            setFetching(false)
         }
     }
 
@@ -91,8 +100,23 @@ export default function ManageMenu() {
         setShowForm(true)
     }
 
+    // close and reset the menu item form
+    const cancelForm = () => {
+        setShowForm(false)
+        setEditingItem(null)
+        setSelectedImage(null)
+        setName("")
+        setDescription("")
+        setPrice("")
+        setCategoryId(null)
+        setAvailable(true)
+        setError("")
+    }
+
     // create or update a menu item
     const saveMenuItem = async () => {
+
+        if (loading || fetching || fetchError) return
 
         setError("")
         setMessage("")
@@ -133,12 +157,10 @@ export default function ManageMenu() {
                 await createMenuItem(formData)
             }
 
-            setShowForm(false)
-            setEditingItem(null)
-            setSelectedImage(null)
-            await loadData()
-
+            cancelForm()
             setMessage("Menu item saved successfully.")
+
+            await loadData()
 
         } catch (error) {
             setError(getErrorMessage(error))
@@ -150,17 +172,19 @@ export default function ManageMenu() {
     // delete a menu item
     const deleteMenuItems = async () => {
 
-        if (!deletingItem) return
+        if (!deletingItem || loading) return
 
         try {
             setLoading(true)
             setError("")
             setMessage("")
-            await deleteMenuItem(deletingItem.id)
-            setDeletingItem(null)
-            await loadData()
 
+            await deleteMenuItem(deletingItem.id)
+
+            setDeletingItem(null)
             setMessage("Menu item deleted successfully.")
+
+            await loadData()
 
         } catch (error) {
             setError(getErrorMessage(error))
@@ -172,14 +196,19 @@ export default function ManageMenu() {
 
     // change menu item availability
     const itemAvailability = async (id: number, value: boolean) => {
+
+        if (loading || fetching || showForm) return
+
         try {
             setLoading(true)
             setError("")
             setMessage("")
 
             await updateMenuItemAvailability(id, value)
-            await loadData()
+
             setMessage("Availability updated successfully.")
+
+            await loadData()
 
         } catch (error) {
             setError(getErrorMessage(error))
@@ -195,54 +224,101 @@ export default function ManageMenu() {
 
     return (
         <AdminPage title="Menu Management" description="Manage food items, prices, images and meal options.">
-            <View style={styles.toolbar}>
-                <View style={styles.search}>
-                    <Input label="Search Menu Items" placeholder="Search by name..." value={search} onChangeText={setSearch} />
-                </View>
-                <Button title="Add Menu Item" onPress={addMenuItem } disabled={loading || showForm} />
-            </View>
-            {error !== "" && <Text style={styles.error}>{error}</Text>}
-            {message !== "" && <Text style={styles.success}>{message}</Text>}
+            {/* loading state */}
+            {fetching && <LoadingState message="Loading menu items..." />}
 
-            {/* add and edit form */}
-            {showForm && (
-                <View style={styles.form}>
-                    <Text style={styles.heading}>
-                        {editingItem ? "Edit Menu Item" : "Add Menu Item"}
-                    </Text>
-                    <AdminImagePicker image={selectedImage?.uri || editingItem?.image_url || ""} onSelect={setSelectedImage} />
-                    <Input label="Food Name" value={name} onChangeText={setName} />
-                    <Input label="Description" value={description} onChangeText={setDescription} multiline />
-                    <Input label="Price (R)" value={price} onChangeText={setPrice} keyboardType="decimal-pad" />
-                    <Text style={styles.label}>Select Category</Text>
-                    <View style={styles.categories}>
-
-                        {categories.map(category => (
-                            <Pressable key={category.id} style={[styles.category, categoryId === category.id && styles.selectedCategory]} onPress={() => setCategoryId(category.id)}>
-                                <Text style={[styles.categoryText, categoryId === category.id && styles.selectedText]}>
-                                    {category.name}
-                                </Text>
-                            </Pressable>
-                        ))}
-
-                    </View>
-                    <AvailabilitySwitch available={available} onChange={setAvailable} disabled={loading} />
-                    <Button title={editingItem ? "Save Changes" : "Create Menu Item"} onPress={saveMenuItem} loading={loading} disabled={loading} />
-                    <Button title="Cancel" outlined onPress={() => setShowForm(false)} disabled={loading} />
-                </View>
+            {/* error state */}
+            {!fetching && fetchError !== "" && (
+                <EmptyState icon={<Utensils size={42} color={Colors.primary} />} title="Unable to Load Menu Items"
+                    description={fetchError} buttonTitle="Try Again" onPress={loadData} />
             )}
 
-            <Text style={styles.heading}>All Menu Items ({filteredItems.length})</Text>
-            {/* menu items */}
-            <View style={styles.grid}>
-                {filteredItems.map(item => (
-                    <View key={item.id} style={{ width: width >= 1200 ? "32%" : width >= 600 ? "49%" : "100%" }}>
-                        <AdminMenuCard item={item} onEdit={() => editForm(item)} onDelete={() => setDeletingItem(item)} onAvailabilityChange={value => itemAvailability(item.id, value)} onManageOptions={() => router.push({ pathname: "/manageMenuOptions", params: { id: item.id } })} disabled={loading || showForm} />
-                    </View>
-                ))}
+            {/* categories required */}
+            {!fetching && !fetchError && categories.length === 0 && (
+                <EmptyState icon={<Layers size={42} color={Colors.primary} />} title="No Categories Available"
+                    description="Create a category before adding food items to your restaurant menu."
+                    buttonTitle="Manage Categories" onPress={() => router.push("/manageCategories")} />
+            )}
 
-            </View>
-            <ConfirmDialog visible={deletingItem !== null} title="Delete Menu Item" message={`Are you sure you want to delete ${deletingItem?.name || "this item"}?`} onConfirm={deleteMenuItems} onCancel={() => setDeletingItem(null)} loading={loading} />
+            {!fetching && !fetchError && categories.length > 0 && (
+                <>
+                    {/* search and add menu item */}
+                    <View style={styles.toolbar}>
+                        <View style={styles.search}>
+                            <Input label="Search Menu Items" placeholder="Search by name..." value={search} onChangeText={setSearch} />
+                        </View>
+
+                        <Button title="Add Menu Item" onPress={addMenuItem} disabled={loading || showForm} />
+                    </View>
+
+                    {message !== "" && <Text style={styles.success}>{message}</Text>}
+
+                    {!showForm && error !== "" && <Text style={styles.error}>{error}</Text>}
+
+                    {/* add and edit form */}
+                    {showForm && (
+                        <View style={styles.form}>
+                            <Text style={styles.heading}>{editingItem ? "Edit Menu Item" : "Add Menu Item"}</Text>
+
+                            <AdminImagePicker image={selectedImage?.uri || editingItem?.image_url || ""} onSelect={setSelectedImage} />
+                            <Input label="Food Name" value={name} onChangeText={setName} />
+                            <Input label="Description" value={description} onChangeText={setDescription} multiline />
+                            <Input label="Price (R)" value={price} onChangeText={setPrice} keyboardType="decimal-pad" />
+
+                            <Text style={styles.label}>Select Category</Text>
+
+                            <View style={styles.categories}>
+                                {categories.map(category => (
+                                    <Pressable key={category.id} style={[styles.category, categoryId === category.id && styles.selectedCategory]} onPress={() => setCategoryId(category.id)}>
+                                        <Text style={[styles.categoryText, categoryId === category.id && styles.selectedText]}>{category.name}</Text>
+                                    </Pressable>
+                                ))}
+                            </View>
+
+                            <AvailabilitySwitch available={available} onChange={setAvailable} disabled={loading} />
+
+                            {error !== "" && <Text style={styles.error}>{error}</Text>}
+
+                            <Button title={editingItem ? "Save Changes" : "Create Menu Item"} onPress={saveMenuItem} loading={loading} disabled={loading} />
+                            <Button title="Cancel" outlined onPress={cancelForm} disabled={loading} />
+                        </View>
+                    )}
+
+                    <Text style={styles.heading}>All Menu Items ({filteredItems.length})</Text>
+
+                    {/* no menu items available */}
+                    {menuItems.length === 0 && !showForm && (
+                        <EmptyState icon={<Utensils size={42} color={Colors.primary} />} title="No Menu Items Yet"
+                            description="Add your first food item to start building your restaurant menu."
+                            buttonTitle="Add Menu Item" onPress={addMenuItem} />
+                    )}
+
+                    {/* no matching search results */}
+                    {menuItems.length > 0 && filteredItems.length === 0 && (
+                        <EmptyState icon={<Search size={42} color={Colors.primary} />} title="No Menu Items Found"
+                            description="No menu items match your search. Try searching for a different name."
+                            buttonTitle="Clear Search" onPress={() => setSearch("")} />
+                    )}
+
+                    {/* available menu items */}
+                    {filteredItems.length > 0 && (
+                        <View style={styles.grid}>
+                            {filteredItems.map(item => (
+                                <View key={item.id} style={{ width: width >= 1200 ? "32%" : width >= 600 ? "49%" : "100%" }}>
+                                    <AdminMenuCard item={item} onEdit={() => editForm(item)} onDelete={() => setDeletingItem(item)}
+                                        onAvailabilityChange={value => itemAvailability(item.id, value)}
+                                        onManageOptions={() => router.push({ pathname: "/manageMenuOptions", params: { id: item.id } })}
+                                        disabled={loading || showForm} />
+                                </View>
+                            ))}
+                        </View>
+                    )}
+                </>
+            )}
+
+            <ConfirmDialog visible={deletingItem !== null} title="Delete Menu Item"
+                message={`Are you sure you want to delete ${deletingItem?.name || "this item"}?`}
+                onConfirm={deleteMenuItems} onCancel={() => setDeletingItem(null)} loading={loading} />
 
         </AdminPage>
     )

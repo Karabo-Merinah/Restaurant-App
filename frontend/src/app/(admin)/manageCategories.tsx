@@ -1,11 +1,15 @@
 import { View, Text, StyleSheet, useWindowDimensions } from "react-native"
 import { useState, useCallback } from "react"
-import { useFocusEffect } from "expo-router"
+import { useFocusEffect, useRouter } from "expo-router"
 import { ImagePickerAsset } from "expo-image-picker"
+import { Layers, Search, Store } from "lucide-react-native"
+import axios from "axios"
 import { AdminPage } from "@/components/admin/adminPage"
 import { AdminImagePicker } from "@/components/admin/imagePicker"
 import { AdminCategoryCard } from "@/components/admin/adminCategoryCard"
 import { ConfirmDialog } from "@/components/admin/confirmDialog"
+import { EmptyState } from "@/components/emptyState"
+import { LoadingState } from "@/components/loadingState"
 import { Input } from "@/components/input"
 import { Button } from "@/components/button"
 import { Category } from "@/types/category"
@@ -18,6 +22,7 @@ import { Fonts } from "@/constants/fonts"
 
 export default function ManageCategories() {
 
+    const router = useRouter()
     const { width } = useWindowDimensions()
 
     const [categories, setCategories] = useState<Category[]>([])
@@ -31,7 +36,9 @@ export default function ManageCategories() {
     const [search, setSearch] = useState("")
     const [showForm, setShowForm] = useState(false)
     const [loading, setLoading] = useState(false)
+    const [fetching, setFetching] = useState(true)
     const [error, setError] = useState("")
+    const [fetchError, setFetchError] = useState("")
     const [message, setMessage] = useState("")
 
     const isDesktop = width >= 1200
@@ -39,16 +46,34 @@ export default function ManageCategories() {
     // get restaurant and categories
     const loadData = async () => {
         try {
-            setError("")
+            setFetching(true)
+            setFetchError("")
 
-            const restaurantResponse = await getRestaurant()
+            // check if the restaurant exists
+            const restaurantResponse = await getRestaurant().catch(error => {
+                if (axios.isAxiosError(error) && error.response?.status === 404) {
+                    return null
+                }
+
+                throw error
+            })
+
+            if (!restaurantResponse) {
+                setRestaurantId(null)
+                setCategories([])
+                setShowForm(false)
+                return
+            }
+
             const categoryResponse = await getCategories()
 
             setRestaurantId(restaurantResponse.restaurant.id)
             setCategories(categoryResponse.categories)
 
         } catch (error) {
-            setError(getErrorMessage(error))
+            setFetchError(getErrorMessage(error))
+        } finally {
+            setFetching(false)
         }
     }
 
@@ -80,8 +105,20 @@ export default function ManageCategories() {
         setShowForm(true)
     }
 
+    // close and reset the category form
+    const cancelForm = () => {
+        setShowForm(false)
+        setEditingCategory(null)
+        setSelectedImage(null)
+        setName("")
+        setDescription("")
+        setError("")
+    }
+
     // create or update a category
     const savedCategory = async () => {
+
+        if (loading || fetching || fetchError) return
 
         setError("")
         setMessage("")
@@ -120,11 +157,10 @@ export default function ManageCategories() {
                 await createCategory(formData)
             }
 
-            setShowForm(false)
-            setEditingCategory(null)
-            setSelectedImage(null)
-            await loadData()
+            cancelForm()
             setMessage("Category saved successfully.")
+
+            await loadData()
 
         } catch (error) {
             setError(getErrorMessage(error))
@@ -136,16 +172,19 @@ export default function ManageCategories() {
     // delete the selected category
     const deleteSelectedCategory = async () => {
 
-        if (!deletingCategory) return
+        if (!deletingCategory || loading) return
 
         try {
             setLoading(true)
             setError("")
             setMessage("")
+
             await deleteCategory(deletingCategory.id)
+
             setDeletingCategory(null)
-            await loadData()
             setMessage("Category deleted successfully.")
+
+            await loadData()
 
         } catch (error) {
             setError(getErrorMessage(error))
@@ -162,41 +201,90 @@ export default function ManageCategories() {
 
     return (
         <AdminPage title="Category Management" description="Create, update and organise your restaurant menu categories.">
-            <View style={styles.toolbar}>
-                <View style={styles.search}>
-                    <Input label="Search Categories" placeholder="Search by name..." value={search} onChangeText={setSearch} />
-                </View>
-                <Button title="Add Category" onPress={addCategory} disabled={loading || showForm} />
-            </View>
-            {error !== "" && <Text style={styles.error}>{error}</Text>}
-            {message !== "" && <Text style={styles.success}>{message}</Text>}
 
-            {/* add and edit category form */}
-            {showForm && (
-                <View style={styles.form}>
-                    <Text style={styles.sectionTitle}>
-                        {editingCategory ? "Edit Category" : "Add Category"}
-                    </Text>
-                    <AdminImagePicker image={selectedImage?.uri || editingCategory?.image_url || ""} onSelect={setSelectedImage} />
-                    <Input label="Category Name" value={name} onChangeText={setName} />
-                    <Input label="Description" value={description} onChangeText={setDescription} multiline />
-                    <Button title={editingCategory ? "Save Changes" : "Create Category"} onPress={savedCategory} loading={loading} disabled={loading} />
-                    <Button title="Cancel" outlined onPress={() => setShowForm(false)} disabled={loading} />
-                </View>
+            {/* loading state */}
+            {fetching && <LoadingState message="Loading categories..." />}
+
+            {/* error state */}
+            {!fetching && fetchError !== "" && (
+                <EmptyState icon={<Layers size={42} color={Colors.primary} />} title="Unable to Load Categories"
+                    description={fetchError} buttonTitle="Try Again" onPress={loadData} />
             )}
-            <Text style={styles.sectionTitle}>All Categories ({filteredCategories.length})</Text>
-            <View style={styles.grid}>
-                {filteredCategories.map(category => (
-                    <View key={category.id} style={{ width: isDesktop ? "32%" : width >= 600 ? "49%" : "100%" }}>
-                        <AdminCategoryCard category={category} onEdit={() => {
-                            if (!loading) editCategory(category)
-                        }} onDelete={() => {
-                            if (!loading) setDeletingCategory(category)
-                        }} />
+
+            {/* restaurant required */}
+            {!fetching && !fetchError && !restaurantId && (
+                <EmptyState icon={<Store size={42} color={Colors.primary} />} title="No Restaurant Yet"
+                    description="Create your restaurant before adding menu categories."
+                    buttonTitle="Manage Restaurant" onPress={() => router.push("/manageRestaurant")} />
+            )}
+
+            {!fetching && !fetchError && restaurantId !== null && (
+                <>
+                    {/* search and add category */}
+                    <View style={styles.toolbar}>
+                        <View style={styles.search}>
+                            <Input label="Search Categories" placeholder="Search by name..." value={search} onChangeText={setSearch} />
+                        </View>
+
+                        <Button title="Add Category" onPress={addCategory} disabled={loading || showForm} />
                     </View>
-                ))}
-            </View>
-            <ConfirmDialog visible={deletingCategory !== null} title="Delete Category" message={`Are you sure you want to delete ${deletingCategory?.name || "this category"}?`} onConfirm={deleteSelectedCategory} onCancel={() => setDeletingCategory(null)} loading={loading} />
+
+                    {message !== "" && <Text style={styles.success}>{message}</Text>}
+
+                    {!showForm && error !== "" && <Text style={styles.error}>{error}</Text>}
+
+                    {/* add and edit category form */}
+                    {showForm && (
+                        <View style={styles.form}>
+                            <Text style={styles.sectionTitle}>{editingCategory ? "Edit Category" : "Add Category"}</Text>
+
+                            <AdminImagePicker image={selectedImage?.uri || editingCategory?.image_url || ""} onSelect={setSelectedImage} />
+                            <Input label="Category Name" value={name} onChangeText={setName} />
+                            <Input label="Description" value={description} onChangeText={setDescription} multiline />
+
+                            {error !== "" && <Text style={styles.error}>{error}</Text>}
+
+                            <Button title={editingCategory ? "Save Changes" : "Create Category"} onPress={savedCategory} loading={loading} disabled={loading} />
+                            <Button title="Cancel" outlined onPress={cancelForm} disabled={loading} />
+                        </View>
+                    )}
+
+                    <Text style={styles.sectionTitle}>All Categories ({filteredCategories.length})</Text>
+
+                    {/* no categories available */}
+                    {categories.length === 0 && !showForm && (
+                        <EmptyState icon={<Layers size={42} color={Colors.primary} />} title="No Categories Yet"
+                            description="Create your first category to start organising your restaurant menu."
+                            buttonTitle="Add Category" onPress={addCategory} />
+                    )}
+
+                    {/* no matching search results */}
+                    {categories.length > 0 && filteredCategories.length === 0 && (
+                        <EmptyState icon={<Search size={42} color={Colors.primary} />} title="No Categories Found"
+                            description="No categories match your search. Try searching for a different name."
+                            buttonTitle="Clear Search" onPress={() => setSearch("")} />
+                    )}
+
+                    {/* available categories */}
+                    {filteredCategories.length > 0 && (
+                        <View style={styles.grid}>
+                            {filteredCategories.map(category => (
+                                <View key={category.id} style={{ width: isDesktop ? "32%" : width >= 600 ? "49%" : "100%" }}>
+                                    <AdminCategoryCard category={category} onEdit={() => {
+                                        if (!loading && !showForm) editCategory(category)
+                                    }} onDelete={() => {
+                                        if (!loading && !showForm) setDeletingCategory(category)
+                                    }} />
+                                </View>
+                            ))}
+                        </View>
+                    )}
+                </>
+            )}
+
+            <ConfirmDialog visible={deletingCategory !== null} title="Delete Category"
+                message={`Are you sure you want to delete ${deletingCategory?.name || "this category"}?`}
+                onConfirm={deleteSelectedCategory} onCancel={() => setDeletingCategory(null)} loading={loading} />
 
         </AdminPage>
     )

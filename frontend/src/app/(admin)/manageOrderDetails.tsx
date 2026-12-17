@@ -1,11 +1,13 @@
 import { View, Text, Pressable, StyleSheet, useWindowDimensions } from "react-native"
 import { useState, useCallback } from "react"
 import { useRouter, useLocalSearchParams, useFocusEffect } from "expo-router"
-import { ArrowLeft, RefreshCw } from "lucide-react-native"
+import { ArrowLeft, RefreshCw, ReceiptText } from "lucide-react-native"
 import { AdminPage } from "@/components/admin/adminPage"
 import { ConfirmDialog } from "@/components/admin/confirmDialog"
 import { OrderStatus } from "@/components/customer/orderStatus"
 import { OrderProgress } from "@/components/customer/orderProgress"
+import { EmptyState } from "@/components/emptyState"
+import { LoadingState } from "@/components/loadingState"
 import { Button } from "@/components/button"
 import { Order, OrderItem } from "@/types/order"
 import { getOrderById, updateOrderStatus } from "@/services/orderService"
@@ -25,7 +27,9 @@ export default function ManageOrderDetails() {
     const [selectedStatus, setSelectedStatus] = useState<string | null>(null)
 
     const [loading, setLoading] = useState(false)
+    const [fetching, setFetching] = useState(true)
     const [error, setError] = useState("")
+    const [fetchError, setFetchError] = useState("")
     const [message, setMessage] = useState("")
 
     const isDesktop = width >= 1200
@@ -33,8 +37,16 @@ export default function ManageOrderDetails() {
     // get the selected order
     const loadOrder = async () => {
         try {
-            setLoading(true)
+            setFetching(true)
+            setFetchError("")
             setError("")
+
+            if (!id) {
+                setOrder(null)
+                setItems([])
+                setFetchError("Order not found.")
+                return
+            }
 
             const response = await getOrderById(Number(id))
 
@@ -42,24 +54,24 @@ export default function ManageOrderDetails() {
             setItems(response.items)
 
         } catch (error) {
-            setError(getErrorMessage(error))
+            setOrder(null)
+            setItems([])
+            setFetchError(getErrorMessage(error))
         } finally {
-            setLoading(false)
+            setFetching(false)
         }
     }
 
     useFocusEffect(
         useCallback(() => {
-            if (id) {
-                loadOrder()
-            }
+            loadOrder()
         }, [id])
     )
 
     // update the order status
     const updateStatus = async () => {
 
-        if (!order || !selectedStatus || loading) return
+        if (!order || !selectedStatus || loading || fetching || fetchError) return
 
         try {
             setLoading(true)
@@ -67,10 +79,11 @@ export default function ManageOrderDetails() {
             setMessage("")
 
             await updateOrderStatus(order.id, selectedStatus)
-            setSelectedStatus(null)
-            await loadOrder()
 
+            setSelectedStatus(null)
             setMessage("Order status updated successfully.")
+
+            await loadOrder()
 
         } catch (error) {
             setError(getErrorMessage(error))
@@ -84,37 +97,54 @@ export default function ManageOrderDetails() {
 
     const canUpdate = order?.payment_status === "paid" && nextStatus !== null
 
+    const canCancel = order?.status === "pending" && order.payment_status === "pending" && order.payment_reference === null
+
     return (
         <AdminPage title="Order Details" description="View order information and manage its progress.">
+
             <View style={styles.row}>
-                <Pressable style={styles.backButton} onPress={() => router.replace("/manageOrders")}>
+                <Pressable style={styles.backButton} onPress={() => router.replace("/manageOrders")} disabled={loading}>
                     <ArrowLeft size={20} color={Colors.primary} />
                     <Text style={styles.link}>Back to Orders</Text>
                 </Pressable>
-                <Pressable onPress={loadOrder} disabled={loading}>
+
+                <Pressable onPress={loadOrder} disabled={loading || fetching} accessibilityLabel="Refresh order">
                     <RefreshCw size={22} color={Colors.primary} />
                 </Pressable>
-
             </View>
 
-            {error !== "" && <Text style={styles.error}>{error}</Text>}
+            {/* loading state */}
+            {fetching && <LoadingState message="Loading order details..." />}
 
-            {message !== "" && <Text style={styles.success}>{message}</Text>}
+            {/* error state */}
+            {!fetching && fetchError !== "" && (
+                <EmptyState icon={<ReceiptText size={42} color={Colors.primary} />} title="Unable to Load Order"
+                    description={fetchError} buttonTitle="Try Again" onPress={loadOrder} />
+            )}
 
-            {loading && <Text style={styles.description}>Loading order...</Text>}
+            {/* missing order */}
+            {!fetching && !fetchError && !order && (
+                <EmptyState icon={<ReceiptText size={42} color={Colors.primary} />} title="Order Not Found"
+                    description="The selected order could not be found."
+                    buttonTitle="Back to Orders" onPress={() => router.replace("/manageOrders")} />
+            )}
 
-            {order && (
+            {!fetching && !fetchError && order && (
                 <>
+                    {error !== "" && <Text style={styles.error}>{error}</Text>}
 
+                    {message !== "" && <Text style={styles.success}>{message}</Text>}
+
+                    {/* order heading */}
                     <View style={styles.header}>
                         <Text style={styles.heading}>Order #{order.id}</Text>
-                        <Text style={styles.description}>
-                            {new Date(order.created_at).toLocaleString("en-ZA")}
-                        </Text>
+                        <Text style={styles.description}>{new Date(order.created_at).toLocaleString("en-ZA")}</Text>
                     </View>
 
                     <View style={[styles.layout, isDesktop && styles.desktopLayout]}>
+
                         <View style={styles.main}>
+
                             {/* order progress */}
                             <View style={styles.section}>
                                 <View style={styles.row}>
@@ -123,22 +153,27 @@ export default function ManageOrderDetails() {
                                 </View>
 
                                 <OrderProgress status={order.status} />
-
                             </View>
+
                             {/* delivery information */}
                             <View style={styles.section}>
                                 <Text style={styles.sectionTitle}>Delivery Information</Text>
+
                                 <Text style={styles.label}>Delivery Address</Text>
                                 <Text style={styles.description}>{order.delivery_address}</Text>
+
                                 <Text style={styles.label}>Contact Number</Text>
                                 <Text style={styles.description}>{order.phone_number}</Text>
-
                             </View>
 
                             {/* ordered meals */}
                             <View style={styles.section}>
-
                                 <Text style={styles.sectionTitle}>Ordered Items</Text>
+
+                                {items.length === 0 && (
+                                    <EmptyState icon={<ReceiptText size={42} color={Colors.primary} />} title="No Order Items"
+                                        description="There are no items associated with this order." />
+                                )}
 
                                 {items.map(item => (
                                     <View key={item.id} style={styles.item}>
@@ -146,57 +181,67 @@ export default function ManageOrderDetails() {
                                         <View style={styles.row}>
                                             <Text style={styles.itemName}>{item.quantity} × {item.item_name}</Text>
                                             <Text style={styles.amount}>R{Number(item.total_price).toFixed(2)}</Text>
-
                                         </View>
 
                                         {(item.sides || []).length > 0 && (
-                                            <Text style={styles.description}>Sides: {item.sides.map(side => side.side_name).join(", ")} </Text>
+                                            <Text style={styles.description}>Sides: {item.sides.map(side => side.side_name).join(", ")}</Text>
                                         )}
 
                                         {(item.extras || []).length > 0 && (
-                                            <Text style={styles.description}>
-                                                Extras: {item.extras.map(extra => extra.extra_name).join(", ")}
-                                            </Text>
+                                            <Text style={styles.description}>Extras: {item.extras.map(extra => extra.extra_name).join(", ")}</Text>
                                         )}
+
                                         {!!item.special_instructions && (
                                             <Text style={styles.description}>Special Instructions: {item.special_instructions}</Text>
                                         )}
+
                                     </View>
                                 ))}
                             </View>
+
                         </View>
 
                         <View style={[styles.summary, isDesktop && styles.desktopSummary]}>
+
                             {/* payment information */}
                             <View style={styles.section}>
                                 <Text style={styles.sectionTitle}>Payment Summary</Text>
+
                                 <View style={styles.row}>
                                     <Text style={styles.description}>Payment Status</Text>
                                     <OrderStatus status={order.payment_status} />
                                 </View>
+
                                 <View style={styles.row}>
                                     <Text style={styles.description}>Subtotal</Text>
                                     <Text style={styles.amount}>R{Number(order.subtotal).toFixed(2)}</Text>
                                 </View>
+
                                 <View style={styles.row}>
                                     <Text style={styles.description}>Delivery Fee</Text>
                                     <Text style={styles.amount}>R{Number(order.delivery_fee).toFixed(2)}</Text>
                                 </View>
+
                                 <View style={styles.divider} />
+
                                 <View style={styles.row}>
                                     <Text style={styles.sectionTitle}>Total</Text>
                                     <Text style={styles.total}>R{Number(order.total_amount).toFixed(2)}</Text>
                                 </View>
                             </View>
+
                             {/* order management */}
                             <View style={styles.section}>
                                 <Text style={styles.sectionTitle}>Manage Order</Text>
+
                                 {canUpdate && (
                                     <Button title={getOrderAction(order.status)} onPress={() => setSelectedStatus(nextStatus)} disabled={loading} />
                                 )}
-                                {order.status === "pending" && order.payment_status === "pending" && !order.payment_reference && (
+
+                                {canCancel && (
                                     <Button title="Cancel Order" outlined onPress={() => setSelectedStatus("cancelled")} disabled={loading} />
                                 )}
+
                                 {order.payment_status !== "paid" && order.status === "pending" && (
                                     <Text style={styles.description}>Payment must be verified before confirming this order.</Text>
                                 )}
@@ -204,15 +249,22 @@ export default function ManageOrderDetails() {
                                 {order.status === "delivered" && (
                                     <Text style={styles.success}>This order has been delivered successfully.</Text>
                                 )}
+
                                 {order.status === "cancelled" && (
                                     <Text style={styles.error}>This order has been cancelled.</Text>
                                 )}
                             </View>
+
                         </View>
+
                     </View>
                 </>
             )}
-            <ConfirmDialog visible={selectedStatus !== null} title="Update Order Status" message={`Are you sure you want to change this order status to ${selectedStatus?.replaceAll("_", " ") || ""}?`} onConfirm={updateStatus} onCancel={() => setSelectedStatus(null)} loading={loading} />
+
+            <ConfirmDialog visible={selectedStatus !== null} title="Update Order Status"
+                message={`Are you sure you want to change this order status to ${selectedStatus?.replaceAll("_", " ") || ""}?`}
+                onConfirm={updateStatus} onCancel={() => setSelectedStatus(null)} loading={loading} />
+
         </AdminPage>
     )
 }
