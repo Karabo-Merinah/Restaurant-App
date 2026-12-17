@@ -1,5 +1,5 @@
 import { View, Text, ScrollView, StyleSheet } from "react-native"
-import { ReactNode } from "react"
+import { ReactNode, useRef, useEffect, ComponentRef } from "react"
 import { Colors } from "@/constants/colors"
 import { Fonts } from "@/constants/fonts"
 
@@ -7,21 +7,29 @@ interface AdminPageProps {
     title: string
     description: string
     children: ReactNode
+    scrollToTop?: boolean
 }
 
-export const AdminPage = ({ title, description, children }: AdminPageProps) => {
+export const AdminPage = ({ title, description, children, scrollToTop }: AdminPageProps) => {
+
+    const scrollRef = useRef<ComponentRef<typeof ScrollView>>(null)
+
+    // scroll to the top when the form opens
+    useEffect(() => {
+        if (scrollToTop) {
+            scrollRef.current?.scrollTo({ y: 0, animated: true })
+        }
+    }, [scrollToTop])
 
     return (
-        <ScrollView style={styles.container} showsVerticalScrollIndicator={false}>
+        <ScrollView ref={scrollRef} style={styles.container} showsVerticalScrollIndicator={false}>
             <View style={styles.content}>
                 <View style={styles.header}>
                     <Text style={styles.heading}>{title}</Text>
                     <Text style={styles.description}>{description}</Text>
                 </View>
                 {children}
-
             </View>
-
         </ScrollView>
     )
 }

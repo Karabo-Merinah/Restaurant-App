@@ -223,7 +223,7 @@ export default function ManageMenu() {
     )
 
     return (
-        <AdminPage title="Menu Management" description="Manage food items, prices, images and meal options.">
+        <AdminPage title="Menu Management" description="Manage food items, prices, images and meal options." scrollToTop={showForm}>
             {/* loading state */}
             {fetching && <LoadingState message="Loading menu items..." />}
 
