@@ -1,5 +1,5 @@
-import { View, Text, ScrollView, StyleSheet } from "react-native"
-import { useState, useEffect } from "react"
+import { View, Text, ScrollView, StyleSheet, Platform, AppState } from "react-native"
+import { useState, useEffect, useRef } from "react"
 import { useLocalSearchParams, useRouter } from "expo-router"
 import { useDispatch } from "react-redux"
 import { CreditCard, ShieldCheck } from "lucide-react-native"
@@ -14,6 +14,7 @@ import { getErrorMessage } from "@/utils/errorHandler"
 import * as WebBrowser from "expo-web-browser"
 import { RequireAuth } from "@/components/auth/requireAuth"
 
+
 function PaymentContent() {
 
     const router = useRouter()
@@ -22,6 +23,7 @@ function PaymentContent() {
     const [order, setOrder] = useState<Order | null>(null)
     const [loading, setLoading] = useState(false)
     const [error, setError] = useState("")
+    const paymentOpened = useRef(false)
 
     // get the order details
     const loadOrder = async () => {
@@ -66,6 +68,28 @@ function PaymentContent() {
         }
     }
 
+    // verify payment when the customer returns to the application
+    useEffect(() => {
+        const checkPayment = () => {
+            if (paymentOpened.current) {
+                paymentOpened.current = false
+                verifyPaymentResults()
+            }
+        }
+
+        if (Platform.OS === "web") {
+            window.addEventListener("focus", checkPayment)
+            return () => window.removeEventListener("focus", checkPayment)
+        }
+        const subscription = AppState.addEventListener("change", state => {
+            if (state === "active") {
+                checkPayment()
+            }
+        })
+        return () => subscription.remove()
+
+    }, [orderId, fromCheckout])
+
     // initialize and open the test payment page
     const payment = async () => {
 
@@ -79,7 +103,12 @@ function PaymentContent() {
                 setError("Unable to initialize payment.")
                 return
             }
+            paymentOpened.current = true
             await WebBrowser.openBrowserAsync(response.authorization_url)
+            if (Platform.OS === "ios" && paymentOpened.current) {
+                paymentOpened.current = false
+                await verifyPaymentResults()
+            }
         } catch (error) {
             setError(getErrorMessage(error))
         } finally {
