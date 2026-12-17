@@ -13,17 +13,19 @@ import { Colors } from "@/constants/colors"
 import { Fonts } from "@/constants/fonts"
 import { Input } from "@/components/input"
 import { Button } from "@/components/button"
+import { ConfirmDialog } from "@/components/admin/confirmDialog"
+
 
 export default function Profile() {
 
     const router = useRouter()
     const dispatch = useDispatch()
-
     const user = useSelector((state: RootState) => state.auth.user)
     const [editing, setEditing] = useState(false)
     const [loading, setLoading] = useState(false)
     const [error, setError] = useState("")
     const [message, setMessage] = useState("")
+    const [showLogoutDialog, setShowLogoutDialog] = useState(false)
 
     const [form, setForm] = useState<UpdateUser>({
         first_name: "",
@@ -93,7 +95,7 @@ export default function Profile() {
         setError("")
     }
     // log the customer out
-    const handleLogout = async () => {
+    const logoutUser = async () => {
         try {
             setError("")
             await removeToken()
@@ -118,86 +120,99 @@ export default function Profile() {
     }
 
     return (
-        <ScrollView style={styles.container} showsVerticalScrollIndicator={false}>
-            <View style={styles.content}>
-                {/* page heading */}
-                <View style={styles.header}>
-                    <Text style={styles.heading}>My Profile</Text>
-                    <Text style={styles.description}>Manage your account and personal information.</Text>
-                </View>
+        <>
+            <ScrollView style={styles.container} showsVerticalScrollIndicator={false}>
+                <View style={styles.content}>
+                    {/* page heading */}
+                    <View style={styles.header}>
+                        <Text style={styles.heading}>My Profile</Text>
+                        <Text style={styles.description}>Manage your account and personal information.</Text>
+                    </View>
 
-                {/* customer information */}
-                <View style={styles.profileCard}>
-                    <View style={styles.avatar}>
-                        <Text style={styles.initials}>
-                            {user.first_name.charAt(0).toUpperCase()}{user.last_name.charAt(0).toUpperCase()}
-                        </Text>
+                    {/* customer information */}
+                    <View style={styles.profileCard}>
+                        <View style={styles.avatar}>
+                            <Text style={styles.initials}>
+                                {user.first_name.charAt(0).toUpperCase()}{user.last_name.charAt(0).toUpperCase()}
+                            </Text>
+                        </View>
+                        <View style={styles.profileDetails}>
+                            <Text style={styles.name}>{user.first_name} {user.last_name} </Text>
+                            <Text style={styles.description}>{user.email}</Text>
+                            <Text style={styles.role}>Customer</Text>
+                        </View>
                     </View>
-                    <View style={styles.profileDetails}>
-                        <Text style={styles.name}>{user.first_name} {user.last_name} </Text>
-                        <Text style={styles.description}>{user.email}</Text>
-                        <Text style={styles.role}>Customer</Text>
-                    </View>
-                </View>
-                {/* personal information */}
-                <View style={styles.section}>
-                    <View style={styles.sectionHeader}>
-                        <Text style={styles.sectionTitle}>Personal Information</Text>
-                        {!editing && (
-                            <Pressable onPress={() => {
-                                setEditing(true)
-                                setMessage("")
-                                setError("")
-                            }}>
-                                <Text style={styles.link}>Edit Profile</Text>
-                            </Pressable>
+                    {/* personal information */}
+                    <View style={styles.section}>
+                        <View style={styles.sectionHeader}>
+                            <Text style={styles.sectionTitle}>Personal Information</Text>
+                            {!editing && (
+                                <Pressable onPress={() => {
+                                    setEditing(true)
+                                    setMessage("")
+                                    setError("")
+                                }}>
+                                    <Text style={styles.link}>Edit Profile</Text>
+                                </Pressable>
+                            )}
+                        </View>
+                        <Input label="First Name" value={form.first_name} onChangeText={value => changeForm("first_name", value)} editable={editing && !loading} />
+                        <Input label="Last Name" value={form.last_name} onChangeText={value => changeForm("last_name", value)} editable={editing && !loading} />
+                        <Input label="Email Address" value={form.email} onChangeText={value => changeForm("email", value)} editable={editing && !loading} keyboardType="email-address" autoCapitalize="none" />
+                        <Input label="Contact Number" value={form.phone_number} onChangeText={value => changeForm("phone_number", value)} editable={editing && !loading} keyboardType="phone-pad" maxLength={10} />
+                        <Input label="Delivery Address" value={form.address} onChangeText={value => changeForm("address", value)} editable={editing && !loading} />
+                        {editing && (
+                            <View style={styles.buttons}>
+                                <Button title="Save Changes" onPress={updateInformation} loading={loading} disabled={loading} />
+                                <Button title="Cancel" outlined onPress={cancelInfo} disabled={loading} />
+                            </View>
                         )}
+
+                        {message !== "" && <Text style={styles.success}>{message}</Text>}
+
                     </View>
-                    <Input label="First Name" value={form.first_name} onChangeText={value => changeForm("first_name", value)} editable={editing && !loading} />
-                    <Input label="Last Name" value={form.last_name} onChangeText={value => changeForm("last_name", value)} editable={editing && !loading} />
-                    <Input label="Email Address" value={form.email} onChangeText={value => changeForm("email", value)} editable={editing && !loading} keyboardType="email-address" autoCapitalize="none" />
-                    <Input label="Contact Number" value={form.phone_number} onChangeText={value => changeForm("phone_number", value)} editable={editing && !loading} keyboardType="phone-pad" maxLength={10} />
-                    <Input label="Delivery Address" value={form.address} onChangeText={value => changeForm("address", value)} editable={editing && !loading} />
-                    {editing && (
-                        <View style={styles.buttons}>
-                            <Button title="Save Changes" onPress={updateInformation} loading={loading} disabled={loading} />
-                            <Button title="Cancel" outlined onPress={cancelInfo} disabled={loading} />
-                        </View>
-                    )}
 
-                    {message !== "" && <Text style={styles.success}>{message}</Text>}
-
-                </View>
-
-                {/* account settings */}
-                <View style={styles.section}>
-                    <Text style={styles.sectionTitle}>Account Settings</Text>
-                    <Pressable style={styles.setting} onPress={() => router.push("/paymentMethods")}>
-                        <CreditCard size={23} color={Colors.primary} />
-                        <View style={styles.settingDetails}>
-                            <Text style={styles.settingTitle}>Payment Methods</Text>
-                            <Text style={styles.description}>Manage your saved payment methods</Text>
-                        </View>
-                        <ChevronRight size={20} color={Colors.textSecondary} />
+                    {/* account settings */}
+                    <View style={styles.section}>
+                        <Text style={styles.sectionTitle}>Account Settings</Text>
+                        <Pressable style={styles.setting} onPress={() => router.push("/paymentMethods")}>
+                            <CreditCard size={23} color={Colors.primary} />
+                            <View style={styles.settingDetails}>
+                                <Text style={styles.settingTitle}>Payment Methods</Text>
+                                <Text style={styles.description}>Manage your saved payment methods</Text>
+                            </View>
+                            <ChevronRight size={20} color={Colors.textSecondary} />
+                        </Pressable>
+                        <View style={styles.divider} />
+                        <Pressable style={styles.setting} onPress={() => router.push("/orders")}>
+                            <ReceiptText size={23} color={Colors.primary} />
+                            <View style={styles.settingDetails}>
+                                <Text style={styles.settingTitle}>Order History</Text>
+                                <Text style={styles.description}>View your previous orders</Text>
+                            </View>
+                            <ChevronRight size={20} color={Colors.textSecondary} />
+                        </Pressable>
+                        <ConfirmDialog visible={showLogoutDialog} title="Sign Out" message="Are you sure you want to sign out of your account?" onConfirm={() => {
+                            setShowLogoutDialog(false)
+                            logoutUser()
+                        }} onCancel={() => setShowLogoutDialog(false)} loading={false} />
+                    </View>
+                    {/* logout */}
+                    <Pressable style={styles.logoutButton} onPress={() => setShowLogoutDialog(true)} disabled={loading}>
+                        <LogOut size={21} color={Colors.error} />
+                        <Text style={styles.logoutText}>Sign Out</Text>
                     </Pressable>
-                    <View style={styles.divider} />
-                    <Pressable style={styles.setting} onPress={() => router.push("/orders")}>
-                        <ReceiptText size={23} color={Colors.primary} />
-                        <View style={styles.settingDetails}>
-                            <Text style={styles.settingTitle}>Order History</Text>
-                            <Text style={styles.description}>View your previous orders</Text>
-                        </View>
-                        <ChevronRight size={20} color={Colors.textSecondary} />
-                    </Pressable>
+                    {error !== "" && <Text style={styles.error}>{error}</Text>}
                 </View>
-                {/* logout */}
-                <Pressable style={styles.logoutButton} onPress={handleLogout} disabled={loading}>
-                    <LogOut size={21} color={Colors.error} />
-                    <Text style={styles.logoutText}>Sign Out</Text>
-                </Pressable>
-                {error !== "" && <Text style={styles.error}>{error}</Text>}
-            </View>
-        </ScrollView>
+            </ScrollView>
+            {/* logout confirmation */}
+            {showLogoutDialog && (
+                <ConfirmDialog visible={showLogoutDialog} title="Sign Out" message="Are you sure you want to sign out of your account?" onConfirm={() => {
+                    setShowLogoutDialog(false)
+                    logoutUser()
+                }} onCancel={() => setShowLogoutDialog(false)} loading={false} />
+            )}
+        </>
     )
 }
 

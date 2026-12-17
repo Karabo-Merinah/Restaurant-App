@@ -10,9 +10,10 @@ interface ConfirmDialogProps {
     onConfirm: () => void
     onCancel: () => void
     loading?: boolean
+    confirmTitle?: string
 }
 
-export const ConfirmDialog = ({ visible, title, message, onConfirm, onCancel, loading }: ConfirmDialogProps) => {
+export const ConfirmDialog = ({ visible, title, message, onConfirm, onCancel, loading, confirmTitle = "Confirm" }: ConfirmDialogProps) => {
 
     return (
         <Modal visible={visible} transparent animationType="fade" onRequestClose={() => {
@@ -20,15 +21,10 @@ export const ConfirmDialog = ({ visible, title, message, onConfirm, onCancel, lo
         }}>
 
             <View style={styles.overlay}>
-
                 <View style={styles.container}>
-
                     <Text style={styles.title}>{title}</Text>
-
                     <Text style={styles.message}>{message}</Text>
-
-                    <Button title="Confirm" onPress={onConfirm} loading={loading} disabled={loading} />
-
+                    <Button title={confirmTitle} onPress={onConfirm} loading={loading} disabled={loading} />
                     <Button title="Cancel" outlined onPress={onCancel} disabled={loading} />
 
                 </View>

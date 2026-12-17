@@ -6,6 +6,9 @@ import { Colors } from "@/constants/colors"
 import { Fonts } from "@/constants/fonts"
 import { removeToken } from "@/utils/tokenStorage"
 import { logout } from "@/features/auth/authSlice"
+import { useState } from "react"
+import { ConfirmDialog } from "@/components/admin/confirmDialog"
+
 
 const navigation = [
     { name: "Dashboard", route: "/dashboard", icon: LayoutDashboard },
@@ -26,6 +29,7 @@ export const AdminSidebar = ({ onClose }: AdminSidebarProps) => {
     const router = useRouter()
     const pathname = usePathname()
     const dispatch = useDispatch()
+    const [showLogoutDialog, setShowLogoutDialog] = useState(false)
 
     // sign out the admin
     const logoutAdmin = async () => {
@@ -44,11 +48,12 @@ export const AdminSidebar = ({ onClose }: AdminSidebarProps) => {
                 <Text style={styles.label}>MANAGEMENT</Text>
                 {navigation.map(item => {
                     const Icon = item.icon
-                   const active = pathname === item.route || (item.route === "/manageMenu" && pathname === "/manageMenuOptions") || (item.route === "/manageOrders" && pathname === "/manageOrderDetails")
+                    const active = pathname === item.route || (item.route === "/manageMenu" && pathname === "/manageMenuOptions") || (item.route === "/manageOrders" && pathname === "/manageOrderDetails")
                     return (
                         <Pressable key={item.name} style={[styles.navItem, active && styles.activeItem]} onPress={() => {
-                            router.replace(item.route) 
-                            onClose?.()}}>
+                            router.replace(item.route)
+                            onClose?.()
+                        }}>
                             <Icon size={21} color={active ? Colors.secondary : Colors.textSecondary} />
                             <Text style={[styles.navText, active && styles.activeText]}>{item.name}</Text>
                         </Pressable>
@@ -57,10 +62,15 @@ export const AdminSidebar = ({ onClose }: AdminSidebarProps) => {
 
             </ScrollView>
 
-            <Pressable style={styles.logout} onPress={logoutAdmin}>
+            <Pressable style={styles.logout} onPress={() => setShowLogoutDialog(true)}>
                 <LogOut size={21} color={Colors.error} />
                 <Text style={styles.logoutText}>Sign Out</Text>
             </Pressable>
+
+            <ConfirmDialog visible={showLogoutDialog} title="Sign Out" message="Are you sure you want to sign out of your account?" onConfirm={() => {
+                setShowLogoutDialog(false)
+                logoutAdmin()
+            }} onCancel={() => setShowLogoutDialog(false)} loading={false} />
         </View>
     )
 }
