@@ -2,7 +2,7 @@ import { View, Text, ScrollView, StyleSheet, Pressable, useWindowDimensions } fr
 import { useState, useEffect } from "react"
 import { useRouter } from "expo-router"
 import { useDispatch, useSelector } from "react-redux"
-import { UserRound, CreditCard, LogOut, ChevronRight, ReceiptText } from "lucide-react-native"
+import { UserRound, CreditCard, LogOut, ChevronRight, ReceiptText, LockKeyhole } from "lucide-react-native"
 import { RootState } from "@/store/store"
 import { updateUser, logout } from "@/features/auth/authSlice"
 import { UpdateUser } from "@/types/user"
@@ -125,12 +125,9 @@ export default function Profile() {
         <>
             <ScrollView style={styles.container} showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled">
                 <View style={[styles.content, isDesktop && styles.desktopContent]}>
-                    {/* page heading */}
                     <View style={styles.header}>
                         <Text style={[styles.heading, isDesktop && styles.desktopHeading]}>My Profile</Text>
                     </View>
-
-                    {/* customer information */}
                     <View style={styles.profileCard}>
                         <View style={styles.avatar}>
                             <Text style={styles.initials}>
@@ -213,6 +210,14 @@ export default function Profile() {
                             <ReceiptText size={23} color={Colors.primary} />
                             <View style={styles.settingDetails}>
                                 <Text style={styles.settingTitle}>Order History</Text>
+                            </View>
+                            <ChevronRight size={20} color={Colors.textSecondary} />
+                        </Pressable>
+                        <View style={styles.divider} />
+                        <Pressable style={styles.setting} accessibilityRole="button" onPress={() => router.push("/changePassword")}>
+                            <LockKeyhole size={23} color={Colors.primary} />
+                            <View style={styles.settingDetails}>
+                                <Text style={styles.settingTitle}>Change Password</Text>
                             </View>
                             <ChevronRight size={20} color={Colors.textSecondary} />
                         </Pressable>

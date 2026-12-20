@@ -37,3 +37,9 @@ export interface AuthResponse {
     token: string
     user: User
 }
+
+export interface ChangePassword {
+    current_password: string
+    new_password: string
+    confirm_password: string
+}
