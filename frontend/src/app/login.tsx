@@ -11,6 +11,8 @@ import { loginUser } from "@/services/authService"
 import { saveToken } from "@/utils/tokenStorage"
 import { getErrorMessage } from "@/utils/errorHandler"
 import { setUser } from "@/features/auth/authSlice"
+import { GoogleAuth } from "@/components/auth/googleAuth"
+
 
 export default function Login() {
 
@@ -73,6 +75,7 @@ export default function Login() {
                 </View>
             </View>
 
+            <GoogleAuth loading={loading} setLoading={setLoading} />
             <View style={styles.footer}>
                 <Text style={styles.footerText}>Don't have an account?</Text>
                 <Pressable style={styles.linkButton} onPress={() => {

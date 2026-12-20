@@ -213,14 +213,18 @@ export default function Profile() {
                             </View>
                             <ChevronRight size={20} color={Colors.textSecondary} />
                         </Pressable>
-                        <View style={styles.divider} />
-                        <Pressable style={styles.setting} accessibilityRole="button" onPress={() => router.push("/changePassword")}>
-                            <LockKeyhole size={23} color={Colors.primary} />
-                            <View style={styles.settingDetails}>
-                                <Text style={styles.settingTitle}>Change Password</Text>
-                            </View>
-                            <ChevronRight size={20} color={Colors.textSecondary} />
-                        </Pressable>
+                        {user.has_password && (
+                            <>
+                                <View style={styles.divider} />
+                                <Pressable style={styles.setting} accessibilityRole="button" onPress={() => router.push("/changePassword")}>
+                                    <LockKeyhole size={23} color={Colors.primary} />
+                                    <View style={styles.settingDetails}>
+                                        <Text style={styles.settingTitle}>Change Password</Text>
+                                    </View>
+                                    <ChevronRight size={20} color={Colors.textSecondary} />
+                                </Pressable>
+                            </>
+                        )}
                     </View>
                     {/* logout */}
                     <Pressable style={styles.logoutButton} onPress={() => setShowLogoutDialog(true)} disabled={loading} accessibilityRole="button">

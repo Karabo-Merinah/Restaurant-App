@@ -1,5 +1,5 @@
 import api from "@/services/api"
-import { RegisterUser, LoginUser, UpdateUser,ChangePassword} from "@/types/user"
+import { RegisterUser, LoginUser, UpdateUser, ChangePassword, GoogleLoginUser, GoogleRegisterUser, GoogleProfileResponse, AuthResponse } from "@/types/user"
 import { getToken } from "@/utils/tokenStorage"
 
 // register user
@@ -32,5 +32,11 @@ export const updateUserProfile = async (data: UpdateUser) => {
 export const changePassword = async (data: ChangePassword) => {
     const token = await getToken()
     const response = await api.put("/auth/change-password", data, { headers: { Authorization: `Bearer ${token}` } })
+    return response.data
+}
+
+// authenticate user with Google
+export const googleAuth = async (data: GoogleLoginUser | GoogleRegisterUser) => {
+    const response = await api.post<AuthResponse | GoogleProfileResponse>("/auth/google", data)
     return response.data
 }

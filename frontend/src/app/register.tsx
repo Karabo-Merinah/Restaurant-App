@@ -13,6 +13,8 @@ import { saveToken } from "@/utils/tokenStorage"
 import { getErrorMessage } from "@/utils/errorHandler"
 import { setUser } from "@/features/auth/authSlice"
 import { PasswordRequirements } from "@/components/auth/passwordRequirements"
+import { GoogleAuth } from "@/components/auth/googleAuth"
+
 
 export default function Register() {
 
@@ -110,6 +112,8 @@ export default function Register() {
                     <Button title="Create Account" onPress={register} loading={loading} disabled={loading} />
                 </View>
             </View>
+
+            <GoogleAuth loading={loading} setLoading={setLoading} />
 
             {/* login link */}
             <View style={styles.footer}>
