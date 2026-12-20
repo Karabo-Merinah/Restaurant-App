@@ -2,7 +2,7 @@ import { Request, Response } from "express"
 import bcrypt from "bcryptjs"
 import jwt from "jsonwebtoken"
 import pool from "../config/db"
-import { RegisterUser, UpdateUser } from "../types/user"
+import { RegisterUser, UpdateUser,ChangePassword } from "../types/user"
 import { DatabaseError } from "pg"
 
 // create a token using the user id and role
@@ -278,5 +278,111 @@ export const updateUserProfile = async (req: Request, res: Response) => {
             return res.status(409).json({ message: "An account with this email already exists." })
         }
         return res.status(500).json({ message: "Could not update profile." })
+    }
+}
+
+// change the logged in user's password
+export const changePassword = async (req: Request, res: Response) => {
+    try {
+        const userId = res.locals.userId
+        const { current_password, new_password, confirm_password }: ChangePassword = req.body
+
+        // check if all fields are filled in
+        if (typeof current_password !== "string" || typeof new_password !== "string" || typeof confirm_password !== "string" || !current_password || !new_password || !confirm_password) {
+            return res.status(400).json({ message: "Please complete all fields." })
+        }
+
+        // check if the passwords match
+        if (new_password !== confirm_password) {
+            return res.status(400).json({ message: "Passwords do not match." })
+        }
+
+        // check password length
+        if (new_password.length < 8) {
+            return res.status(400).json({ message: "Password must contain at least 8 characters." })
+        }
+
+        if (Buffer.byteLength(new_password, "utf8") > 72) {
+            return res.status(400).json({ message: "Password is too long." })
+        }
+
+        // check lowercase letter
+        const hasLowercase = new_password.split("").some(
+            letter => letter >= "a" && letter <= "z"
+        )
+
+        if (!hasLowercase) {
+            return res.status(400).json({ message: "Password must contain a lowercase letter." })
+        }
+
+        // check uppercase letter
+        const hasUppercase = new_password.split("").some(
+            letter => letter >= "A" && letter <= "Z"
+        )
+
+        if (!hasUppercase) {
+            return res.status(400).json({ message: "Password must contain an uppercase letter." })
+        }
+
+        // check number
+        const hasNumber = new_password.split("").some(
+            letter => letter >= "0" && letter <= "9"
+        )
+
+        if (!hasNumber) {
+            return res.status(400).json({ message: "Password must contain a number." })
+        }
+
+        // check special character
+        const specialCharacters = "@#$%&*!?"
+        const hasSpecialCharacter = new_password.split("").some(
+            letter => specialCharacters.includes(letter)
+        )
+
+        if (!hasSpecialCharacter) {
+            return res.status(400).json({ message: "Password must contain a special character." })
+        }
+
+        // get the user's current password
+        const result = await pool.query(
+            "SELECT password FROM users WHERE id = $1",
+            [userId]
+        )
+
+        if (result.rows.length === 0) {
+            return res.status(404).json({ message: "User not found." })
+        }
+
+        const user = result.rows[0]
+
+        if (!user.password) {
+            return res.status(400).json({ message: "Password change is unavailable for this account." })
+        }
+
+        // check if the current password is correct
+        const passwordMatches = await bcrypt.compare(current_password, user.password)
+
+        if (!passwordMatches) {
+            return res.status(400).json({ message: "Current password is incorrect." })
+        }
+
+        // check if the new password is different
+        const samePassword = await bcrypt.compare(new_password, user.password)
+
+        if (samePassword) {
+            return res.status(400).json({ message: "New password cannot be the same as the current password." })
+        }
+
+        // hash the new password
+        const hashedPassword = await bcrypt.hash(new_password, 10)
+
+        // update the password
+        await pool.query("UPDATE users SET password = $1 WHERE id = $2",[hashedPassword, userId]
+        )
+
+        return res.status(200).json({ message: "Password changed successfully." })
+    } catch (error) {
+        console.log(error)
+        return res.status(500).json({ message: "Could not change password." })
     }
 }

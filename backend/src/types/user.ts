@@ -30,3 +30,8 @@ export interface UpdateUser {
     phone_number: string
     address: string
 }
+export interface ChangePassword {
+    current_password: string
+    new_password: string
+    confirm_password: string
+}
