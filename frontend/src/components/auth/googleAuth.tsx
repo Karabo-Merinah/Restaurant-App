@@ -104,7 +104,9 @@ export const GoogleAuth = ({ loading, setLoading }: GoogleAuthProps) => {
         setForm({ idToken: "", first_name: "", last_name: "", phone_number: "", address: "" })
     }
 
-    if (Platform.OS !== "web") return null
+   if (Platform.OS !== "web" && Platform.OS !== "android") {
+    return null
+}
 
     return (
         <View style={styles.container}>
