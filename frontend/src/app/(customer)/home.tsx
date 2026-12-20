@@ -106,7 +106,7 @@ export default function Home() {
                 {!search.trim() && (
                     <>
                         <View style={styles.banner}>
-                            <Image source={restaurant?.image_url ? { uri: restaurant.image_url } : require("../../../assets/images/food-spread.jpg")} style={[styles.bannerImage, isDesktop && styles.desktopBanner]} resizeMode="cover"/>
+                            <Image source={restaurant?.image_url ? { uri: restaurant.image_url } : require("../../../assets/images/food-spread.jpg")} style={[styles.bannerImage, isDesktop && styles.desktopBanner]} resizeMode="cover" />
                             <View style={[styles.overlay, isDesktop && styles.desktopOverlay]}>
                                 <Text style={styles.bannerTitle}>A taste beyond the ordinary.</Text>
                                 <Pressable accessibilityRole="button" style={styles.bannerButton} onPress={() => router.push("/menu")}>
@@ -236,28 +236,25 @@ const styles = StyleSheet.create({
     },
     overlay: {
         position: "absolute",
-        bottom: 12,
-        left: 12,
-        right: 12,
-        backgroundColor: "rgba(21,21,21,0.85)",
-        borderWidth: 1,
-        borderColor: "rgba(255,255,255,0.14)",
-        borderRadius: 8,
+        top: 0,
+        bottom: 0,
+        left: 0,
+        right: 0,
+        backgroundColor: "rgba(0, 0, 0, 0.40)",
+        justifyContent: "flex-end",
         alignItems: "flex-start",
-        padding: 16,
-        gap: 14
+        padding: 24,
+        gap: 16
     },
     desktopOverlay: {
-        left: 24,
-        bottom: 24,
-        right: "auto",
-        width: 360,
-        padding: 24
+        padding: 40
     },
     bannerTitle: {
         fontFamily: Fonts.headingBold,
         fontSize: 28,
-        color: Colors.primary
+        lineHeight: 36,
+        color: Colors.white,
+        maxWidth: 360
     },
     bannerButton: {
         flexDirection: "row",
