@@ -12,14 +12,12 @@ interface OptionSelectorProps {
 
 export const OptionSelector = ({ name, price, selected, onPress }: OptionSelectorProps) => {
     return (
-        <Pressable style={[styles.container, selected && styles.selectedContainer]} onPress={onPress}>
+        <Pressable style={({ pressed }) => [styles.container, selected && styles.selectedContainer, pressed && styles.pressed]} onPress={onPress} accessibilityRole="checkbox" accessibilityState={{ checked: selected }}>
             <View style={[styles.checkbox, selected && styles.selectedCheckbox]}>
                 {selected && <Check size={15} color={Colors.secondary} />}
             </View>
             <Text style={styles.name}>{name}</Text>
-            <Text style={styles.price}>
-                {price === 0 ? "Included" : `+ R${price.toFixed(2)}`}
-            </Text>
+            <Text style={styles.price}>{price === 0 ? "Included" : `+ R${price.toFixed(2)}`}</Text>
         </Pressable>
     )
 }
@@ -28,21 +26,27 @@ const styles = StyleSheet.create({
     container: {
         flexDirection: "row",
         alignItems: "center",
+        minHeight: 52,
         padding: 14,
         gap: 12,
         borderWidth: 1,
         borderColor: Colors.border,
-        borderRadius: 4
+        borderRadius: 6,
+        backgroundColor: "#1D1D1D"
     },
     selectedContainer: {
-        borderColor: Colors.primary
+        borderColor: Colors.primary,
+        backgroundColor: "#292520"
+    },
+    pressed: {
+        opacity: 0.8
     },
     checkbox: {
-        width: 20,
-        height: 20,
+        width: 22,
+        height: 22,
         borderWidth: 1,
-        borderColor: Colors.border,
-        borderRadius: 3,
+        borderColor: Colors.textSecondary,
+        borderRadius: 4,
         alignItems: "center",
         justifyContent: "center"
     },

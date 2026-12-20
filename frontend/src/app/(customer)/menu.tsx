@@ -1,7 +1,7 @@
 import { View, Text, StyleSheet, ScrollView, TextInput, Pressable, useWindowDimensions } from "react-native"
 import { useState, useEffect } from "react"
 import { useRouter, useLocalSearchParams } from "expo-router"
-import { Search } from "lucide-react-native"
+import { Search, X, Utensils } from "lucide-react-native"
 import { Colors } from "@/constants/colors"
 import { Fonts } from "@/constants/fonts"
 import { FoodCard } from "@/components/customer/foodCard"
@@ -27,6 +27,7 @@ export default function Menu() {
     const [error, setError] = useState("")
 
     const isDesktop = width >= 1000
+    const cardWidth = isDesktop ? "23.5%" : width >= 720 ? "32%" : width >= 360 ? "49%" : "100%"
 
     // get categories and menu items
     const loadData = async () => {
@@ -60,11 +61,8 @@ export default function Menu() {
     const filteredItems = menuItems.filter(item => {
 
         const query = search.trim().toLowerCase()
-
         const matchesCategory = selectedCategory === null || item.category_id === selectedCategory
-
-        const matchesSearch = item.name.toLowerCase().includes(query) ||
-            (item.description || "").toLowerCase().includes(query)
+        const matchesSearch = item.name.toLowerCase().includes(query) || (item.description || "").toLowerCase().includes(query)
 
         return item.is_available && matchesCategory && matchesSearch
     })
@@ -81,24 +79,27 @@ export default function Menu() {
 
                 {/* page heading */}
                 <View style={styles.header}>
-                    <Text style={styles.eyebrow}>CRAFTED WITH PASSION</Text>
                     <Text style={[styles.heading, isDesktop && styles.desktopHeading]}>Our Menu</Text>
-                    <Text style={styles.description}>Explore our carefully crafted selection of delicious dishes.</Text>
                 </View>
 
                 {/* search bar */}
                 <View style={styles.searchContainer}>
                     <Search size={21} color={Colors.textSecondary} />
-                    <TextInput style={styles.searchInput} placeholder="Search for a dish..." placeholderTextColor={Colors.textSecondary} value={search} onChangeText={setSearch} />
+                    <TextInput style={styles.searchInput} accessibilityLabel="Search menu" placeholder="Search for a dish..." placeholderTextColor={Colors.textSecondary} value={search} onChangeText={setSearch} />
+                    {search !== "" && (
+                        <Pressable style={styles.clearButton} accessibilityRole="button" accessibilityLabel="Clear search" onPress={() => setSearch("")}>
+                            <X size={18} color={Colors.textSecondary} />
+                        </Pressable>
+                    )}
                 </View>
 
                 {/* category tabs */}
                 <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.categories}>
-                    <Pressable style={[styles.category, selectedCategory === null && styles.activeCategory]} onPress={() => setSelectedCategory(null)}>
+                    <Pressable style={[styles.category, selectedCategory === null && styles.activeCategory]} onPress={() => setSelectedCategory(null)} accessibilityRole="button" accessibilityState={{ selected: selectedCategory === null }}>
                         <Text style={[styles.categoryText, selectedCategory === null && styles.activeCategoryText]}>All</Text>
                     </Pressable>
                     {categories.map(category => (
-                        <Pressable key={category.id} style={[styles.category, selectedCategory === category.id && styles.activeCategory]} onPress={() => setSelectedCategory(category.id)}>
+                        <Pressable key={category.id} style={[styles.category, selectedCategory === category.id && styles.activeCategory]} onPress={() => setSelectedCategory(category.id)} accessibilityRole="button" accessibilityState={{ selected: selectedCategory === category.id }}>
                             <Text style={[styles.categoryText, selectedCategory === category.id && styles.activeCategoryText]}>{category.name}</Text>
                         </Pressable>
                     ))}
@@ -107,35 +108,25 @@ export default function Menu() {
                 {/* menu heading */}
                 <View style={styles.sectionHeader}>
                     <Text style={styles.sectionTitle}>{categories.find(category => category.id === selectedCategory)?.name || "All Dishes"}</Text>
-                    {!loading && !error && <Text style={styles.description}>{filteredItems.length} items</Text>}
+                    {!loading && !error && <Text style={styles.description}>{filteredItems.length} {filteredItems.length === 1 ? "item" : "items"}</Text>}
                 </View>
+
                 {/* loading state */}
                 {loading && <LoadingState message="Loading menu..." />}
+
                 {/* error state */}
-                {!loading && error !== "" && (
-                    <EmptyState icon={<Search size={42} color={Colors.primary} />}  title="Unable to Load Menu"
-                        description={error}
-                        buttonTitle="Try Again"
-                        onPress={loadData}
-                    />
-                )}
+                {!loading && error !== "" && <EmptyState icon={<Utensils size={42} color={Colors.primary} />} title="Unable to Load Menu" description={error} buttonTitle="Try Again" onPress={loadData} />}
 
                 {/* empty menu */}
                 {!loading && !error && filteredItems.length === 0 && (
-                    <EmptyState
-                        icon={<Search size={42} color={Colors.primary} />}
-                        title="No Meals Found"
-                        description="Try a different search or explore another category."
-                        buttonTitle="View All Meals"
-                        onPress={clearFilters}
-                    />
+                    <EmptyState icon={<Search size={42} color={Colors.primary} />} title="No Meals Found" description="Try a different search or explore another category." buttonTitle="View All Meals" onPress={clearFilters} />
                 )}
 
                 {/* menu items */}
                 {!loading && !error && filteredItems.length > 0 && (
                     <View style={styles.foodGrid}>
                         {filteredItems.map(item => (
-                            <View key={item.id} style={{ width: isDesktop ? "23.5%" : "48%" }}>
+                            <View key={item.id} style={{ width: cardWidth }}>
                                 <FoodCard item={item} onPress={() => router.push({ pathname: "/foodDetails", params: { id: item.id } })} />
                             </View>
                         ))}
@@ -156,7 +147,7 @@ const styles = StyleSheet.create({
         width: "100%",
         maxWidth: 1440,
         alignSelf: "center",
-        padding: 20,
+        padding: 16,
         gap: 24
     },
     desktopContent: {
@@ -164,21 +155,15 @@ const styles = StyleSheet.create({
         paddingVertical: 32
     },
     header: {
-        gap: 10
-    },
-    eyebrow: {
-        fontFamily: Fonts.medium,
-        fontSize: 11,
-        letterSpacing: 2,
-        color: Colors.primary
+        gap: 6
     },
     heading: {
         fontFamily: Fonts.headingBold,
-        fontSize: 36,
+        fontSize: 34,
         color: Colors.primary
     },
     desktopHeading: {
-        fontSize: 48
+        fontSize: 42
     },
     description: {
         fontFamily: Fonts.regular,
@@ -191,25 +176,34 @@ const styles = StyleSheet.create({
         gap: 12,
         borderWidth: 1,
         borderColor: Colors.border,
-        borderRadius: 4,
+        backgroundColor: "#1D1D1D",
+        borderRadius: 8,
         paddingHorizontal: 14
     },
     searchInput: {
         flex: 1,
-        paddingVertical: 14,
+        minHeight: 48,
         fontFamily: Fonts.regular,
         fontSize: 13,
         color: Colors.text
+    },
+    clearButton: {
+        minWidth: 44,
+        minHeight: 44,
+        alignItems: "center",
+        justifyContent: "center"
     },
     categories: {
         gap: 10
     },
     category: {
-        paddingHorizontal: 22,
-        paddingVertical: 10,
+        paddingHorizontal: 20,
+        minHeight: 44,
+        justifyContent: "center",
         borderWidth: 1,
         borderColor: Colors.border,
-        borderRadius: 4
+        borderRadius: 6,
+        backgroundColor: "#1D1D1D"
     },
     activeCategory: {
         backgroundColor: Colors.primary,
@@ -226,9 +220,11 @@ const styles = StyleSheet.create({
     sectionHeader: {
         flexDirection: "row",
         justifyContent: "space-between",
-        alignItems: "center"
+        alignItems: "center",
+        gap: 12
     },
     sectionTitle: {
+        flex: 1,
         fontFamily: Fonts.headingBold,
         fontSize: 24,
         color: Colors.primary
@@ -237,6 +233,6 @@ const styles = StyleSheet.create({
         flexDirection: "row",
         flexWrap: "wrap",
         columnGap: "2%",
-        rowGap: 18
+        rowGap: 16
     }
 })

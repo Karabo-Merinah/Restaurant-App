@@ -12,11 +12,11 @@ interface QuantitySelectorProps {
 export const QuantitySelector = ({ quantity, onIncrease, onDecrease }: QuantitySelectorProps) => {
     return (
         <View style={styles.container}>
-            <Pressable style={styles.button} onPress={onDecrease} disabled={quantity <= 1}>
-                <Minus size={20} color={quantity <= 1 ? Colors.textSecondary : Colors.primary} />
+            <Pressable style={({ pressed }) => [styles.button, quantity <= 1 && styles.disabled, pressed && styles.pressed]} onPress={onDecrease} disabled={quantity <= 1} accessibilityRole="button" accessibilityLabel="Decrease quantity" accessibilityState={{ disabled: quantity <= 1 }}>
+                <Minus size={20} color={Colors.primary} />
             </Pressable>
             <Text style={styles.quantity}>{quantity}</Text>
-            <Pressable style={styles.button} onPress={onIncrease}>
+            <Pressable style={({ pressed }) => [styles.button, pressed && styles.pressed]} onPress={onIncrease} accessibilityRole="button" accessibilityLabel="Increase quantity">
                 <Plus size={20} color={Colors.primary} />
             </Pressable>
         </View>
@@ -30,16 +30,28 @@ const styles = StyleSheet.create({
         alignSelf: "flex-start",
         borderWidth: 1,
         borderColor: Colors.border,
-        borderRadius: 4
+        backgroundColor: "#1D1D1D",
+        borderRadius: 8,
+        overflow: "hidden"
     },
     button: {
-        padding: 12
+        width: 44,
+        height: 44,
+        justifyContent: "center",
+        alignItems: "center"
+    },
+    disabled: {
+        opacity: 0.4
+    },
+    pressed: {
+        backgroundColor: Colors.border
     },
     quantity: {
         fontFamily: Fonts.medium,
         fontSize: 16,
         color: Colors.text,
-        minWidth: 35,
+        minWidth: 36,
+        paddingHorizontal: 4,
         textAlign: "center"
     }
 })
