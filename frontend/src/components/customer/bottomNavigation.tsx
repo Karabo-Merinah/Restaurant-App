@@ -14,25 +14,22 @@ export const BottomNavigation = () => {
         { name: "Menu", route: "/menu", icon: Utensils },
         { name: "Orders", route: "/orders", icon: ReceiptText },
         { name: "Profile", route: "/profile", icon: UserRound }
-    ]
+    ] as const
 
     return (
         <View style={styles.container}>
-
             {navigation.map(item => {
                 const Icon = item.icon
                 const active = pathname === item.route
 
                 return (
-                    <Pressable key={item.name} style={styles.navItem} onPress={() => router.replace(item.route)}>
-                        <Icon size={23} color={active ? Colors.primary : Colors.textSecondary} />
-                        <Text style={[styles.navText, active && styles.activeText]}>
-                            {item.name}
-                        </Text>
+                    <Pressable key={item.name} style={({ pressed }) => [styles.navItem, pressed && styles.pressed]} onPress={() => router.replace(item.route)} accessibilityRole="tab" accessibilityState={{ selected: active }}>
+                        <View style={[styles.indicator, active && styles.activeIndicator]} />
+                        <Icon size={23} strokeWidth={active ? 2 : 1.7} color={active ? Colors.primary : Colors.textSecondary} />
+                        <Text style={[styles.navText, active && styles.activeText]}>{item.name}</Text>
                     </Pressable>
                 )
             })}
-
         </View>
     )
 }
@@ -40,17 +37,28 @@ export const BottomNavigation = () => {
 const styles = StyleSheet.create({
     container: {
         flexDirection: "row",
-        justifyContent: "space-around",
         alignItems: "center",
-        backgroundColor: Colors.background,
+        backgroundColor: Colors.surface,
         borderTopWidth: 1,
         borderTopColor: Colors.border,
-        paddingVertical: 14
+        paddingHorizontal: 8,
+        paddingVertical: 8
     },
     navItem: {
         flex: 1,
+        minHeight: 52,
         alignItems: "center",
-        gap: 6
+        justifyContent: "center",
+        gap: 5
+    },
+    indicator: {
+        width: 20,
+        height: 3,
+        borderRadius: 2,
+        backgroundColor: "transparent"
+    },
+    activeIndicator: {
+        backgroundColor: Colors.primary
     },
     navText: {
         fontFamily: Fonts.regular,
@@ -60,5 +68,8 @@ const styles = StyleSheet.create({
     activeText: {
         fontFamily: Fonts.medium,
         color: Colors.primary
+    },
+    pressed: {
+        opacity: 0.7
     }
 })

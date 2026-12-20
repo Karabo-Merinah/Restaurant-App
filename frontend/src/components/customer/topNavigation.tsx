@@ -1,5 +1,5 @@
 import { View, Text, Pressable, StyleSheet } from "react-native"
-import { ShoppingBasket } from "lucide-react-native"
+import { ShoppingCart } from "lucide-react-native"
 import { useRouter, usePathname } from "expo-router"
 import { Colors } from "@/constants/colors"
 import { Fonts } from "@/constants/fonts"
@@ -14,28 +14,34 @@ export const TopNavigation = () => {
         { name: "Menu", route: "/menu" },
         { name: "Orders", route: "/orders" },
         { name: "Profile", route: "/profile" }
-    ]
+    ] as const
 
     return (
         <View style={styles.container}>
             <View style={styles.content}>
 
-                <Pressable onPress={() => router.replace("/home")}>
-                    <Text style={styles.logo}>Terra & Thyme</Text>
-                </Pressable>
-                <View style={styles.navigation}>
-                    {navigation.map(item => (
-                        <Pressable key={item.name} onPress={() => router.replace(item.route)}>
-                            <Text style={[styles.navText, pathname === item.route && styles.activeText]}>
-                                {item.name}
-                            </Text>
-                        </Pressable>
-                    ))}
-
+                <View style={styles.brand}>
+                    <Pressable onPress={() => router.replace("/home")} accessibilityRole="link">
+                        <Text style={styles.logo}>Terra & Thyme</Text>
+                    </Pressable>
                 </View>
-                <Pressable onPress={() => router.push("/cart")}>
-                    <ShoppingBasket size={26} color={Colors.primary} />
-                </Pressable>
+
+                <View style={styles.navigation}>
+                    {navigation.map(item => {
+                        const active = pathname === item.route
+                        return (
+                            <Pressable key={item.name} style={({ pressed }) => [styles.navItem, active && styles.activeItem, pressed && styles.pressed]} onPress={() => router.replace(item.route)} accessibilityRole="link" accessibilityState={{ selected: active }}>
+                                <Text style={[styles.navText, active && styles.activeText]}>{item.name}</Text>
+                            </Pressable>
+                        )
+                    })}
+                </View>
+
+                <View style={styles.actions}>
+                    <Pressable style={({ pressed }) => [styles.cartButton, pressed && styles.pressed]} onPress={() => router.push("/cart")} accessibilityRole="button" accessibilityLabel="View cart">
+                        <ShoppingCart size={25} color={Colors.primary} />
+                    </Pressable>
+                </View>
 
             </View>
         </View>
@@ -51,22 +57,34 @@ const styles = StyleSheet.create({
     content: {
         width: "100%",
         maxWidth: 1440,
+        minHeight: 78,
         alignSelf: "center",
         flexDirection: "row",
-        justifyContent: "space-between",
         alignItems: "center",
-        paddingHorizontal: 48,
-        paddingVertical: 24
+        paddingHorizontal: 40
+    },
+    brand: {
+        flex: 1
     },
     logo: {
         fontFamily: Fonts.headingBold,
-        fontSize: 28,
+        fontSize: 26,
         color: Colors.primary
     },
     navigation: {
         flexDirection: "row",
         alignItems: "center",
-        gap: 36
+        gap: 24
+    },
+    navItem: {
+        minHeight: 50,
+        paddingHorizontal: 8,
+        justifyContent: "center",
+        borderBottomWidth: 2,
+        borderBottomColor: "transparent"
+    },
+    activeItem: {
+        borderBottomColor: Colors.primary
     },
     navText: {
         fontFamily: Fonts.regular,
@@ -76,5 +94,18 @@ const styles = StyleSheet.create({
     activeText: {
         fontFamily: Fonts.medium,
         color: Colors.primary
+    },
+    actions: {
+        flex: 1,
+        alignItems: "flex-end"
+    },
+    cartButton: {
+        width: 44,
+        height: 44,
+        alignItems: "center",
+        justifyContent: "center"
+    },
+    pressed: {
+        opacity: 0.7
     }
 })
