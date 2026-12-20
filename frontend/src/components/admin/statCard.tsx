@@ -24,35 +24,41 @@ export const StatCard = ({ title, value, icon }: StatCardProps) => {
 const styles = StyleSheet.create({
     container: {
         flex: 1,
+        minWidth: 0,
+        backgroundColor: "#1D1D1D",
         borderWidth: 1,
         borderColor: Colors.border,
-        borderRadius: 6,
-        padding: 20,
-        gap: 18
+        borderRadius: 8,
+        padding: 14,
+        gap: 16
     },
     header: {
         flexDirection: "row",
         alignItems: "center",
         justifyContent: "space-between",
-        gap: 8
+        gap: 6
     },
     title: {
         flex: 1,
-        fontFamily: Fonts.regular,
+        fontFamily: Fonts.medium,
         fontSize: 12,
+        lineHeight: 18,
         color: Colors.textSecondary
     },
     icon: {
-        width: 38,
-        height: 38,
-        borderRadius: 4,
-        backgroundColor: Colors.border,
+        width: 34,
+        height: 34,
+        borderRadius: 6,
+        backgroundColor: Colors.background,
+        borderWidth: 1,
+        borderColor: Colors.border,
         alignItems: "center",
         justifyContent: "center"
     },
     value: {
         fontFamily: Fonts.headingBold,
-        fontSize: 27,
-        color: Colors.primary
+        fontSize: 26,
+        color: Colors.primary,
+        marginTop: "auto"
     }
 })

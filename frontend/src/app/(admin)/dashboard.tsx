@@ -29,6 +29,7 @@ export default function Dashboard() {
     const [loading, setLoading] = useState(true)
 
     const isDesktop = width >= 1200
+    const cardWidth = isDesktop ? "23.5%" : width >= 400 ? "49%" : "100%"
 
     // get all dashboard information
     const loadDashboard = async () => {
@@ -42,9 +43,9 @@ export default function Dashboard() {
             const popularResponse = await getPopularItems()
 
             setStats(statsResponse)
-setOrderStatuses(ordersResponse)
-setRevenue(revenueResponse)
-setPopularItems(popularResponse)
+            setOrderStatuses(ordersResponse)
+            setRevenue(revenueResponse)
+            setPopularItems(popularResponse)
 
         } catch (error) {
             setError(getErrorMessage(error))
@@ -61,15 +62,15 @@ setPopularItems(popularResponse)
 
     return (
         <ScrollView style={styles.container} showsVerticalScrollIndicator={false}>
-            <View style={styles.content}>
+            <View style={[styles.content, isDesktop && styles.desktopContent]}>
 
                 {/* dashboard heading */}
                 <View style={styles.header}>
                     <View style={styles.headerDetails}>
-                        <Text style={styles.heading}>Dashboard</Text>
-                        <Text style={styles.description}>Welcome back, {user?.first_name}. Here is your restaurant overview.</Text>
+                        <Text style={[styles.heading, isDesktop && styles.desktopHeading]}>Dashboard</Text>
+                        <Text style={styles.description}>Welcome back{user?.first_name ? `, ${user.first_name}` : ""}.</Text>
                     </View>
-                    <Pressable style={styles.refreshButton} onPress={loadDashboard} disabled={loading} accessibilityLabel="Refresh dashboard">
+                    <Pressable style={[styles.refreshButton, loading && styles.disabled]} onPress={loadDashboard} disabled={loading} accessibilityRole="button" accessibilityLabel="Refresh dashboard">
                         <RefreshCw size={20} color={Colors.primary} />
                     </Pressable>
                 </View>
@@ -79,8 +80,7 @@ setPopularItems(popularResponse)
 
                 {/* error state */}
                 {!loading && error !== "" && (
-                    <EmptyState icon={<BarChart3 size={42} color={Colors.primary} />} title="Unable to Load Dashboard"
-                        description={error} buttonTitle="Try Again" onPress={loadDashboard} />
+                    <EmptyState icon={<BarChart3 size={42} color={Colors.primary} />} title="Unable to Load Dashboard" description={error} buttonTitle="Try Again" onPress={loadDashboard} />
                 )}
 
                 {!loading && !error && (
@@ -88,19 +88,19 @@ setPopularItems(popularResponse)
                         {/* dashboard statistics */}
                         <View style={styles.statsGrid}>
 
-                            <View style={{ width: isDesktop ? "23.5%" : "49%" }}>
+                            <View style={{ width: cardWidth }}>
                                 <StatCard title="Total Customers" value={stats?.total_customers ?? "—"} icon={<Users size={21} color={Colors.primary} />} />
                             </View>
 
-                            <View style={{ width: isDesktop ? "23.5%" : "49%" }}>
+                            <View style={{ width: cardWidth }}>
                                 <StatCard title="Total Orders" value={stats?.total_orders ?? "—"} icon={<ReceiptText size={21} color={Colors.primary} />} />
                             </View>
 
-                            <View style={{ width: isDesktop ? "23.5%" : "49%" }}>
+                            <View style={{ width: cardWidth }}>
                                 <StatCard title="Total Revenue" value={stats ? `R${Number(stats.total_revenue).toFixed(2)}` : "—"} icon={<Wallet size={21} color={Colors.primary} />} />
                             </View>
 
-                            <View style={{ width: isDesktop ? "23.5%" : "49%" }}>
+                            <View style={{ width: cardWidth }}>
                                 <StatCard title="Menu Items" value={stats?.total_menu_items ?? "—"} icon={<Utensils size={21} color={Colors.primary} />} />
                             </View>
 
@@ -114,8 +114,7 @@ setPopularItems(popularResponse)
                                     <View style={styles.section}>
                                         <Text style={styles.sectionTitle}>Revenue Overview</Text>
 
-                                        <EmptyState icon={<Wallet size={42} color={Colors.primary} />} title="No Revenue Data"
-                                            description="Revenue information will appear here once paid orders are recorded." />
+                                        <EmptyState icon={<Wallet size={42} color={Colors.primary} />} title="No Revenue Data" description="Revenue information will appear here once paid orders are recorded." />
                                     </View>
                                 ) : (
                                     <RevenueChart data={revenue} />
@@ -127,8 +126,7 @@ setPopularItems(popularResponse)
                                     <View style={styles.section}>
                                         <Text style={styles.sectionTitle}>Order Status</Text>
 
-                                        <EmptyState icon={<ReceiptText size={42} color={Colors.primary} />} title="No Orders Yet"
-                                            description="Order statistics will appear here once customers place orders." />
+                                        <EmptyState icon={<ReceiptText size={42} color={Colors.primary} />} title="No Orders Yet" description="Order statistics will appear here once customers place orders." />
                                     </View>
                                 ) : (
                                     <OrderStatusChart data={orderStatuses} />
@@ -143,19 +141,18 @@ setPopularItems(popularResponse)
                             <Text style={styles.description}>Best-selling meals based on paid orders.</Text>
 
                             {popularItems.length === 0 ? (
-                                <EmptyState icon={<Utensils size={42} color={Colors.primary} />} title="No Popular Items Yet"
-                                    description="Best-selling meals will appear here once customers complete their orders." />
+                                <EmptyState icon={<Utensils size={42} color={Colors.primary} />} title="No Popular Items Yet" description="Best-selling meals will appear here once customers complete their orders." />
                             ) : (
                                 <>
                                     <View style={styles.tableHeader}>
-                                        <Text style={styles.tableHeading}>Menu Item</Text>
+                                        <Text style={[styles.tableHeading, styles.tableName]}>Menu Item</Text>
                                         <Text style={styles.tableHeading}>Quantity Sold</Text>
                                     </View>
 
                                     {popularItems.map((item, index) => (
-                                        <View key={index} style={styles.tableRow}>
+                                        <View key={index} style={[styles.tableRow, index < popularItems.length - 1 && styles.tableDivider]}>
                                             <Text style={styles.itemName}>{index + 1}. {item.item_name}</Text>
-                                           <Text style={styles.quantity}>{item.total_ordered}</Text>
+                                            <Text style={styles.quantity}>{item.total_ordered}</Text>
                                         </View>
                                     ))}
                                 </>
@@ -178,8 +175,11 @@ const styles = StyleSheet.create({
         width: "100%",
         maxWidth: 1600,
         alignSelf: "center",
-        padding: 24,
+        padding: 16,
         gap: 24
+    },
+    desktopContent: {
+        padding: 32
     },
     header: {
         flexDirection: "row",
@@ -193,8 +193,11 @@ const styles = StyleSheet.create({
     },
     heading: {
         fontFamily: Fonts.headingBold,
-        fontSize: 36,
+        fontSize: 34,
         color: Colors.primary
+    },
+    desktopHeading: {
+        fontSize: 42
     },
     description: {
         fontFamily: Fonts.regular,
@@ -202,10 +205,17 @@ const styles = StyleSheet.create({
         color: Colors.textSecondary
     },
     refreshButton: {
-        padding: 12,
+        width: 44,
+        height: 44,
+        alignItems: "center",
+        justifyContent: "center",
+        backgroundColor: "#1D1D1D",
         borderWidth: 1,
         borderColor: Colors.border,
-        borderRadius: 4
+        borderRadius: 6
+    },
+    disabled: {
+        opacity: 0.5
     },
     statsGrid: {
         flexDirection: "row",
@@ -220,16 +230,19 @@ const styles = StyleSheet.create({
         flexDirection: "row"
     },
     revenueChart: {
+        minWidth: 0,
         flex: 2
     },
     statusChart: {
+        minWidth: 0,
         flex: 1
     },
     section: {
+        backgroundColor: "#1D1D1D",
         borderWidth: 1,
         borderColor: Colors.border,
-        borderRadius: 6,
-        padding: 20,
+        borderRadius: 8,
+        padding: 18,
         gap: 16
     },
     sectionTitle: {
@@ -240,6 +253,7 @@ const styles = StyleSheet.create({
     tableHeader: {
         flexDirection: "row",
         justifyContent: "space-between",
+        gap: 12,
         borderBottomWidth: 1,
         borderBottomColor: Colors.border,
         paddingVertical: 14
@@ -249,14 +263,19 @@ const styles = StyleSheet.create({
         fontSize: 12,
         color: Colors.textSecondary
     },
+    tableName: {
+        flex: 1
+    },
     tableRow: {
         flexDirection: "row",
         justifyContent: "space-between",
         alignItems: "center",
-        paddingVertical: 14,
-        borderBottomWidth: 1,
-        borderBottomColor: Colors.border,
+        paddingVertical: 12,
         gap: 12
+    },
+    tableDivider: {
+        borderBottomWidth: 1,
+        borderBottomColor: Colors.border
     },
     itemName: {
         flex: 1,
