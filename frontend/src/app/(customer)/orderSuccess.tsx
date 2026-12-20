@@ -1,4 +1,4 @@
-import { View, Text, StyleSheet } from "react-native"
+import { View, Text, ScrollView, StyleSheet } from "react-native"
 import { useLocalSearchParams, useRouter } from "expo-router"
 import { CircleCheck } from "lucide-react-native"
 import { Colors } from "@/constants/colors"
@@ -12,29 +12,33 @@ function OrderSuccessContent() {
     const { orderId } = useLocalSearchParams()
 
     return (
-        <View style={styles.container}>
+        <ScrollView style={styles.container} contentContainerStyle={styles.scrollContent} showsVerticalScrollIndicator={false}>
             <View style={styles.content}>
-                <CircleCheck size={85} color={Colors.primary} strokeWidth={1.5} />
+                <CircleCheck size={68} color={Colors.primary} strokeWidth={1.5} />
                 <Text style={styles.heading}>Order Successful!</Text>
-                <Text style={styles.description}>Your payment has been confirmed. Thank you for ordering with Terra & Thyme!</Text>
-                <View style={styles.orderNumber}>
-                    <Text style={styles.description}>Order Number</Text>
-                    <Text style={styles.number}>#{orderId}</Text>
-                </View>
+                <Text style={styles.description}>Thank you for ordering with Terra & Thyme. You can track your order from My Orders.</Text>
+                {orderId && (
+                    <View style={styles.orderNumber}>
+                        <Text style={styles.description}>Order Number</Text>
+                        <Text style={styles.number}>#{orderId}</Text>
+                    </View>
+                )}
                 <View style={styles.buttons}>
                     <Button title="View My Orders" onPress={() => router.replace("/orders")} />
                     <Button title="Continue Shopping" outlined onPress={() => router.replace("/menu")} />
                 </View>
-
             </View>
-        </View>
+        </ScrollView>
     )
 }
 
 const styles = StyleSheet.create({
     container: {
         flex: 1,
-        backgroundColor: Colors.background,
+        backgroundColor: Colors.background
+    },
+    scrollContent: {
+        flexGrow: 1,
         justifyContent: "center",
         alignItems: "center",
         padding: 24
@@ -43,37 +47,39 @@ const styles = StyleSheet.create({
         width: "100%",
         maxWidth: 450,
         alignItems: "center",
-        gap: 24
+        gap: 20
     },
     heading: {
         fontFamily: Fonts.headingBold,
-        fontSize: 36,
+        fontSize: 32,
         color: Colors.primary,
         textAlign: "center"
     },
     description: {
         fontFamily: Fonts.regular,
-        fontSize: 14,
+        fontSize: 13,
         color: Colors.textSecondary,
-        textAlign: "center"
+        textAlign: "center",
+        lineHeight: 22
     },
     orderNumber: {
         width: "100%",
+        backgroundColor: "#1D1D1D",
         borderWidth: 1,
         borderColor: Colors.border,
-        borderRadius: 6,
-        padding: 24,
+        borderRadius: 8,
+        padding: 20,
         alignItems: "center",
-        gap: 10
+        gap: 6
     },
     number: {
-        fontFamily: Fonts.headingBold,
-        fontSize: 30,
+        fontFamily: Fonts.semiBold,
+        fontSize: 26,
         color: Colors.primary
     },
     buttons: {
         width: "100%",
-        gap: 14
+        gap: 12
     }
 })
 

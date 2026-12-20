@@ -73,9 +73,7 @@ function OrderDetailsContent() {
     if (error || !order) {
         return (
             <View style={styles.center}>
-                <EmptyState icon={<ReceiptText size={42} color={Colors.primary} />} title="Unable to Load Order"
-                    description={error || "The selected order could not be found."}
-                    buttonTitle="Back to Orders" onPress={() => router.replace("/orders")} />
+                <EmptyState icon={<ReceiptText size={42} color={Colors.primary} />} title="Unable to Load Order" description={error || "The selected order could not be found."} buttonTitle="Back to Orders" onPress={() => router.replace("/orders")} />
 
                 <Button title="Try Again" outlined onPress={loadOrder} />
             </View>
@@ -84,23 +82,23 @@ function OrderDetailsContent() {
 
     return (
         <ScrollView style={styles.container} showsVerticalScrollIndicator={false}>
-            <View style={styles.content}>
+            <View style={[styles.content, isDesktop && styles.desktopPage]}>
 
                 <View style={styles.row}>
-                    <Pressable style={styles.backButton} onPress={() => router.replace("/orders")}>
+                    <Pressable style={styles.backButton} onPress={() => router.replace("/orders")} accessibilityRole="button">
                         <ArrowLeft size={20} color={Colors.primary} />
                         <Text style={styles.link}>Back to Orders</Text>
                     </Pressable>
 
-                    <Pressable onPress={loadOrder} accessibilityLabel="Refresh order details">
+                    <Pressable style={styles.refreshButton} onPress={loadOrder} accessibilityRole="button" accessibilityLabel="Refresh order details">
                         <RefreshCw size={21} color={Colors.primary} />
                     </Pressable>
                 </View>
 
                 {/* order heading */}
                 <View style={styles.header}>
-                    <Text style={styles.heading}>Order #{order.id}</Text>
-                    <Text style={styles.description}>Placed on {new Date(order.created_at).toLocaleDateString("en-ZA")}</Text>
+                    <Text style={[styles.heading, isDesktop && styles.desktopHeading]}>Order #{order.id}</Text>
+                    <Text style={styles.description}>Placed on {new Date(order.created_at).toLocaleDateString("en-ZA", { day: "numeric", month: "long", year: "numeric" })}</Text>
                 </View>
 
                 <View style={[styles.orderContent, isDesktop && styles.desktopContent]}>
@@ -119,16 +117,19 @@ function OrderDetailsContent() {
 
                         {/* delivery details */}
                         <View style={styles.section}>
-                            <View style={styles.backButton}>
+                            <View style={styles.sectionHeader}>
                                 <MapPin size={22} color={Colors.primary} />
                                 <Text style={styles.sectionTitle}>Delivery Details</Text>
                             </View>
 
-                            <Text style={styles.label}>Delivery Address</Text>
-                            <Text style={styles.description}>{order.delivery_address}</Text>
-
-                            <Text style={styles.label}>Contact Number</Text>
-                            <Text style={styles.description}>{order.phone_number}</Text>
+                            <View style={styles.field}>
+                                <Text style={styles.label}>Delivery Address</Text>
+                                <Text style={styles.fieldValue}>{order.delivery_address}</Text>
+                            </View>
+                            <View style={styles.field}>
+                                <Text style={styles.label}>Contact Number</Text>
+                                <Text style={styles.fieldValue}>{order.phone_number}</Text>
+                            </View>
                         </View>
 
                         {/* ordered items */}
@@ -136,11 +137,10 @@ function OrderDetailsContent() {
                             <Text style={styles.sectionTitle}>Ordered Items</Text>
 
                             {items.length === 0 ? (
-                                <EmptyState icon={<ReceiptText size={42} color={Colors.primary} />} title="No Order Items"
-                                    description="There are no items available for this order." />
+                                <EmptyState icon={<ReceiptText size={42} color={Colors.primary} />} title="No Order Items" description="There are no items available for this order." />
                             ) : (
-                                items.map(item => (
-                                    <View key={item.id} style={styles.orderItem}>
+                                items.map((item, index) => (
+                                    <View key={item.id} style={[styles.orderItem, index < items.length - 1 && styles.itemDivider]}>
                                         <View style={styles.row}>
                                             <Text style={styles.itemName}>{item.quantity} × {item.item_name}</Text>
                                             <Text style={styles.amount}>R{Number(item.total_price).toFixed(2)}</Text>
@@ -191,7 +191,7 @@ function OrderDetailsContent() {
                         </View>
 
                         {order.payment_status === "pending" && order.status === "pending" && (
-                            <Button title="Complete  Payment" onPress={() => router.push({ pathname: "/payment", params: { orderId: order.id } })} />
+                            <Button title="Complete Payment" onPress={() => router.push({ pathname: "/payment", params: { orderId: order.id } })} />
                         )}
                     </View>
 
@@ -210,18 +210,40 @@ const styles = StyleSheet.create({
         width: "100%",
         maxWidth: 1440,
         alignSelf: "center",
-        padding: 24,
+        padding: 16,
         gap: 24
+    },
+    desktopPage: {
+        paddingHorizontal: 48,
+        paddingVertical: 32
     },
     header: {
         gap: 8
     },
     heading: {
         fontFamily: Fonts.headingBold,
-        fontSize: 36,
+        fontSize: 34,
         color: Colors.primary
     },
+    desktopHeading: {
+        fontSize: 42
+    },
     backButton: {
+        flexDirection: "row",
+        alignItems: "center",
+        minHeight: 44,
+        gap: 10
+    },
+    refreshButton: {
+        width: 44,
+        height: 44,
+        borderWidth: 1,
+        borderColor: Colors.border,
+        borderRadius: 6,
+        justifyContent: "center",
+        alignItems: "center"
+    },
+    sectionHeader: {
         flexDirection: "row",
         alignItems: "center",
         gap: 10
@@ -246,13 +268,15 @@ const styles = StyleSheet.create({
     },
     details: {
         flex: 1,
+        minWidth: 0,
         gap: 24
     },
     section: {
+        backgroundColor: "#1D1D1D",
         borderWidth: 1,
         borderColor: Colors.border,
-        borderRadius: 6,
-        padding: 20,
+        borderRadius: 8,
+        padding: 18,
         gap: 18
     },
     sectionTitle: {
@@ -261,21 +285,33 @@ const styles = StyleSheet.create({
         color: Colors.primary
     },
     desktopSummary: {
-        width: 360
+        width: 360,
+        flexShrink: 0
     },
     row: {
         flexDirection: "row",
+        flexWrap: "wrap",
         alignItems: "center",
         justifyContent: "space-between",
         gap: 12
     },
+    field: {
+        gap: 5
+    },
     label: {
         fontFamily: Fonts.medium,
-        fontSize: 13,
+        fontSize: 12,
+        color: Colors.textSecondary
+    },
+    fieldValue: {
+        fontFamily: Fonts.regular,
+        fontSize: 14,
         color: Colors.text
     },
     orderItem: {
-        gap: 8,
+        gap: 6
+    },
+    itemDivider: {
         borderBottomWidth: 1,
         borderBottomColor: Colors.border,
         paddingBottom: 16

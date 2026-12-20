@@ -1,4 +1,4 @@
-import { View, Text, Modal, StyleSheet } from "react-native"
+import { View, Text, Modal, ScrollView, StyleSheet } from "react-native"
 import { Button } from "@/components/button"
 import { Colors } from "@/constants/colors"
 import { Fonts } from "@/constants/fonts"
@@ -13,24 +13,24 @@ interface ConfirmDialogProps {
     confirmTitle?: string
 }
 
-export const ConfirmDialog = ({ visible, title, message, onConfirm, onCancel, loading, confirmTitle = "Confirm" }: ConfirmDialogProps) => {
+export const ConfirmDialog = ({ visible, title, message, onConfirm, onCancel, loading = false, confirmTitle = "Confirm" }: ConfirmDialogProps) => {
 
     return (
         <Modal visible={visible} transparent animationType="fade" onRequestClose={() => {
             if (!loading) onCancel()
         }}>
-
             <View style={styles.overlay}>
-                <View style={styles.container}>
-                    <Text style={styles.title}>{title}</Text>
-                    <Text style={styles.message}>{message}</Text>
-                    <Button title={confirmTitle} onPress={onConfirm} loading={loading} disabled={loading} />
-                    <Button title="Cancel" outlined onPress={onCancel} disabled={loading} />
-
+                <View style={styles.container} accessibilityViewIsModal>
+                    <ScrollView style={styles.scroll} showsVerticalScrollIndicator={false} bounces={false} contentContainerStyle={styles.content}>
+                        <Text style={styles.title}>{title}</Text>
+                        <Text style={styles.message}>{message}</Text>
+                        <View style={styles.buttons}>
+                            <Button title={confirmTitle} onPress={onConfirm} loading={loading} disabled={loading} />
+                            <Button title="Cancel" outlined onPress={onCancel} disabled={loading} />
+                        </View>
+                    </ScrollView>
                 </View>
-
             </View>
-
         </Modal>
     )
 }
@@ -46,12 +46,18 @@ const styles = StyleSheet.create({
     container: {
         width: "100%",
         maxWidth: 420,
-        backgroundColor: Colors.background,
+        maxHeight: "90%",
+        backgroundColor: "#1D1D1D",
         borderWidth: 1,
         borderColor: Colors.border,
-        borderRadius: 6,
+        borderRadius: 8
+    },
+    scroll: {
+        flexGrow: 0
+    },
+    content: {
         padding: 24,
-        gap: 18
+        gap: 12
     },
     title: {
         fontFamily: Fonts.headingBold,
@@ -61,6 +67,11 @@ const styles = StyleSheet.create({
     message: {
         fontFamily: Fonts.regular,
         fontSize: 13,
+        lineHeight: 22,
         color: Colors.textSecondary
+    },
+    buttons: {
+        gap: 10,
+        marginTop: 8
     }
 })

@@ -23,41 +23,43 @@ export const OrderProgress = ({ status }: OrderProgressProps) => {
         return <Text style={styles.cancelled}>This order has been cancelled.</Text>
     }
 
+    if (currentStep === -1) {
+        return <Text style={styles.label}>Order progress is unavailable.</Text>
+    }
+
     return (
         <View style={styles.container}>
-            {steps.map((step, index) => (
-                <View key={step.status}>
-                    <View style={styles.row}>
-                        <View style={[styles.circle, index <= currentStep && styles.activeCircle]}>
-                            {index <= currentStep && (
-                                <Check size={15} color={Colors.secondary} />
-                            )}
+            {steps.map((step, index) => {
 
+                const completed = index < currentStep || status === "delivered"
+                const current = index === currentStep && !completed
+
+                return (
+                    <View key={step.status}>
+                        <View style={styles.row} accessible accessibilityLabel={`${step.label}, ${completed ? "Completed" : current ? "Current step" : "Upcoming"}`}>
+                            <View style={[styles.circle, completed && styles.completedCircle, current && styles.currentCircle]}>
+                                {completed && <Check size={15} color={Colors.secondary} />}
+                                {current && <View style={styles.dot} />}
+                            </View>
+                            <Text style={[styles.label, (completed || current) && styles.activeLabel, current && styles.currentLabel]}>{step.label}</Text>
+                            {current && <Text style={styles.current}>Current</Text>}
                         </View>
-                        <Text style={[styles.label, index <= currentStep && styles.activeLabel]}>{step.label}</Text>
-                        {index === currentStep && (
-                            <Text style={styles.current}>Current</Text>
-                        )}
+                        {index < steps.length - 1 && <View style={[styles.line, index < currentStep && styles.activeLine]} />}
                     </View>
-                    {index < steps.length - 1 && (
-                        <View style={[styles.line, index < currentStep && styles.activeLine]} />
-                    )}
-                </View>
-
-            ))}
-
+                )
+            })}
         </View>
     )
 }
 
 const styles = StyleSheet.create({
     container: {
-        paddingVertical: 8
+        paddingVertical: 6
     },
     row: {
         flexDirection: "row",
         alignItems: "center",
-        gap: 14
+        gap: 12
     },
     circle: {
         width: 28,
@@ -68,17 +70,32 @@ const styles = StyleSheet.create({
         alignItems: "center",
         justifyContent: "center"
     },
-    activeCircle: {
+    completedCircle: {
         backgroundColor: Colors.primary,
         borderColor: Colors.primary
+    },
+    currentCircle: {
+        borderWidth: 2,
+        borderColor: Colors.primary
+    },
+    dot: {
+        width: 10,
+        height: 10,
+        borderRadius: 5,
+        backgroundColor: Colors.primary
     },
     label: {
         flex: 1,
         fontFamily: Fonts.regular,
         fontSize: 13,
-        color: Colors.textSecondary
+        color: Colors.textSecondary,
+        lineHeight: 20
     },
     activeLabel: {
+        color: Colors.text
+    },
+    currentLabel: {
+        fontFamily: Fonts.medium,
         color: Colors.primary
     },
     current: {
@@ -87,8 +104,8 @@ const styles = StyleSheet.create({
         color: Colors.primary
     },
     line: {
-        width: 1,
-        height: 28,
+        width: 2,
+        height: 24,
         backgroundColor: Colors.border,
         marginLeft: 13
     },
@@ -98,6 +115,7 @@ const styles = StyleSheet.create({
     cancelled: {
         fontFamily: Fonts.regular,
         fontSize: 13,
+        lineHeight: 20,
         color: Colors.error
     }
 })

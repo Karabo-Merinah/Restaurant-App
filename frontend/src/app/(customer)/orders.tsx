@@ -24,6 +24,7 @@ function OrdersContent() {
     const [error, setError] = useState("")
 
     const isDesktop = width >= 1000
+    const cardWidth = isDesktop ? "32%" : width >= 720 ? "49%" : "100%"
 
     // get customer orders
     const loadOrders = async () => {
@@ -35,6 +36,7 @@ function OrdersContent() {
             setOrders([])
 
             const response: Order[] = await getUserOrders()
+
             // check that the orders belong to the logged in user
             if (!Array.isArray(response) || response.some(order => order.user_id !== user.id)) {
                 setError("Could not retrieve your orders securely.")
@@ -83,25 +85,25 @@ function OrdersContent() {
     if (!user) {
         return (
             <View style={styles.guestContainer}>
-                <EmptyState icon={<LogIn size={42} color={Colors.primary} />} title="Sign In Required"
-                    description="Sign in to view and keep track of your orders."
-                    buttonTitle="Sign In" onPress={() => router.push("/login")} />
+                <EmptyState icon={<LogIn size={42} color={Colors.primary} />} title="Sign In Required" description="Sign in to view and keep track of your orders." buttonTitle="Sign In" onPress={() => router.push("/login")} />
             </View>
         )
     }
 
     return (
         <ScrollView style={styles.container} showsVerticalScrollIndicator={false}>
-            <View style={styles.content}>
+            <View style={[styles.content, isDesktop && styles.desktopContent]}>
+
                 {/* page heading */}
                 <View style={styles.header}>
-                    <Text style={styles.heading}>My Orders</Text>
-                    <Text style={styles.description}>View and keep track of your orders.</Text>
+                    <Text style={[styles.heading, isDesktop && styles.desktopHeading]}>My Orders</Text>
+                    {!loading && !error && <Text style={styles.description}>{orders.length} {orders.length === 1 ? "order" : "orders"}</Text>}
                 </View>
+
                 {/* order filters */}
                 <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.filters}>
                     {["All", "Active", "Completed", "Cancelled"].map(filter => (
-                        <Pressable key={filter} style={[styles.filter, selectedFilter === filter && styles.activeFilter]} onPress={() => setSelectedFilter(filter)}>
+                        <Pressable key={filter} style={[styles.filter, selectedFilter === filter && styles.activeFilter]} onPress={() => setSelectedFilter(filter)} accessibilityRole="button" accessibilityState={{ selected: selectedFilter === filter }}>
                             <Text style={[styles.filterText, selectedFilter === filter && styles.activeFilterText]}>{filter}</Text>
                         </Pressable>
                     ))}
@@ -112,29 +114,24 @@ function OrdersContent() {
 
                 {/* error state */}
                 {!loading && error !== "" && (
-                    <EmptyState icon={<ReceiptText size={42} color={Colors.primary} />} title="Unable to Load Orders"
-                        description={error} buttonTitle="Try Again" onPress={loadOrders} />
+                    <EmptyState icon={<ReceiptText size={42} color={Colors.primary} />} title="Unable to Load Orders" description={error} buttonTitle="Try Again" onPress={loadOrders} />
                 )}
 
                 {/* no customer orders */}
                 {!loading && !error && orders.length === 0 && (
-                    <EmptyState icon={<ReceiptText size={42} color={Colors.primary} />} title="No Orders Yet"
-                        description="Your orders will appear here once you place an order."
-                        buttonTitle="Explore Menu" onPress={() => router.push("/menu")} />
+                    <EmptyState icon={<ReceiptText size={42} color={Colors.primary} />} title="No Orders Yet" description="Your orders will appear here once you place an order." buttonTitle="Explore Menu" onPress={() => router.push("/menu")} />
                 )}
 
                 {/* no orders matching the selected filter */}
                 {!loading && !error && orders.length > 0 && filteredOrders.length === 0 && (
-                    <EmptyState icon={<ReceiptText size={42} color={Colors.primary} />} title="No Matching Orders"
-                        description="There are no orders matching the selected filter."
-                        buttonTitle="View All Orders" onPress={() => setSelectedFilter("All")} />
+                    <EmptyState icon={<ReceiptText size={42} color={Colors.primary} />} title="No Matching Orders" description="There are no orders matching the selected filter." buttonTitle="View All Orders" onPress={() => setSelectedFilter("All")} />
                 )}
 
                 {/* customer orders */}
                 {!loading && !error && filteredOrders.length > 0 && (
                     <View style={styles.grid}>
                         {filteredOrders.map(order => (
-                            <View key={order.id} style={{ width: isDesktop ? "32%" : "100%" }}>
+                            <View key={order.id} style={{ width: cardWidth }}>
                                 <OrderCard order={order} onPress={() => router.push({ pathname: "/orderDetails", params: { id: order.id } })} />
                             </View>
                         ))}
@@ -155,16 +152,23 @@ const styles = StyleSheet.create({
         width: "100%",
         maxWidth: 1440,
         alignSelf: "center",
-        padding: 24,
+        padding: 16,
         gap: 24
     },
+    desktopContent: {
+        paddingHorizontal: 48,
+        paddingVertical: 32
+    },
     header: {
-        gap: 8
+        gap: 6
     },
     heading: {
         fontFamily: Fonts.headingBold,
-        fontSize: 36,
+        fontSize: 34,
         color: Colors.primary
+    },
+    desktopHeading: {
+        fontSize: 42
     },
     description: {
         fontFamily: Fonts.regular,
@@ -176,10 +180,12 @@ const styles = StyleSheet.create({
     },
     filter: {
         paddingHorizontal: 20,
-        paddingVertical: 10,
+        minHeight: 44,
+        justifyContent: "center",
         borderWidth: 1,
         borderColor: Colors.border,
-        borderRadius: 4
+        borderRadius: 6,
+        backgroundColor: "#1D1D1D"
     },
     activeFilter: {
         backgroundColor: Colors.primary,
@@ -197,7 +203,7 @@ const styles = StyleSheet.create({
         flexDirection: "row",
         flexWrap: "wrap",
         columnGap: "2%",
-        rowGap: 18
+        rowGap: 16
     },
     guestContainer: {
         flex: 1,
