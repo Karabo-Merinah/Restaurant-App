@@ -21,33 +21,21 @@ export const CartItem = ({ item, onIncrease, onDecrease, onRemove, onEdit }: Car
     return (
         <View style={styles.container}>
             <View style={styles.details}>
-                <Image source={{ uri: item.image_url }} style={styles.image} />
+                <Image source={{ uri: item.image_url }} style={styles.image} resizeMode="cover" />
                 <View style={styles.information}>
                     <Text style={styles.name}>{item.name}</Text>
                     <Text style={styles.price}>R{Number(item.price).toFixed(2)}</Text>
-                    {item.sides.length > 0 && (
-                        <Text style={styles.description}>Sides: {item.sides.map(side => side.name).join(", ")} </Text>
-                    )}
-                    {item.extras.length > 0 && (
-                        <Text style={styles.description}>
-                            Extras: {item.extras.map(extra => extra.name).join(", ")}
-                        </Text>
-                    )}
-
-                    {item.special_instructions !== "" && (
-                        <Text style={styles.description}>
-                            Note: {item.special_instructions}
-                        </Text>
-                    )}
+                    {item.sides.length > 0 && <Text style={styles.description}>Sides: {item.sides.map(side => side.name).join(", ")}</Text>}
+                    {item.extras.length > 0 && <Text style={styles.description}>Extras: {item.extras.map(extra => extra.name).join(", ")}</Text>}
+                    {item.special_instructions !== "" && <Text style={styles.description}>Note: {item.special_instructions}</Text>}
 
                     <View style={styles.actions}>
-
-                        <Pressable style={styles.action} onPress={onEdit}>
-                            <Pencil size={16} color={Colors.primary} />
+                        <Pressable style={styles.action} onPress={onEdit} accessibilityRole="button" accessibilityLabel={`Edit ${item.name}`}>
+                            <Pencil size={15} color={Colors.primary} />
                             <Text style={styles.editText}>Edit</Text>
                         </Pressable>
-                        <Pressable style={styles.action} onPress={onRemove}>
-                            <Trash2 size={16} color={Colors.error} />
+                        <Pressable style={styles.action} onPress={onRemove} accessibilityRole="button" accessibilityLabel={`Remove ${item.name}`}>
+                            <Trash2 size={15} color={Colors.error} />
                             <Text style={styles.removeText}>Remove</Text>
                         </Pressable>
                     </View>
@@ -63,51 +51,56 @@ export const CartItem = ({ item, onIncrease, onDecrease, onRemove, onEdit }: Car
 
 const styles = StyleSheet.create({
     container: {
+        backgroundColor: "#1D1D1D",
         borderWidth: 1,
         borderColor: Colors.border,
-        borderRadius: 6,
-        padding: 16,
-        gap: 18
+        borderRadius: 8,
+        padding: 14,
+        gap: 12
     },
     details: {
         flexDirection: "row",
         alignItems: "flex-start",
-        gap: 16
+        gap: 14
     },
     image: {
         width: 90,
         height: 90,
-        borderRadius: 4,
+        borderRadius: 6,
         backgroundColor: Colors.border
     },
     information: {
         flex: 1,
-        gap: 8
+        minWidth: 0,
+        gap: 5
     },
     name: {
         fontFamily: Fonts.headingBold,
-        fontSize: 20,
+        fontSize: 19,
+        lineHeight: 25,
         color: Colors.primary
     },
     price: {
         fontFamily: Fonts.medium,
-        fontSize: 14,
+        fontSize: 13,
         color: Colors.text
     },
     description: {
         fontFamily: Fonts.regular,
         fontSize: 12,
+        lineHeight: 19,
         color: Colors.textSecondary
     },
     actions: {
         flexDirection: "row",
         flexWrap: "wrap",
-        gap: 18,
-        marginTop: 6
+        columnGap: 16,
+        rowGap: 0
     },
     action: {
         flexDirection: "row",
         alignItems: "center",
+        minHeight: 44,
         gap: 6
     },
     editText: {
@@ -122,11 +115,13 @@ const styles = StyleSheet.create({
     },
     footer: {
         flexDirection: "row",
+        flexWrap: "wrap",
         alignItems: "center",
         justifyContent: "space-between",
         borderTopWidth: 1,
         borderTopColor: Colors.border,
-        paddingTop: 16
+        paddingTop: 12,
+        gap: 12
     },
     total: {
         fontFamily: Fonts.semiBold,
