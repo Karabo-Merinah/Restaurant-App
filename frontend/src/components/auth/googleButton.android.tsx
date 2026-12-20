@@ -1,19 +1,24 @@
-import {
-    GoogleOneTapSignIn,
-    GoogleSignInButton
-} from "react-native-nitro-google-signin"
+import { isRunningInExpoGo } from "expo"
 import type { GoogleButtonProps } from "./googleButton"
 
 const clientId = process.env.EXPO_PUBLIC_GOOGLE_CLIENT_ID
 
-// configure Google authentication
-if (clientId) {
-    GoogleOneTapSignIn.configure({
+// Only load the native library outside Expo Go
+const googleSignIn = isRunningInExpoGo()
+    ? null
+    : require("react-native-nitro-google-signin") as typeof import("react-native-nitro-google-signin")
+
+if (googleSignIn && clientId) {
+    googleSignIn.GoogleOneTapSignIn.configure({
         webClientId: clientId
     })
 }
 
 export const GoogleButton = ({ onSuccess, onError }: GoogleButtonProps) => {
+
+    if (!googleSignIn) return null
+
+    const { GoogleSignInButton } = googleSignIn
 
     return (
         <GoogleSignInButton size="wide" colorScheme="light" signInBehavior="buttonFlow" disabled={!clientId} style={{ width: "100%", height: 48 }}

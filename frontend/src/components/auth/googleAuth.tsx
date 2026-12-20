@@ -12,6 +12,8 @@ import { googleAuth } from "@/services/authService"
 import { saveToken } from "@/utils/tokenStorage"
 import { setUser } from "@/features/auth/authSlice"
 import { getErrorMessage } from "@/utils/errorHandler"
+import { isRunningInExpoGo } from "expo"
+
 
 interface GoogleAuthProps {
     loading: boolean
@@ -104,9 +106,13 @@ export const GoogleAuth = ({ loading, setLoading }: GoogleAuthProps) => {
         setForm({ idToken: "", first_name: "", last_name: "", phone_number: "", address: "" })
     }
 
-   if (Platform.OS !== "web" && Platform.OS !== "android") {
-    return null
-}
+    if (Platform.OS !== "web" && Platform.OS !== "android") {
+        return null
+    }
+
+    if (Platform.OS === "android" && isRunningInExpoGo()) {
+        return null
+    }
 
     return (
         <View style={styles.container}>
