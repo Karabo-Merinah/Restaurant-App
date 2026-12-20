@@ -20,16 +20,13 @@ export const AuthLayout = ({ children, compact = false }: AuthLayoutProps) => {
             <KeyboardAvoidingView style={styles.container} behavior={Platform.OS === "ios" ? "padding" : undefined}>
                 <ScrollView contentContainerStyle={[styles.scrollContent, compact && styles.compactScrollContent]} showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled">
                     <View style={[styles.content, compact && styles.compactContent]}>
-
                         <View style={styles.brand}>
                             <Pressable style={({ pressed }) => [styles.backButton, pressed && styles.pressed]} accessibilityRole="button" accessibilityLabel="Go back" hitSlop={4} onPress={() => router.canGoBack() ? router.back() : router.replace("/")}>
                                 <ArrowLeft size={24} color={Colors.primary} />
                             </Pressable>
                             <Logo />
                         </View>
-
                         {children}
-
                     </View>
                 </ScrollView>
             </KeyboardAvoidingView>
@@ -44,25 +41,26 @@ const styles = StyleSheet.create({
     },
     scrollContent: {
         flexGrow: 1,
-        justifyContent: "center",
+        justifyContent: "flex-start",
         paddingHorizontal: 24,
-        paddingVertical: 24
+        paddingTop: 12,
+        paddingBottom: 24
     },
     compactScrollContent: {
-        justifyContent: "flex-start",
-        paddingVertical: 8
+        paddingTop: 8,
+        paddingBottom: 16
     },
     content: {
         width: "100%",
         maxWidth: 450,
         alignSelf: "center",
-        gap: 24
+        gap: 18
     },
     compactContent: {
-        gap: 14
+        gap: 12
     },
     brand: {
-        gap: 4
+        gap: 0
     },
     backButton: {
         width: 40,
