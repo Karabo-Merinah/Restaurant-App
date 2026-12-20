@@ -34,6 +34,8 @@ export default function ManageOrders() {
     const [loading, setLoading] = useState(true)
     const [error, setError] = useState("")
 
+    const cardWidth = width >= 1200 ? "32%" : width >= 720 ? "49%" : "100%"
+
     // get all customer orders
     const loadOrders = async () => {
         try {
@@ -80,22 +82,19 @@ export default function ManageOrders() {
             {/* search and refresh */}
             <View style={styles.toolbar}>
                 <View style={styles.search}>
-                    <Input label="Search Orders" placeholder="Search by order ID, name or email..." value={search} onChangeText={setSearch} />
+                    <Input label="Search Orders" placeholder="Order ID, name or email" value={search} onChangeText={setSearch} />
                 </View>
 
-                <Pressable style={styles.refreshButton} onPress={loadOrders} disabled={loading} accessibilityLabel="Refresh orders">
-                    <RefreshCw size={22} color={Colors.primary} />
+                <Pressable style={[styles.refreshButton, loading && styles.disabled]} onPress={loadOrders} disabled={loading} accessibilityRole="button" accessibilityLabel="Refresh orders">
+                    <RefreshCw size={20} color={Colors.primary} />
                 </Pressable>
             </View>
 
             {/* order status filters */}
             <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.filters}>
                 {filters.map(filter => (
-                    <Pressable key={filter.value} style={[styles.filter, selectedFilter === filter.value && styles.activeFilter]}
-                        onPress={() => setSelectedFilter(filter.value)}>
-
+                    <Pressable key={filter.value} style={[styles.filter, selectedFilter === filter.value && styles.activeFilter]} onPress={() => setSelectedFilter(filter.value)} accessibilityRole="button" accessibilityState={{ selected: selectedFilter === filter.value }}>
                         <Text style={[styles.filterText, selectedFilter === filter.value && styles.activeText]}>{filter.label}</Text>
-
                     </Pressable>
                 ))}
             </ScrollView>
@@ -105,33 +104,35 @@ export default function ManageOrders() {
 
             {/* error state */}
             {!loading && error !== "" && (
-                <EmptyState icon={<ReceiptText size={42} color={Colors.primary} />} title="Unable to Load Orders"
-                    description={error} buttonTitle="Try Again" onPress={loadOrders} />
+                <EmptyState icon={<ReceiptText size={42} color={Colors.primary} />} title="Unable to Load Orders" description={error} buttonTitle="Try Again" onPress={loadOrders} />
             )}
 
             {!loading && !error && (
                 <>
-                    <Text style={styles.heading}>Orders ({filteredOrders.length})</Text>
+                    <View style={styles.sectionHeader}>
+                        <Text style={styles.heading}>Orders ({filteredOrders.length})</Text>
+                        {(search.trim() !== "" || selectedFilter !== "all") && (
+                            <Pressable style={styles.clearButton} onPress={clearFilters} accessibilityRole="button">
+                                <Text style={styles.link}>Clear filters</Text>
+                            </Pressable>
+                        )}
+                    </View>
 
                     {/* no customer orders */}
                     {orders.length === 0 && (
-                        <EmptyState icon={<ReceiptText size={42} color={Colors.primary} />} title="No Orders Yet"
-                            description="Customer orders will appear here once customers place orders."
-                            buttonTitle="Refresh Orders" onPress={loadOrders} />
+                        <EmptyState icon={<ReceiptText size={42} color={Colors.primary} />} title="No Orders Yet" description="Customer orders will appear here once customers place orders." buttonTitle="Refresh Orders" onPress={loadOrders} />
                     )}
 
                     {/* no matching orders */}
                     {orders.length > 0 && filteredOrders.length === 0 && (
-                        <EmptyState icon={<Search size={42} color={Colors.primary} />} title="No Matching Orders"
-                            description="No orders match your search or selected status. Try changing your filters."
-                            buttonTitle="View All Orders" onPress={clearFilters} />
+                        <EmptyState icon={<Search size={42} color={Colors.primary} />} title="No Matching Orders" description="No orders match your search or selected status." buttonTitle="View All Orders" onPress={clearFilters} />
                     )}
 
                     {/* customer orders */}
                     {filteredOrders.length > 0 && (
                         <View style={styles.grid}>
                             {filteredOrders.map(order => (
-                                <View key={order.id} style={{ width: width >= 1200 ? "32%" : width >= 600 ? "49%" : "100%" }}>
+                                <View key={order.id} style={{ width: cardWidth }}>
                                     <AdminOrderCard order={order} onPress={() => router.push({ pathname: "/manageOrderDetails", params: { id: order.id } })} />
                                 </View>
                             ))}
@@ -148,16 +149,24 @@ const styles = StyleSheet.create({
     toolbar: {
         flexDirection: "row",
         alignItems: "flex-end",
-        gap: 16
+        gap: 12
     },
     search: {
-        flex: 1
+        flex: 1,
+        minWidth: 0
     },
     refreshButton: {
-        padding: 14,
+        width: 48,
+        height: 48,
+        alignItems: "center",
+        justifyContent: "center",
+        backgroundColor: "#1D1D1D",
         borderWidth: 1,
         borderColor: Colors.border,
-        borderRadius: 4
+        borderRadius: 6
+    },
+    disabled: {
+        opacity: 0.5
     },
     filters: {
         gap: 10
@@ -165,9 +174,11 @@ const styles = StyleSheet.create({
     filter: {
         borderWidth: 1,
         borderColor: Colors.border,
-        borderRadius: 4,
+        borderRadius: 6,
+        backgroundColor: "#1D1D1D",
         paddingHorizontal: 18,
-        paddingVertical: 10
+        minHeight: 44,
+        justifyContent: "center"
     },
     activeFilter: {
         backgroundColor: Colors.primary,
@@ -175,21 +186,37 @@ const styles = StyleSheet.create({
     },
     filterText: {
         fontFamily: Fonts.medium,
-        fontSize: 12,
+        fontSize: 13,
         color: Colors.textSecondary
     },
     activeText: {
         color: Colors.secondary
     },
+    sectionHeader: {
+        flexDirection: "row",
+        flexWrap: "wrap",
+        alignItems: "center",
+        justifyContent: "space-between",
+        gap: 8
+    },
     heading: {
         fontFamily: Fonts.headingBold,
-        fontSize: 24,
+        fontSize: 22,
+        color: Colors.primary
+    },
+    clearButton: {
+        minHeight: 44,
+        justifyContent: "center"
+    },
+    link: {
+        fontFamily: Fonts.medium,
+        fontSize: 12,
         color: Colors.primary
     },
     grid: {
         flexDirection: "row",
         flexWrap: "wrap",
         columnGap: "2%",
-        rowGap: 20
+        rowGap: 16
     }
 })

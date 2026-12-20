@@ -103,12 +103,12 @@ export default function ManageOrderDetails() {
         <AdminPage title="Order Details" description="View order information and manage its progress.">
 
             <View style={styles.row}>
-                <Pressable style={styles.backButton} onPress={() => router.replace("/manageOrders")} disabled={loading}>
+                <Pressable style={styles.backButton} onPress={() => router.replace("/manageOrders")} disabled={loading} accessibilityRole="button">
                     <ArrowLeft size={20} color={Colors.primary} />
                     <Text style={styles.link}>Back to Orders</Text>
                 </Pressable>
 
-                <Pressable onPress={loadOrder} disabled={loading || fetching} accessibilityLabel="Refresh order">
+                <Pressable style={[styles.refreshButton, (loading || fetching) && styles.disabled]} onPress={loadOrder} disabled={loading || fetching} accessibilityRole="button" accessibilityLabel="Refresh order">
                     <RefreshCw size={22} color={Colors.primary} />
                 </Pressable>
             </View>
@@ -118,15 +118,12 @@ export default function ManageOrderDetails() {
 
             {/* error state */}
             {!fetching && fetchError !== "" && (
-                <EmptyState icon={<ReceiptText size={42} color={Colors.primary} />} title="Unable to Load Order"
-                    description={fetchError} buttonTitle="Try Again" onPress={loadOrder} />
+                <EmptyState icon={<ReceiptText size={42} color={Colors.primary} />} title="Unable to Load Order" description={fetchError} buttonTitle="Try Again" onPress={loadOrder} />
             )}
 
             {/* missing order */}
             {!fetching && !fetchError && !order && (
-                <EmptyState icon={<ReceiptText size={42} color={Colors.primary} />} title="Order Not Found"
-                    description="The selected order could not be found."
-                    buttonTitle="Back to Orders" onPress={() => router.replace("/manageOrders")} />
+                <EmptyState icon={<ReceiptText size={42} color={Colors.primary} />} title="Order Not Found" description="The selected order could not be found." buttonTitle="Back to Orders" onPress={() => router.replace("/manageOrders")} />
             )}
 
             {!fetching && !fetchError && order && (
@@ -138,7 +135,7 @@ export default function ManageOrderDetails() {
                     {/* order heading */}
                     <View style={styles.header}>
                         <Text style={styles.heading}>Order #{order.id}</Text>
-                        <Text style={styles.description}>{new Date(order.created_at).toLocaleString("en-ZA")}</Text>
+                        <Text style={styles.description}>{new Date(order.created_at).toLocaleString("en-ZA", { day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" })}</Text>
                     </View>
 
                     <View style={[styles.layout, isDesktop && styles.desktopLayout]}>
@@ -155,15 +152,43 @@ export default function ManageOrderDetails() {
                                 <OrderProgress status={order.status} />
                             </View>
 
+                            {/* order management */}
+                            <View style={styles.section}>
+                                <Text style={styles.sectionTitle}>Manage Order</Text>
+
+                                {canUpdate && (
+                                    <Button title={getOrderAction(order.status)} onPress={() => setSelectedStatus(nextStatus)} disabled={loading} />
+                                )}
+
+                                {canCancel && (
+                                    <Button title="Cancel Order" outlined onPress={() => setSelectedStatus("cancelled")} disabled={loading} />
+                                )}
+
+                                {order.payment_status !== "paid" && order.status === "pending" && (
+                                    <Text style={styles.description}>Payment must be verified before confirming this order.</Text>
+                                )}
+
+                                {order.status === "delivered" && (
+                                    <Text style={styles.success}>This order has been delivered successfully.</Text>
+                                )}
+
+                                {order.status === "cancelled" && (
+                                    <Text style={styles.error}>This order has been cancelled.</Text>
+                                )}
+                            </View>
+
                             {/* delivery information */}
                             <View style={styles.section}>
                                 <Text style={styles.sectionTitle}>Delivery Information</Text>
 
-                                <Text style={styles.label}>Delivery Address</Text>
-                                <Text style={styles.description}>{order.delivery_address}</Text>
-
-                                <Text style={styles.label}>Contact Number</Text>
-                                <Text style={styles.description}>{order.phone_number}</Text>
+                                <View style={styles.field}>
+                                    <Text style={styles.label}>Delivery Address</Text>
+                                    <Text style={styles.fieldValue}>{order.delivery_address}</Text>
+                                </View>
+                                <View style={styles.field}>
+                                    <Text style={styles.label}>Contact Number</Text>
+                                    <Text style={styles.fieldValue}>{order.phone_number}</Text>
+                                </View>
                             </View>
 
                             {/* ordered meals */}
@@ -171,12 +196,11 @@ export default function ManageOrderDetails() {
                                 <Text style={styles.sectionTitle}>Ordered Items</Text>
 
                                 {items.length === 0 && (
-                                    <EmptyState icon={<ReceiptText size={42} color={Colors.primary} />} title="No Order Items"
-                                        description="There are no items associated with this order." />
+                                    <EmptyState icon={<ReceiptText size={42} color={Colors.primary} />} title="No Order Items" description="There are no items associated with this order." />
                                 )}
 
-                                {items.map(item => (
-                                    <View key={item.id} style={styles.item}>
+                                {items.map((item, index) => (
+                                    <View key={item.id} style={[styles.item, index < items.length - 1 && styles.itemDivider]}>
 
                                         <View style={styles.row}>
                                             <Text style={styles.itemName}>{item.quantity} × {item.item_name}</Text>
@@ -230,40 +254,13 @@ export default function ManageOrderDetails() {
                                 </View>
                             </View>
 
-                            {/* order management */}
-                            <View style={styles.section}>
-                                <Text style={styles.sectionTitle}>Manage Order</Text>
-
-                                {canUpdate && (
-                                    <Button title={getOrderAction(order.status)} onPress={() => setSelectedStatus(nextStatus)} disabled={loading} />
-                                )}
-
-                                {canCancel && (
-                                    <Button title="Cancel Order" outlined onPress={() => setSelectedStatus("cancelled")} disabled={loading} />
-                                )}
-
-                                {order.payment_status !== "paid" && order.status === "pending" && (
-                                    <Text style={styles.description}>Payment must be verified before confirming this order.</Text>
-                                )}
-
-                                {order.status === "delivered" && (
-                                    <Text style={styles.success}>This order has been delivered successfully.</Text>
-                                )}
-
-                                {order.status === "cancelled" && (
-                                    <Text style={styles.error}>This order has been cancelled.</Text>
-                                )}
-                            </View>
-
                         </View>
 
                     </View>
                 </>
             )}
 
-            <ConfirmDialog visible={selectedStatus !== null} title="Update Order Status"
-                message={`Are you sure you want to change this order status to ${selectedStatus?.replaceAll("_", " ") || ""}?`}
-                onConfirm={updateStatus} onCancel={() => setSelectedStatus(null)} loading={loading} />
+            <ConfirmDialog visible={selectedStatus !== null} title={selectedStatus === "cancelled" ? "Cancel Order" : "Update Order Status"} message={selectedStatus === "cancelled" ? "Are you sure you want to cancel this order?" : `Are you sure you want to change this order status to ${selectedStatus?.replaceAll("_", " ") || ""}?`} onConfirm={updateStatus} onCancel={() => setSelectedStatus(null)} loading={loading} confirmTitle={selectedStatus === "cancelled" ? "Cancel Order" : "Update Status"} />
 
         </AdminPage>
     )
@@ -272,6 +269,7 @@ export default function ManageOrderDetails() {
 const styles = StyleSheet.create({
     row: {
         flexDirection: "row",
+        flexWrap: "wrap",
         alignItems: "center",
         justifyContent: "space-between",
         gap: 12
@@ -279,7 +277,21 @@ const styles = StyleSheet.create({
     backButton: {
         flexDirection: "row",
         alignItems: "center",
+        minHeight: 44,
         gap: 10
+    },
+    refreshButton: {
+        width: 44,
+        height: 44,
+        alignItems: "center",
+        justifyContent: "center",
+        backgroundColor: "#1D1D1D",
+        borderWidth: 1,
+        borderColor: Colors.border,
+        borderRadius: 6
+    },
+    disabled: {
+        opacity: 0.5
     },
     link: {
         fontFamily: Fonts.medium,
@@ -308,33 +320,46 @@ const styles = StyleSheet.create({
     },
     main: {
         flex: 1,
+        minWidth: 0,
         gap: 24
     },
     summary: {
         gap: 24
     },
     desktopSummary: {
-        width: 340
+        width: 360,
+        flexShrink: 0
     },
     section: {
+        backgroundColor: "#1D1D1D",
         borderWidth: 1,
         borderColor: Colors.border,
-        borderRadius: 6,
-        padding: 20,
-        gap: 18
+        borderRadius: 8,
+        padding: 18,
+        gap: 16
     },
     sectionTitle: {
         fontFamily: Fonts.headingBold,
         fontSize: 22,
         color: Colors.primary
     },
+    field: {
+        gap: 5
+    },
     label: {
         fontFamily: Fonts.medium,
-        fontSize: 13,
+        fontSize: 12,
+        color: Colors.textSecondary
+    },
+    fieldValue: {
+        fontFamily: Fonts.regular,
+        fontSize: 14,
         color: Colors.text
     },
     item: {
-        gap: 10,
+        gap: 6
+    },
+    itemDivider: {
         borderBottomWidth: 1,
         borderBottomColor: Colors.border,
         paddingBottom: 16

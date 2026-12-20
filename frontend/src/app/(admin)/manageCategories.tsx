@@ -200,34 +200,33 @@ export default function ManageCategories() {
     )
 
     return (
-        <AdminPage title="Category Management" description="Create, update and organise your restaurant menu categories.">
+        <AdminPage title="Category Management" description="Create, update and organise your restaurant menu categories." scrollToTop={showForm}>
 
             {/* loading state */}
             {fetching && <LoadingState message="Loading categories..." />}
 
             {/* error state */}
             {!fetching && fetchError !== "" && (
-                <EmptyState icon={<Layers size={42} color={Colors.primary} />} title="Unable to Load Categories"
-                    description={fetchError} buttonTitle="Try Again" onPress={loadData} />
+                <EmptyState icon={<Layers size={42} color={Colors.primary} />} title="Unable to Load Categories" description={fetchError} buttonTitle="Try Again" onPress={loadData} />
             )}
 
             {/* restaurant required */}
             {!fetching && !fetchError && !restaurantId && (
-                <EmptyState icon={<Store size={42} color={Colors.primary} />} title="No Restaurant Yet"
-                    description="Create your restaurant before adding menu categories."
-                    buttonTitle="Manage Restaurant" onPress={() => router.push("/manageRestaurant")} />
+                <EmptyState icon={<Store size={42} color={Colors.primary} />} title="No Restaurant Yet" description="Create your restaurant before adding menu categories." buttonTitle="Manage Restaurant" onPress={() => router.push("/manageRestaurant")} />
             )}
 
             {!fetching && !fetchError && restaurantId !== null && (
                 <>
                     {/* search and add category */}
-                    <View style={styles.toolbar}>
-                        <View style={styles.search}>
-                            <Input label="Search Categories" placeholder="Search by name..." value={search} onChangeText={setSearch} />
-                        </View>
+                    {!showForm && (
+                        <View style={styles.toolbar}>
+                            <View style={styles.search}>
+                                <Input label="Search Categories" placeholder="Search by name..." value={search} onChangeText={setSearch} />
+                            </View>
 
-                        <Button title="Add Category" onPress={addCategory} disabled={loading || showForm} />
-                    </View>
+                            <Button title="Add Category" onPress={addCategory} disabled={loading} />
+                        </View>
+                    )}
 
                     {message !== "" && <Text style={styles.success}>{message}</Text>}
 
@@ -249,42 +248,40 @@ export default function ManageCategories() {
                         </View>
                     )}
 
-                    <Text style={styles.sectionTitle}>All Categories ({filteredCategories.length})</Text>
+                    {!showForm && (
+                        <>
+                            <Text style={styles.sectionTitle}>All Categories ({filteredCategories.length})</Text>
 
-                    {/* no categories available */}
-                    {categories.length === 0 && !showForm && (
-                        <EmptyState icon={<Layers size={42} color={Colors.primary} />} title="No Categories Yet"
-                            description="Create your first category to start organising your restaurant menu."
-                            buttonTitle="Add Category" onPress={addCategory} />
-                    )}
+                            {/* no categories available */}
+                            {categories.length === 0 && (
+                                <EmptyState icon={<Layers size={42} color={Colors.primary} />} title="No Categories Yet" description="Create your first category to start organising your restaurant menu." buttonTitle="Add Category" onPress={addCategory} />
+                            )}
 
-                    {/* no matching search results */}
-                    {categories.length > 0 && filteredCategories.length === 0 && (
-                        <EmptyState icon={<Search size={42} color={Colors.primary} />} title="No Categories Found"
-                            description="No categories match your search. Try searching for a different name."
-                            buttonTitle="Clear Search" onPress={() => setSearch("")} />
-                    )}
+                            {/* no matching search results */}
+                            {categories.length > 0 && filteredCategories.length === 0 && (
+                                <EmptyState icon={<Search size={42} color={Colors.primary} />} title="No Categories Found" description="No categories match your search. Try searching for a different name." buttonTitle="Clear Search" onPress={() => setSearch("")} />
+                            )}
 
-                    {/* available categories */}
-                    {filteredCategories.length > 0 && (
-                        <View style={styles.grid}>
-                            {filteredCategories.map(category => (
-                                <View key={category.id} style={{ width: isDesktop ? "32%" : width >= 600 ? "49%" : "100%" }}>
-                                    <AdminCategoryCard category={category} onEdit={() => {
-                                        if (!loading && !showForm) editCategory(category)
-                                    }} onDelete={() => {
-                                        if (!loading && !showForm) setDeletingCategory(category)
-                                    }} />
+                            {/* available categories */}
+                            {filteredCategories.length > 0 && (
+                                <View style={styles.grid}>
+                                    {filteredCategories.map(category => (
+                                        <View key={category.id} style={{ width: isDesktop ? "32%" : width >= 720 ? "49%" : "100%" }}>
+                                            <AdminCategoryCard category={category} onEdit={() => {
+                                                if (!loading && !showForm) editCategory(category)
+                                            }} onDelete={() => {
+                                                if (!loading && !showForm) setDeletingCategory(category)
+                                            }} />
+                                        </View>
+                                    ))}
                                 </View>
-                            ))}
-                        </View>
+                            )}
+                        </>
                     )}
                 </>
             )}
 
-            <ConfirmDialog visible={deletingCategory !== null} title="Delete Category"
-                message={`Are you sure you want to delete ${deletingCategory?.name || "this category"}?`}
-                onConfirm={deleteSelectedCategory} onCancel={() => setDeletingCategory(null)} loading={loading} />
+            <ConfirmDialog visible={deletingCategory !== null} title="Delete Category" message={`Are you sure you want to delete ${deletingCategory?.name || "this category"}?`} onConfirm={deleteSelectedCategory} onCancel={() => setDeletingCategory(null)} loading={loading} />
 
         </AdminPage>
     )
@@ -302,24 +299,25 @@ const styles = StyleSheet.create({
         minWidth: 180
     },
     form: {
+        backgroundColor: "#1D1D1D",
         width: "100%",
         maxWidth: 650,
         borderWidth: 1,
         borderColor: Colors.border,
-        borderRadius: 6,
-        padding: 20,
-        gap: 18
+        borderRadius: 8,
+        padding: 18,
+        gap: 16
     },
     sectionTitle: {
         fontFamily: Fonts.headingBold,
-        fontSize: 24,
+        fontSize: 22,
         color: Colors.primary
     },
     grid: {
         flexDirection: "row",
         flexWrap: "wrap",
         columnGap: "2%",
-        rowGap: 20
+        rowGap: 16
     },
     error: {
         fontFamily: Fonts.regular,

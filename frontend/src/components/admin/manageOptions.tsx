@@ -218,27 +218,28 @@ export const ManageOptions = ({ type }: ManageOptionsProps) => {
     )
 
     return (
-        <AdminPage title={`${label}s Management`} description={isSide ? "Manage sides included with restaurant meals." : "Manage additional meal options and drinks."}>
+        <AdminPage title={`${label}s Management`} description={isSide ? "Manage sides included with restaurant meals." : "Manage additional meal options and drinks."} scrollToTop={showForm}>
 
             {/* loading state */}
             {fetching && <LoadingState message={`Loading ${type}...`} />}
 
             {/* error state */}
             {!fetching && fetchError !== "" && (
-                <EmptyState icon={<OptionIcon size={42} color={Colors.primary} />} title={`Unable to Load ${label}s`}
-                    description={fetchError} buttonTitle="Try Again" onPress={loadOptions} />
+                <EmptyState icon={<OptionIcon size={42} color={Colors.primary} />} title={`Unable to Load ${label}s`} description={fetchError} buttonTitle="Try Again" onPress={loadOptions} />
             )}
 
             {!fetching && !fetchError && (
                 <>
                     {/* search and add option */}
-                    <View style={styles.toolbar}>
-                        <View style={styles.search}>
-                            <Input label={`Search ${label}s`} placeholder="Search by name..." value={search} onChangeText={setSearch} />
-                        </View>
+                    {!showForm && (
+                        <View style={styles.toolbar}>
+                            <View style={styles.search}>
+                                <Input label={`Search ${label}s`} placeholder="Search by name..." value={search} onChangeText={setSearch} />
+                            </View>
 
-                        <Button title={`Add ${label}`} onPress={addForm} disabled={loading || showForm} />
-                    </View>
+                            <Button title={`Add ${label}`} onPress={addForm} disabled={loading} />
+                        </View>
+                    )}
 
                     {message !== "" && <Text style={styles.success}>{message}</Text>}
 
@@ -268,39 +269,37 @@ export const ManageOptions = ({ type }: ManageOptionsProps) => {
                         </View>
                     )}
 
-                    <Text style={styles.heading}>All {label}s ({filteredOptions.length})</Text>
+                    {!showForm && (
+                        <>
+                            <Text style={styles.heading}>All {label}s ({filteredOptions.length})</Text>
 
-                    {/* no sides or extras available */}
-                    {options.length === 0 && !showForm && (
-                        <EmptyState icon={<OptionIcon size={42} color={Colors.primary} />} title={`No ${label}s Yet`}
-                            description={`Add your first ${label.toLowerCase()} to start customising restaurant meals.`}
-                            buttonTitle={`Add ${label}`} onPress={addForm} />
-                    )}
+                            {/* no sides or extras available */}
+                            {options.length === 0 && (
+                                <EmptyState icon={<OptionIcon size={42} color={Colors.primary} />} title={`No ${label}s Yet`} description={`Add your first ${label.toLowerCase()} to start customising restaurant meals.`} buttonTitle={`Add ${label}`} onPress={addForm} />
+                            )}
 
-                    {/* no matching search results */}
-                    {options.length > 0 && filteredOptions.length === 0 && (
-                        <EmptyState icon={<Search size={42} color={Colors.primary} />} title={`No ${label}s Found`}
-                            description={`No ${type} match your search. Try searching for a different name.`}
-                            buttonTitle="Clear Search" onPress={() => setSearch("")} />
-                    )}
+                            {/* no matching search results */}
+                            {options.length > 0 && filteredOptions.length === 0 && (
+                                <EmptyState icon={<Search size={42} color={Colors.primary} />} title={`No ${label}s Found`} description={`No ${type} match your search. Try searching for a different name.`} buttonTitle="Clear Search" onPress={() => setSearch("")} />
+                            )}
 
-                    {/* available sides or extras */}
-                    {filteredOptions.length > 0 && (
-                        <View style={styles.grid}>
-                            {filteredOptions.map(option => (
-                                <View key={option.id} style={{ width: width >= 1200 ? "32%" : width >= 600 ? "49%" : "100%" }}>
-                                    <AdminOptionCard option={option} onEdit={() => editForm(option)} onDelete={() => setDeletingOption(option)}
-                                        onAvailabilityChange={value => availability(option.id, value)} disabled={loading || showForm} />
+                            {/* available sides or extras */}
+                            {filteredOptions.length > 0 && (
+                                <View style={styles.grid}>
+                                    {filteredOptions.map(option => (
+                                        <View key={option.id} style={{ width: width >= 1200 ? "32%" : width >= 720 ? "49%" : "100%" }}>
+                                            <AdminOptionCard option={option} onEdit={() => editForm(option)} onDelete={() => setDeletingOption(option)}
+                                                onAvailabilityChange={value => availability(option.id, value)} disabled={loading} />
+                                        </View>
+                                    ))}
                                 </View>
-                            ))}
-                        </View>
+                            )}
+                        </>
                     )}
                 </>
             )}
 
-            <ConfirmDialog visible={deletingOption !== null} title={`Delete ${label}`}
-                message={`Are you sure you want to delete ${deletingOption?.name || "this option"}?`}
-                onConfirm={deleteSidesExtras} onCancel={() => setDeletingOption(null)} loading={loading} />
+            <ConfirmDialog visible={deletingOption !== null} title={`Delete ${label}`} message={`Are you sure you want to delete ${deletingOption?.name || "this option"}?`} onConfirm={deleteSidesExtras} onCancel={() => setDeletingOption(null)} loading={loading} />
 
         </AdminPage>
     )
@@ -318,17 +317,18 @@ const styles = StyleSheet.create({
         minWidth: 180
     },
     form: {
+        backgroundColor: "#1D1D1D",
         width: "100%",
         maxWidth: 550,
         borderWidth: 1,
         borderColor: Colors.border,
-        borderRadius: 6,
-        padding: 20,
-        gap: 18
+        borderRadius: 8,
+        padding: 18,
+        gap: 16
     },
     heading: {
         fontFamily: Fonts.headingBold,
-        fontSize: 24,
+        fontSize: 22,
         color: Colors.primary
     },
     description: {
@@ -340,7 +340,7 @@ const styles = StyleSheet.create({
         flexDirection: "row",
         flexWrap: "wrap",
         columnGap: "2%",
-        rowGap: 20
+        rowGap: 16
     },
     error: {
         fontFamily: Fonts.regular,

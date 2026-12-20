@@ -140,7 +140,7 @@ export default function ManageMenuOptions() {
     return (
         <AdminPage title="Manage Meal Options" description="Assign sides and extras to the selected menu item.">
 
-            <Pressable style={styles.backButton} onPress={() => router.replace("/manageMenu")} disabled={loading}>
+            <Pressable style={styles.backButton} onPress={() => router.replace("/manageMenu")} disabled={loading} accessibilityRole="button">
                 <ArrowLeft size={20} color={Colors.primary} />
                 <Text style={styles.link}>Back to Menu Management</Text>
             </Pressable>
@@ -150,15 +150,12 @@ export default function ManageMenuOptions() {
 
             {/* error state */}
             {!fetching && fetchError !== "" && (
-                <EmptyState icon={<Utensils size={42} color={Colors.primary} />} title="Unable to Load Meal Options"
-                    description={fetchError} buttonTitle="Try Again" onPress={loadData} />
+                <EmptyState icon={<Utensils size={42} color={Colors.primary} />} title="Unable to Load Meal Options" description={fetchError} buttonTitle="Try Again" onPress={loadData} />
             )}
 
             {/* missing menu item */}
             {!fetching && !fetchError && !menuItem && (
-                <EmptyState icon={<Utensils size={42} color={Colors.primary} />} title="Menu Item Not Found"
-                    description="The selected menu item could not be found."
-                    buttonTitle="Back to Menu" onPress={() => router.replace("/manageMenu")} />
+                <EmptyState icon={<Utensils size={42} color={Colors.primary} />} title="Menu Item Not Found" description="The selected menu item could not be found." buttonTitle="Back to Menu" onPress={() => router.replace("/manageMenu")} />
             )}
 
             {!fetching && !fetchError && menuItem && (
@@ -173,15 +170,15 @@ export default function ManageMenuOptions() {
 
                         {/* assign sides */}
                         <View style={styles.section}>
-                            <Text style={styles.sectionTitle}>Sides</Text>
+                            <View style={styles.sectionHeader}>
+                                <Text style={styles.sectionTitle}>Sides</Text>
+                                <Text style={styles.count}>{assignedSides.length} assigned</Text>
+                            </View>
                             <Text style={styles.description}>Select the sides customers can choose with this meal.</Text>
-                            <Text style={styles.description}>Assigned: {assignedSides.length}</Text>
 
                             {/* no sides available */}
                             {sides.length === 0 && (
-                                <EmptyState icon={<Salad size={42} color={Colors.primary} />} title="No Sides Yet"
-                                    description="Create sides before assigning them to this meal."
-                                    buttonTitle="Manage Sides" onPress={() => router.push("/manageSides")} />
+                                <EmptyState icon={<Salad size={42} color={Colors.primary} />} title="No Sides Yet" description="Create sides before assigning them to this meal." buttonTitle="Manage Sides" onPress={() => router.push("/manageSides")} />
                             )}
 
                             {sides.map(side => {
@@ -190,7 +187,7 @@ export default function ManageMenuOptions() {
 
                                 return (
                                     <Pressable key={side.id} style={[styles.option, selected && styles.selectedOption]}
-                                        onPress={() => handleSide(side.id)} disabled={loading}>
+                                        onPress={() => handleSide(side.id)} disabled={loading} accessibilityRole="checkbox" accessibilityState={{ checked: selected, disabled: loading }}>
 
                                         <View style={styles.optionDetails}>
                                             <Text style={styles.optionName}>{side.name}</Text>
@@ -210,15 +207,15 @@ export default function ManageMenuOptions() {
 
                         {/* assign extras */}
                         <View style={styles.section}>
-                            <Text style={styles.sectionTitle}>Extras</Text>
+                            <View style={styles.sectionHeader}>
+                                <Text style={styles.sectionTitle}>Extras</Text>
+                                <Text style={styles.count}>{assignedExtras.length} assigned</Text>
+                            </View>
                             <Text style={styles.description}>Select additional options and drinks for this meal.</Text>
-                            <Text style={styles.description}>Assigned: {assignedExtras.length}</Text>
 
                             {/* no extras available */}
                             {extras.length === 0 && (
-                                <EmptyState icon={<PlusCircle size={42} color={Colors.primary} />} title="No Extras Yet"
-                                    description="Create extras before assigning them to this meal."
-                                    buttonTitle="Manage Extras" onPress={() => router.push("/manageExtras")} />
+                                <EmptyState icon={<PlusCircle size={42} color={Colors.primary} />} title="No Extras Yet" description="Create extras before assigning them to this meal." buttonTitle="Manage Extras" onPress={() => router.push("/manageExtras")} />
                             )}
 
                             {extras.map(extra => {
@@ -227,7 +224,7 @@ export default function ManageMenuOptions() {
 
                                 return (
                                     <Pressable key={extra.id} style={[styles.option, selected && styles.selectedOption]}
-                                        onPress={() => handleExtra(extra.id)} disabled={loading}>
+                                        onPress={() => handleExtra(extra.id)} disabled={loading} accessibilityRole="checkbox" accessibilityState={{ checked: selected, disabled: loading }}>
 
                                         <View style={styles.optionDetails}>
                                             <Text style={styles.optionName}>{extra.name}</Text>
@@ -257,6 +254,8 @@ const styles = StyleSheet.create({
     backButton: {
         flexDirection: "row",
         alignItems: "center",
+        minHeight: 44,
+        alignSelf: "flex-start",
         gap: 10
     },
     link: {
@@ -278,15 +277,29 @@ const styles = StyleSheet.create({
     },
     section: {
         flex: 1,
+        minWidth: 0,
+        backgroundColor: "#1D1D1D",
         borderWidth: 1,
         borderColor: Colors.border,
-        borderRadius: 6,
-        padding: 20,
+        borderRadius: 8,
+        padding: 16,
         gap: 16
+    },
+    sectionHeader: {
+        flexDirection: "row",
+        alignItems: "center",
+        justifyContent: "space-between",
+        flexWrap: "wrap",
+        gap: 10
+    },
+    count: {
+        fontFamily: Fonts.medium,
+        fontSize: 12,
+        color: Colors.primary
     },
     sectionTitle: {
         fontFamily: Fonts.headingBold,
-        fontSize: 24,
+        fontSize: 22,
         color: Colors.primary
     },
     description: {
@@ -300,11 +313,14 @@ const styles = StyleSheet.create({
         justifyContent: "space-between",
         borderWidth: 1,
         borderColor: Colors.border,
-        borderRadius: 4,
-        padding: 14,
+        borderRadius: 6,
+        backgroundColor: Colors.background,
+        minHeight: 56,
+        padding: 12,
         gap: 12
     },
     selectedOption: {
+        backgroundColor: "#292520",
         borderColor: Colors.primary
     },
     optionDetails: {
