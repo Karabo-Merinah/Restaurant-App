@@ -1,4 +1,4 @@
-import { View, Text, Pressable, StyleSheet } from "react-native"
+import { View, Text, Pressable, StyleSheet, useWindowDimensions } from "react-native"
 import { Menu } from "lucide-react-native"
 import { useSelector } from "react-redux"
 import { RootState } from "@/store/store"
@@ -12,27 +12,31 @@ interface AdminHeaderProps {
 
 export const AdminHeader = ({ isDesktop, onOpenMenu }: AdminHeaderProps) => {
 
+    const { width } = useWindowDimensions()
     const user = useSelector((state: RootState) => state.auth.user)
+
+    const showDetails = width >= 480
 
     return (
         <View style={styles.container}>
             <View style={styles.left}>
                 {!isDesktop && (
-                    <Pressable onPress={onOpenMenu}>
-                        <Menu size={26} color={Colors.primary} />
+                    <Pressable style={({ pressed }) => [styles.menuButton, pressed && styles.pressed]} onPress={onOpenMenu} accessibilityRole="button" accessibilityLabel="Open navigation menu">
+                        <Menu size={24} color={Colors.primary} />
                     </Pressable>
                 )}
                 <Text style={styles.heading}>Admin Portal</Text>
             </View>
+
             <View style={styles.profile}>
-                <View style={styles.details}>
-                    <Text style={styles.name}>{user?.first_name} {user?.last_name}</Text>
-                    <Text style={styles.role}>Administrator</Text>
-                </View>
-                <View style={styles.avatar}>
-                    <Text style={styles.initials}>
-                        {user?.first_name.charAt(0).toUpperCase()}{user?.last_name.charAt(0).toUpperCase()}
-                    </Text>
+                {showDetails && (
+                    <View style={styles.details}>
+                        <Text style={styles.name} numberOfLines={1}>{user?.first_name} {user?.last_name}</Text>
+                        <Text style={styles.role}>Administrator</Text>
+                    </View>
+                )}
+                <View style={styles.avatar} accessible accessibilityLabel={`${user?.first_name || ""} ${user?.last_name || ""}, Administrator`}>
+                    <Text style={styles.initials}>{user?.first_name?.charAt(0).toUpperCase()}{user?.last_name?.charAt(0).toUpperCase()}</Text>
                 </View>
             </View>
         </View>
@@ -41,18 +45,27 @@ export const AdminHeader = ({ isDesktop, onOpenMenu }: AdminHeaderProps) => {
 
 const styles = StyleSheet.create({
     container: {
+        minHeight: 72,
         flexDirection: "row",
         justifyContent: "space-between",
         alignItems: "center",
-        paddingHorizontal: 24,
-        paddingVertical: 18,
+        paddingHorizontal: 20,
+        paddingVertical: 12,
+        backgroundColor: Colors.background,
         borderBottomWidth: 1,
-        borderBottomColor: Colors.border
+        borderBottomColor: Colors.border,
+        gap: 12
     },
     left: {
         flexDirection: "row",
         alignItems: "center",
-        gap: 14
+        gap: 8
+    },
+    menuButton: {
+        width: 44,
+        height: 44,
+        alignItems: "center",
+        justifyContent: "center"
     },
     heading: {
         fontFamily: Fonts.headingBold,
@@ -60,11 +73,13 @@ const styles = StyleSheet.create({
         color: Colors.primary
     },
     profile: {
+        flexShrink: 1,
         flexDirection: "row",
         alignItems: "center",
         gap: 12
     },
     details: {
+        flexShrink: 1,
         alignItems: "flex-end",
         gap: 3
     },
@@ -75,13 +90,13 @@ const styles = StyleSheet.create({
     },
     role: {
         fontFamily: Fonts.regular,
-        fontSize: 10,
+        fontSize: 11,
         color: Colors.textSecondary
     },
     avatar: {
-        width: 40,
-        height: 40,
-        borderRadius: 20,
+        width: 42,
+        height: 42,
+        borderRadius: 21,
         backgroundColor: Colors.primary,
         alignItems: "center",
         justifyContent: "center"
@@ -90,5 +105,8 @@ const styles = StyleSheet.create({
         fontFamily: Fonts.semiBold,
         fontSize: 14,
         color: Colors.secondary
+    },
+    pressed: {
+        opacity: 0.7
     }
 })

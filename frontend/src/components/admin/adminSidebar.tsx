@@ -9,7 +9,6 @@ import { logout } from "@/features/auth/authSlice"
 import { useState } from "react"
 import { ConfirmDialog } from "@/components/admin/confirmDialog"
 
-
 const navigation = [
     { name: "Dashboard", route: "/dashboard", icon: LayoutDashboard },
     { name: "Restaurant", route: "/manageRestaurant", icon: Store },
@@ -44,26 +43,26 @@ export const AdminSidebar = ({ onClose }: AdminSidebarProps) => {
                 <Text style={styles.logo}>Terra & Thyme</Text>
                 <Text style={styles.subtitle}>Admin Portal</Text>
             </View>
+
             <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.navigation}>
-                <Text style={styles.label}>MANAGEMENT</Text>
                 {navigation.map(item => {
                     const Icon = item.icon
                     const active = pathname === item.route || (item.route === "/manageMenu" && pathname === "/manageMenuOptions") || (item.route === "/manageOrders" && pathname === "/manageOrderDetails")
+
                     return (
-                        <Pressable key={item.name} style={[styles.navItem, active && styles.activeItem]} onPress={() => {
+                        <Pressable key={item.name} style={({ pressed }) => [styles.navItem, active && styles.activeItem, pressed && styles.pressed]} onPress={() => {
                             router.replace(item.route)
                             onClose?.()
-                        }}>
-                            <Icon size={21} color={active ? Colors.secondary : Colors.textSecondary} />
+                        }} accessibilityRole="link" accessibilityState={{ selected: active }}>
+                            <Icon size={20} color={active ? Colors.secondary : Colors.textSecondary} />
                             <Text style={[styles.navText, active && styles.activeText]}>{item.name}</Text>
                         </Pressable>
                     )
                 })}
-
             </ScrollView>
 
-            <Pressable style={styles.logout} onPress={() => setShowLogoutDialog(true)}>
-                <LogOut size={21} color={Colors.error} />
+            <Pressable style={({ pressed }) => [styles.logout, pressed && styles.pressed]} onPress={() => setShowLogoutDialog(true)} accessibilityRole="button">
+                <LogOut size={20} color={Colors.errorText} />
                 <Text style={styles.logoutText}>Sign Out</Text>
             </Pressable>
 
@@ -82,16 +81,19 @@ const styles = StyleSheet.create({
         backgroundColor: Colors.background,
         borderRightWidth: 1,
         borderRightColor: Colors.border,
-        padding: 20,
-        gap: 30
+        padding: 16,
+        gap: 24
     },
     brand: {
-        paddingVertical: 16,
+        paddingHorizontal: 8,
+        paddingVertical: 18,
+        borderBottomWidth: 1,
+        borderBottomColor: Colors.border,
         gap: 6
     },
     logo: {
         fontFamily: Fonts.headingBold,
-        fontSize: 25,
+        fontSize: 24,
         color: Colors.primary
     },
     subtitle: {
@@ -100,19 +102,15 @@ const styles = StyleSheet.create({
         color: Colors.textSecondary
     },
     navigation: {
-        gap: 8
-    },
-    label: {
-        fontFamily: Fonts.medium,
-        fontSize: 10,
-        color: Colors.textSecondary,
-        marginBottom: 10
+        gap: 6
     },
     navItem: {
+        minHeight: 48,
         flexDirection: "row",
         alignItems: "center",
-        padding: 14,
-        borderRadius: 4,
+        paddingHorizontal: 14,
+        paddingVertical: 12,
+        borderRadius: 6,
         gap: 12
     },
     activeItem: {
@@ -124,9 +122,11 @@ const styles = StyleSheet.create({
         color: Colors.textSecondary
     },
     activeText: {
-        color: Colors.secondary
+        color: Colors.secondary,
+        fontFamily: Fonts.semiBold
     },
     logout: {
+        minHeight: 48,
         flexDirection: "row",
         alignItems: "center",
         gap: 12,
@@ -137,6 +137,9 @@ const styles = StyleSheet.create({
     logoutText: {
         fontFamily: Fonts.medium,
         fontSize: 13,
-        color: Colors.error
+        color: Colors.errorText
+    },
+    pressed: {
+        opacity: 0.7
     }
 })
