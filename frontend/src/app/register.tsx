@@ -1,6 +1,6 @@
 import { View, Text, StyleSheet, Pressable } from "react-native"
 import { useState } from "react"
-import { useRouter } from "expo-router"
+import { useRouter, useLocalSearchParams } from "expo-router"
 import { useDispatch } from "react-redux"
 import { AuthLayout } from "@/components/auth/authLayout"
 import { Input } from "@/components/input"
@@ -13,7 +13,7 @@ import { saveToken } from "@/utils/tokenStorage"
 import { getErrorMessage } from "@/utils/errorHandler"
 import { setUser } from "@/features/auth/authSlice"
 import { PasswordRequirements } from "@/components/auth/passwordRequirements"
-import { useLocalSearchParams } from "expo-router"
+
 export default function Register() {
 
     const router = useRouter()
@@ -22,6 +22,7 @@ export default function Register() {
     const [loading, setLoading] = useState(false)
     const [error, setError] = useState("")
     const [passwordFocused, setPasswordFocused] = useState(false)
+
     const [form, setForm] = useState<RegisterUser>({
         first_name: "",
         last_name: "",
@@ -40,10 +41,12 @@ export default function Register() {
     // register user
     const register = async () => {
         setError("")
+
         if (!form.first_name.trim() || !form.last_name.trim() || !form.email.trim() || !form.phone_number.trim() || !form.address.trim() || !form.password || !form.confirm_password) {
             setError("Please complete all fields.")
             return
         }
+
         if (form.password !== form.confirm_password) {
             setError("Passwords do not match.")
             return
@@ -60,15 +63,18 @@ export default function Register() {
                 phone_number: form.phone_number.trim(),
                 address: form.address.trim()
             })
+
             // save token and registered user
             await saveToken(response.token)
             dispatch(setUser(response.user))
+
             // redirect the customer after registration
             if (redirect === "checkout") {
                 router.replace({ pathname: "/paymentMethods", params: { setup: "true", redirect: "checkout" } })
             } else {
                 router.replace("/home")
             }
+
         } catch (error) {
             setError(getErrorMessage(error))
         } finally {
@@ -77,52 +83,47 @@ export default function Register() {
     }
 
     return (
-       <AuthLayout compact>
-            {/* welcome message */}
+        <AuthLayout compact>
             <View style={styles.header}>
                 <Text style={styles.heading}>Join our table.</Text>
-                <Text style={styles.description}>
-                    Create your account to get started.
-                </Text>
+                <Text style={styles.description}>Create your account to get started.</Text>
             </View>
+
             {/* registration form */}
             <View style={styles.form}>
-
                 <Input label="First name" placeholder="Enter your first name" value={form.first_name} onChangeText={value => changeFields("first_name", value)} autoCapitalize="words" />
                 <Input label="Last name" placeholder="Enter your last name" value={form.last_name} onChangeText={value => changeFields("last_name", value)} autoCapitalize="words" />
-                <Input label="Email address" placeholder="format: example@gmail.com" value={form.email} onChangeText={value => changeFields("email", value)} keyboardType="email-address" autoCapitalize="none" autoCorrect={false} />
+                <Input label="Email address" placeholder="example@gmail.com" value={form.email} onChangeText={value => changeFields("email", value)} keyboardType="email-address" autoCapitalize="none" autoCorrect={false} />
                 <Input label="Phone number" placeholder="0123456789" value={form.phone_number} onChangeText={value => changeFields("phone_number", value)} keyboardType="phone-pad" maxLength={10} />
-                <Input label="Address" placeholder="Enter your delivery address" value={form.address} onChangeText={value => changeFields("address", value)} />
+                <Input label="Delivery address" placeholder="Enter your delivery address" value={form.address} onChangeText={value => changeFields("address", value)} />
+
                 <View style={styles.passwordContainer}>
                     <Input label="Password" placeholder="Enter your password" value={form.password} onChangeText={value => changeFields("password", value)} password autoCapitalize="none" onFocus={() => setPasswordFocused(true)} onBlur={() => setPasswordFocused(false)} />
-
                     {passwordFocused && <PasswordRequirements />}
                 </View>
+
                 <Input label="Confirm password" placeholder="Confirm your password" value={form.confirm_password} onChangeText={value => changeFields("confirm_password", value)} password autoCapitalize="none" />
-                {error ? (
-                    <Text style={styles.error}>{error}</Text>
-                ) : null}
+
+                {error ? <Text style={styles.error}>{error}</Text> : null}
 
                 <View style={styles.buttonContainer}>
                     <Button title="Create Account" onPress={register} loading={loading} disabled={loading} />
                 </View>
-
             </View>
 
             {/* login link */}
             <View style={styles.footer}>
-                <Text style={styles.footerText}> Already have an account?</Text>
-                <Pressable onPress={() => {
+                <Text style={styles.footerText}>Already have an account?</Text>
+                <Pressable style={styles.linkButton} onPress={() => {
                     if (redirect === "checkout") {
                         router.replace({ pathname: "/login", params: { redirect: "checkout" } })
                     } else {
                         router.replace("/login")
                     }
-                }}>
+                }} accessibilityRole="link">
                     <Text style={styles.link}>Sign In</Text>
                 </Pressable>
             </View>
-
         </AuthLayout>
     )
 }
@@ -133,16 +134,18 @@ const styles = StyleSheet.create({
     },
     heading: {
         fontFamily: Fonts.headingBold,
-        fontSize: 36,
+        fontSize: 32,
+        lineHeight: 42,
         color: Colors.primary
     },
     description: {
         fontFamily: Fonts.regular,
         fontSize: 14,
+        lineHeight: 22,
         color: Colors.textSecondary
     },
     form: {
-        gap: 12
+        gap: 14
     },
     passwordContainer: {
         gap: 8
@@ -153,7 +156,8 @@ const styles = StyleSheet.create({
     error: {
         fontFamily: Fonts.regular,
         fontSize: 12,
-        color: Colors.error
+        lineHeight: 20,
+        color: Colors.errorText
     },
     footer: {
         flexDirection: "row",
@@ -166,6 +170,10 @@ const styles = StyleSheet.create({
         fontFamily: Fonts.regular,
         fontSize: 13,
         color: Colors.textSecondary
+    },
+    linkButton: {
+        minHeight: 44,
+        justifyContent: "center"
     },
     link: {
         fontFamily: Fonts.medium,

@@ -29,14 +29,16 @@ export default function Login() {
             setError("Please enter your email and password.")
             return
         }
+
         try {
             setLoading(true)
-            const response = await loginUser({
-                email: email.trim().toLowerCase(), password
-            })
+
+            const response = await loginUser({ email: email.trim().toLowerCase(), password })
+
             // save token and user details
             await saveToken(response.token)
             dispatch(setUser(response.user))
+
             // redirect the user after login
             if (response.user.role === "admin") {
                 router.replace("/dashboard")
@@ -45,6 +47,7 @@ export default function Login() {
             } else {
                 router.replace("/home")
             }
+
         } catch (error) {
             setError(getErrorMessage(error))
         } finally {
@@ -56,27 +59,29 @@ export default function Login() {
         <AuthLayout>
             <View style={styles.header}>
                 <Text style={styles.heading}>Welcome back.</Text>
-                <Text style={styles.description}> Sign in to your account. </Text>
+                <Text style={styles.description}>Sign in to your account.</Text>
             </View>
+
             <View style={styles.form}>
-                <Input label="Email address" placeholder="format: example@gmail.com" value={email} onChangeText={setEmail} keyboardType="email-address" autoCapitalize="none" autoCorrect={false} />
+                <Input label="Email address" placeholder="example@gmail.com" value={email} onChangeText={setEmail} keyboardType="email-address" autoCapitalize="none" autoCorrect={false} />
                 <Input label="Password" placeholder="Enter your password" value={password} onChangeText={setPassword} password autoCapitalize="none" />
-                {error ? (
-                    <Text style={styles.error}>{error}</Text>
-                ) : null}
+
+                {error ? <Text style={styles.error}>{error}</Text> : null}
+
                 <View style={styles.buttonContainer}>
                     <Button title="Sign In" onPress={login} loading={loading} disabled={loading} />
                 </View>
             </View>
+
             <View style={styles.footer}>
                 <Text style={styles.footerText}>Don't have an account?</Text>
-                <Pressable onPress={() => {
+                <Pressable style={styles.linkButton} onPress={() => {
                     if (redirect === "checkout") {
                         router.push({ pathname: "/register", params: { redirect: "checkout" } })
                     } else {
                         router.push("/register")
                     }
-                }}>
+                }} accessibilityRole="link">
                     <Text style={styles.link}>Create an account</Text>
                 </Pressable>
             </View>
@@ -90,16 +95,18 @@ const styles = StyleSheet.create({
     },
     heading: {
         fontFamily: Fonts.headingBold,
-        fontSize: 36,
+        fontSize: 32,
+        lineHeight: 42,
         color: Colors.primary
     },
     description: {
         fontFamily: Fonts.regular,
         fontSize: 14,
+        lineHeight: 22,
         color: Colors.textSecondary
     },
     form: {
-        gap: 20
+        gap: 18
     },
     buttonContainer: {
         marginTop: 8
@@ -107,7 +114,8 @@ const styles = StyleSheet.create({
     error: {
         fontFamily: Fonts.regular,
         fontSize: 12,
-        color: Colors.error
+        lineHeight: 20,
+        color: Colors.errorText
     },
     footer: {
         flexDirection: "row",
@@ -120,6 +128,10 @@ const styles = StyleSheet.create({
         fontFamily: Fonts.regular,
         fontSize: 13,
         color: Colors.textSecondary
+    },
+    linkButton: {
+        minHeight: 44,
+        justifyContent: "center"
     },
     link: {
         fontFamily: Fonts.medium,

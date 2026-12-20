@@ -14,16 +14,20 @@ interface AuthLayoutProps {
 export const AuthLayout = ({ children, compact = false }: AuthLayoutProps) => {
 
     const router = useRouter()
+
     return (
         <SafeAreaView style={styles.container}>
             <KeyboardAvoidingView style={styles.container} behavior={Platform.OS === "ios" ? "padding" : undefined}>
                 <ScrollView contentContainerStyle={[styles.scrollContent, compact && styles.compactScrollContent]} showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled">
                     <View style={[styles.content, compact && styles.compactContent]}>
-                        {/* back button */}
-                        <Pressable style={styles.backButton} accessibilityLabel="Go back" onPress={() => router.canGoBack() ? router.back() : router.replace("/")}>
-                            <ArrowLeft size={26} color={Colors.primary} />
-                        </Pressable>
-                        <Logo />
+
+                        <View style={styles.brand}>
+                            <Pressable style={({ pressed }) => [styles.backButton, pressed && styles.pressed]} accessibilityRole="button" accessibilityLabel="Go back" hitSlop={4} onPress={() => router.canGoBack() ? router.back() : router.replace("/")}>
+                                <ArrowLeft size={24} color={Colors.primary} />
+                            </Pressable>
+                            <Logo />
+                        </View>
+
                         {children}
 
                     </View>
@@ -46,10 +50,7 @@ const styles = StyleSheet.create({
     },
     compactScrollContent: {
         justifyContent: "flex-start",
-        paddingVertical: 12
-    },
-    compactContent: {
-        gap: 12
+        paddingVertical: 8
     },
     content: {
         width: "100%",
@@ -57,8 +58,20 @@ const styles = StyleSheet.create({
         alignSelf: "center",
         gap: 24
     },
+    compactContent: {
+        gap: 14
+    },
+    brand: {
+        gap: 4
+    },
     backButton: {
+        width: 40,
+        height: 40,
         alignSelf: "flex-start",
-        padding: 4
+        justifyContent: "center",
+        alignItems: "center"
+    },
+    pressed: {
+        opacity: 0.7
     }
 })
