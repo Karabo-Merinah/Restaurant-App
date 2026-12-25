@@ -6,7 +6,7 @@ Terra & Thyme is a full-stack restaurant ordering application built with React N
 
 - [Figma Design and Prototype](https://www.figma.com/design/n3ErcBOcG6hqOFfkp0uI2P/Restaurant_app)
 - [User Flow](https://www.figma.com/board/lrqxp2fOpnm8UROdrvkK4k/restaurant_app_userflow)
-- [Apk download](https://drive.google.com/file/d/1HiJBF20FaycVYnTjTJAA40YgmG6bNZGQ/view?usp=drive_link)
+- [Apk download](https://drive.google.com/drive/folders/1B4WUNKUtfM0_gUqmXHHyu0c7RSCp4Irq?usp=sharing)
 
 
 ## Customer Features
