@@ -1,7 +1,7 @@
 import { View, Text, StyleSheet, ScrollView, Image, TextInput, Pressable, useWindowDimensions } from "react-native"
 import { useState, useEffect } from "react"
 import { useRouter } from "expo-router"
-import { Search, ArrowUpRight, Utensils, Layers } from "lucide-react-native"
+import { Search, X, Utensils, Layers } from "lucide-react-native"
 import { Colors } from "@/constants/colors"
 import { Fonts } from "@/constants/fonts"
 import { CategoryCard } from "@/components/customer/categoryCard"
@@ -28,6 +28,7 @@ export default function Home() {
     const [error, setError] = useState("")
 
     const isDesktop = width >= 1000
+    const cardWidth = isDesktop ? "23.5%" : width >= 720 ? "32%" : width >= 360 ? "49%" : "100%"
 
     // get restaurant, categories and menu items
     const loadData = async () => {
@@ -77,11 +78,7 @@ export default function Home() {
     if (error) {
         return (
             <View style={styles.center}>
-                <EmptyState icon={<Utensils size={42} color={Colors.primary} />} title="Unable to Load Menu"
-                    description={error}
-                    buttonTitle="Try Again"
-                    onPress={loadData}
-                />
+                <EmptyState icon={<Utensils size={42} color={Colors.primary} />} title="Unable to Load Menu" description={error} buttonTitle="Try Again" onPress={loadData} />
             </View>
         )
     }
@@ -92,25 +89,27 @@ export default function Home() {
 
                 {/* welcome section */}
                 <View style={styles.welcome}>
-                    <Text style={styles.eyebrow}>WELCOME TO TERRA & THYME</Text>
-                    <Text style={[styles.heading, isDesktop && styles.desktopHeading]}>Discover your next favourite.</Text>
-                    <Text style={styles.description}>Exceptional flavours, thoughtfully prepared for you.</Text>
+                    <Text style={[styles.heading, isDesktop && styles.desktopHeading]}>What are you craving?</Text>
                 </View>
 
                 {/* search bar */}
                 <View style={styles.searchContainer}>
                     <Search size={21} color={Colors.textSecondary} />
-                    <TextInput style={styles.searchInput} placeholder="Search for your favourite dish..." placeholderTextColor={Colors.textSecondary} value={search} onChangeText={setSearch} />
+                    <TextInput style={styles.searchInput} accessibilityLabel="Search menu" placeholder="Search for a dish..." placeholderTextColor={Colors.textSecondary} value={search} onChangeText={setSearch} />
+                    {search !== "" && (
+                        <Pressable style={styles.clearButton} accessibilityRole="button" accessibilityLabel="Clear search" onPress={() => setSearch("")}>
+                            <X size={18} color={Colors.textSecondary} />
+                        </Pressable>
+                    )}
                 </View>
 
                 {!search.trim() && (
                     <>
                         <View style={styles.banner}>
-                            <Image source={restaurant?.image_url ? { uri: restaurant.image_url } : require("../../../assets/images/food-spread.jpg")} style={[styles.bannerImage, isDesktop && styles.desktopBanner]} resizeMode="cover"/>
-                            <View style={styles.overlay}>
-                                <Text style={styles.bannerTitle}>A Taste Beyond the Ordinary.</Text>
-                                <Text style={styles.bannerDescription}>Discover something delicious today.</Text>
-                                <Pressable style={styles.bannerButton} onPress={() => router.push("/menu")}>
+                            <Image source={restaurant?.image_url ? { uri: restaurant.image_url } : require("../../../assets/images/food-spread.jpg")} style={[styles.bannerImage, isDesktop && styles.desktopBanner]} resizeMode="cover" />
+                            <View style={[styles.overlay, isDesktop && styles.desktopOverlay]}>
+                                <Text style={styles.bannerTitle}>A taste beyond the ordinary.</Text>
+                                <Pressable accessibilityRole="button" style={styles.bannerButton} onPress={() => router.push("/menu")}>
                                     <Text style={styles.bannerButtonText}>Explore Menu</Text>
                                 </Pressable>
                             </View>
@@ -119,14 +118,13 @@ export default function Home() {
                         {/* explore categories */}
                         <View style={styles.section}>
                             <View style={styles.sectionHeader}>
-                                <Text style={styles.sectionTitle}>Explore Categories</Text>
+                                <Text style={styles.sectionTitle}>Categories</Text>
                                 <Pressable onPress={() => router.push("/menu")}>
                                     <Text style={styles.link}>View all</Text>
                                 </Pressable>
                             </View>
                             {categories.length === 0 ? (
-                                <EmptyState icon={<Layers size={42} color={Colors.primary} />} title="No Categories Available" description="Our food categories will appear here once they are available."
-                                />
+                                <EmptyState icon={<Layers size={42} color={Colors.primary} />} title="No Categories Available" description="Our food categories will appear here once they are available." />
                             ) : (
                                 <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.categories}>
                                     {categories.map(category => (
@@ -141,7 +139,7 @@ export default function Home() {
                 {/* discover dishes */}
                 <View style={styles.section}>
                     <View style={styles.sectionHeader}>
-                        <Text style={styles.sectionTitle}>{search.trim() ? "Search Results" : "Discover Our Dishes"}</Text>
+                        <Text style={styles.sectionTitle}>{search.trim() ? "Search Results" : "Discover our dishes"}</Text>
 
                         {!search.trim() && (
                             <Pressable onPress={() => router.push("/menu")}>
@@ -151,26 +149,18 @@ export default function Home() {
                     </View>
                     {/* empty search results */}
                     {filteredItems.length === 0 && search.trim() !== "" && (
-                        <EmptyState icon={<Search size={42} color={Colors.primary} />} title="No Meals Found"
-                            description="We couldn't find any dishes matching your search. Try searching for something else."
-                            buttonTitle="Clear Search"
-                            onPress={() => setSearch("")}
-                        />
+                        <EmptyState icon={<Search size={42} color={Colors.primary} />} title="No Meals Found" description="Try searching for something else." buttonTitle="Clear Search" onPress={() => setSearch("")} />
                     )}
 
                     {/* empty menu */}
                     {filteredItems.length === 0 && search.trim() === "" && (
-                        <EmptyState icon={<Utensils size={42} color={Colors.primary} />} title="No Meals Available"
-                            description="Our menu is currently being updated. Please check again later."
-                            buttonTitle="Refresh Menu"
-                            onPress={loadData}
-                        />
+                        <EmptyState icon={<Utensils size={42} color={Colors.primary} />} title="No Meals Available" description="Our menu is currently being updated. Please check again later." buttonTitle="Refresh Menu" onPress={loadData} />
                     )}
                     {/* available menu items */}
                     {filteredItems.length > 0 && (
                         <View style={styles.foodGrid}>
                             {(search.trim() ? filteredItems : filteredItems.slice(0, 8)).map(item => (
-                                <View key={item.id} style={[styles.foodItem, { width: isDesktop ? "23.5%" : "48%" }]}>
+                                <View key={item.id} style={{ width: cardWidth }}>
                                     <FoodCard item={item} onPress={() => router.push({ pathname: "/foodDetails", params: { id: item.id } })} />
                                 </View>
                             ))}
@@ -192,34 +182,23 @@ const styles = StyleSheet.create({
         width: "100%",
         maxWidth: 1440,
         alignSelf: "center",
-        padding: 20,
-        gap: 28
+        padding: 16,
+        gap: 24
     },
     desktopContent: {
         paddingHorizontal: 48,
         paddingVertical: 32
     },
     welcome: {
-        gap: 10
-    },
-    eyebrow: {
-        fontFamily: Fonts.medium,
-        fontSize: 11,
-        letterSpacing: 2,
-        color: Colors.primary
+        gap: 6
     },
     heading: {
         fontFamily: Fonts.headingBold,
-        fontSize: 32,
+        fontSize: 30,
         color: Colors.primary
     },
     desktopHeading: {
-        fontSize: 48
-    },
-    description: {
-        fontFamily: Fonts.regular,
-        fontSize: 13,
-        color: Colors.textSecondary
+        fontSize: 42
     },
     searchContainer: {
         flexDirection: "row",
@@ -227,23 +206,30 @@ const styles = StyleSheet.create({
         gap: 12,
         borderWidth: 1,
         borderColor: Colors.border,
-        borderRadius: 4,
+        borderRadius: 8,
+        backgroundColor: "#1D1D1D",
         paddingHorizontal: 14
     },
     searchInput: {
         flex: 1,
-        paddingVertical: 14,
+        minHeight: 48,
         fontFamily: Fonts.regular,
         fontSize: 13,
         color: Colors.text
     },
+    clearButton: {
+        minWidth: 44,
+        minHeight: 44,
+        alignItems: "center",
+        justifyContent: "center"
+    },
     banner: {
-        borderRadius: 6,
+        borderRadius: 10,
         overflow: "hidden"
     },
     bannerImage: {
         width: "100%",
-        height: 260
+        height: 300
     },
     desktopBanner: {
         height: 380
@@ -254,30 +240,30 @@ const styles = StyleSheet.create({
         bottom: 0,
         left: 0,
         right: 0,
-        backgroundColor: "rgba(0,0,0,0.55)",
-        justifyContent: "center",
+        backgroundColor: "rgba(0, 0, 0, 0.40)",
+        justifyContent: "flex-end",
         alignItems: "flex-start",
         padding: 24,
-        gap: 14
+        gap: 16
+    },
+    desktopOverlay: {
+        padding: 40
     },
     bannerTitle: {
         fontFamily: Fonts.headingBold,
-        fontSize: 30,
-        color: Colors.primary,
-        maxWidth: 350
-    },
-    bannerDescription: {
-        fontFamily: Fonts.regular,
-        fontSize: 13,
-        color: Colors.white
+        fontSize: 28,
+        lineHeight: 36,
+        color: Colors.white,
+        maxWidth: 360
     },
     bannerButton: {
         flexDirection: "row",
         alignItems: "center",
         backgroundColor: Colors.primary,
         paddingHorizontal: 18,
-        paddingVertical: 12,
-        borderRadius: 4,
+        minHeight: 44,
+        justifyContent: "center",
+        borderRadius: 6,
         gap: 10
     },
     bannerButtonText: {
@@ -311,11 +297,8 @@ const styles = StyleSheet.create({
     foodGrid: {
         flexDirection: "row",
         flexWrap: "wrap",
-        justifyContent: "space-between",
-        rowGap: 18
-    },
-    foodItem: {
-        marginBottom: 4
+        columnGap: "2%",
+        rowGap: 16
     },
     center: {
         flex: 1,

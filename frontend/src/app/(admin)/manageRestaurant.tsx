@@ -166,15 +166,12 @@ export default function ManageRestaurant() {
 
             {/* error state */}
             {!fetching && fetchError !== "" && (
-                <EmptyState icon={<Store size={42} color={Colors.primary} />} title="Unable to Load Restaurant"
-                    description={fetchError} buttonTitle="Try Again" onPress={loadRestaurant} />
+                <EmptyState icon={<Store size={42} color={Colors.primary} />} title="Unable to Load Restaurant" description={fetchError} buttonTitle="Try Again" onPress={loadRestaurant} />
             )}
 
             {/* no restaurant available */}
             {!fetching && !fetchError && !restaurant && !showForm && (
-                <EmptyState icon={<Store size={42} color={Colors.primary} />} title="No Restaurant Yet"
-                    description="Create your restaurant to start managing its information, menu and operating hours."
-                    buttonTitle="Create Restaurant" onPress={addRestaurant} />
+                <EmptyState icon={<Store size={42} color={Colors.primary} />} title="No Restaurant Yet" description="Create your restaurant to start managing its information, menu and operating hours." buttonTitle="Create Restaurant" onPress={addRestaurant} />
             )}
 
             {/* restaurant information form */}
@@ -183,7 +180,6 @@ export default function ManageRestaurant() {
 
                     {/* restaurant image */}
                     <View style={styles.imageSection}>
-                        <Text style={styles.sectionTitle}>Restaurant Image</Text>
                         <AdminImagePicker image={selectedImage?.uri || restaurant?.image_url || ""} onSelect={setSelectedImage} />
                     </View>
 
@@ -191,27 +187,31 @@ export default function ManageRestaurant() {
                     <View style={styles.formSection}>
                         <Text style={styles.sectionTitle}>Restaurant Information</Text>
 
-                        <Input label="Restaurant Name" value={form.name} onChangeText={value => changeForm("name", value)} />
-                        <Input label="Description" value={form.description} onChangeText={value => changeForm("description", value)} multiline />
-                        <Input label="Address" value={form.address} onChangeText={value => changeForm("address", value)} />
-                        <Input label="Contact Number" value={form.phone_number} onChangeText={value => changeForm("phone_number", value)} keyboardType="phone-pad" />
-                        <Input label="Email Address" value={form.email} onChangeText={value => changeForm("email", value)} keyboardType="email-address" autoCapitalize="none" />
+                        <Input label="Restaurant Name" value={form.name} onChangeText={value => changeForm("name", value)} editable={!loading} />
+                        <Input label="Description" value={form.description} onChangeText={value => changeForm("description", value)} multiline editable={!loading} />
+                        <Input label="Address" value={form.address} onChangeText={value => changeForm("address", value)} editable={!loading} />
+                        <Input label="Contact Number" value={form.phone_number} onChangeText={value => changeForm("phone_number", value)} keyboardType="phone-pad" editable={!loading} />
+                        <Input label="Email Address" value={form.email} onChangeText={value => changeForm("email", value)} keyboardType="email-address" autoCapitalize="none" editable={!loading} />
 
                         {/* operating hours */}
-                        <Text style={styles.sectionTitle}>Operating Hours</Text>
-
-                        <Input label="Opening Time" placeholder="08:00" value={form.opening_time} onChangeText={value => changeForm("opening_time", value)} />
-                        <Input label="Closing Time" placeholder="22:00" value={form.closing_time} onChangeText={value => changeForm("closing_time", value)} />
+                        <View style={styles.hoursSection}>
+                            <Text style={styles.sectionTitle}>Operating Hours</Text>
+                            <View style={styles.hours}>
+                                <View style={styles.timeInput}>
+                                    <Input label="Opening Time" placeholder="08:00" value={form.opening_time} onChangeText={value => changeForm("opening_time", value)} editable={!loading} />
+                                </View>
+                                <View style={styles.timeInput}>
+                                    <Input label="Closing Time" placeholder="22:00" value={form.closing_time} onChangeText={value => changeForm("closing_time", value)} editable={!loading} />
+                                </View>
+                            </View>
+                        </View>
 
                         {error !== "" && <Text style={styles.error}>{error}</Text>}
-
                         {message !== "" && <Text style={styles.success}>{message}</Text>}
 
                         <Button title={restaurant ? "Save Changes" : "Create Restaurant"} onPress={saveDetails} loading={loading} disabled={loading || fetching} />
 
-                        {!restaurant && (
-                            <Button title="Cancel" outlined onPress={() => setShowForm(false)} disabled={loading} />
-                        )}
+                        {!restaurant && <Button title="Cancel" outlined onPress={() => setShowForm(false)} disabled={loading} />}
                     </View>
 
                 </View>
@@ -231,24 +231,42 @@ const styles = StyleSheet.create({
     },
     imageSection: {
         flex: 1,
+        minWidth: 0,
+        backgroundColor: "#1D1D1D",
         borderWidth: 1,
         borderColor: Colors.border,
-        borderRadius: 6,
-        padding: 20,
-        gap: 20
+        borderRadius: 8,
+        padding: 16
     },
     formSection: {
         flex: 2,
+        minWidth: 0,
+        backgroundColor: "#1D1D1D",
         borderWidth: 1,
         borderColor: Colors.border,
-        borderRadius: 6,
-        padding: 20,
-        gap: 18
+        borderRadius: 8,
+        padding: 18,
+        gap: 16
     },
     sectionTitle: {
         fontFamily: Fonts.headingBold,
         fontSize: 22,
         color: Colors.primary
+    },
+    hoursSection: {
+        borderTopWidth: 1,
+        borderTopColor: Colors.border,
+        paddingTop: 16,
+        gap: 14
+    },
+    hours: {
+        flexDirection: "row",
+        flexWrap: "wrap",
+        gap: 12
+    },
+    timeInput: {
+        flex: 1,
+        minWidth: 120
     },
     error: {
         fontFamily: Fonts.regular,

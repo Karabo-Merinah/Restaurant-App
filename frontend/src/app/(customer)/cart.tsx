@@ -34,43 +34,37 @@ export default function Cart() {
 
     return (
         <ScrollView style={styles.container} showsVerticalScrollIndicator={false}>
-            <View style={styles.content}>
-                <Pressable style={styles.backButton} onPress={() => router.push("/menu")}>
+            <View style={[styles.content, isDesktop && styles.desktopContent]}>
+                <Pressable style={styles.backButton} onPress={() => router.push("/menu")} accessibilityRole="button">
                     <ArrowLeft size={20} color={Colors.primary} />
                     <Text style={styles.link}>Continue Shopping</Text>
                 </Pressable>
                 <View style={styles.header}>
-                    <Text style={styles.heading}>Your Cart</Text>
-                    <Text style={styles.description}>Review your selected meals before placing your order.</Text>
+                    <Text style={[styles.heading, isDesktop && styles.desktopHeading]}>Your Cart</Text>
+                    {items.length > 0 && <Text style={styles.description}>{itemCount} {itemCount === 1 ? "item" : "items"} in your cart</Text>}
                 </View>
+
                 {/* empty cart */}
                 {items.length === 0 ? (
-                    <EmptyState icon={<ShoppingBag size={42} color={Colors.primary} />} title="Your Cart Is Empty"
-                        description="Discover our menu and add your favourite meals."
-                        buttonTitle="Explore Menu"
-                        onPress={() => router.push("/menu")}
-                    />
+                    <EmptyState icon={<ShoppingBag size={42} color={Colors.primary} />} title="Your Cart Is Empty" description="Discover our menu and add your favourite meals." buttonTitle="Explore Menu" onPress={() => router.push("/menu")} />
                 ) : (
                     <View style={[styles.layout, isDesktop && styles.desktopLayout]}>
+
                         {/* selected cart items */}
                         <View style={styles.itemsSection}>
                             <View style={styles.row}>
-                                <Text style={styles.sectionTitle}>Selected Items ({itemCount})</Text>
-                                <Pressable style={styles.clearButton} onPress={() => dispatch(clearCart())}>
+                                <Text style={styles.sectionTitle}>Selected Items</Text>
+                                <Pressable style={styles.clearButton} onPress={() => dispatch(clearCart())} accessibilityRole="button">
                                     <Trash2 size={18} color={Colors.error} />
                                     <Text style={styles.clearText}>Clear Cart</Text>
                                 </Pressable>
                             </View>
 
                             {items.map(item => (
-                                <CartItem  key={item.id} item={item}
-                                    onIncrease={() => dispatch(increaseQuantity(item.id))}
-                                    onDecrease={() => dispatch(decreaseQuantity(item.id))}
-                                    onRemove={() => dispatch(removeItem(item.id))}
-                                    onEdit={() => router.push({ pathname: "/foodDetails", params: { id: item.menu_item_id, cartItemId: item.id } })}
-                                />
+                                <CartItem key={item.id} item={item} onIncrease={() => dispatch(increaseQuantity(item.id))} onDecrease={() => dispatch(decreaseQuantity(item.id))} onRemove={() => dispatch(removeItem(item.id))} onEdit={() => router.push({ pathname: "/foodDetails", params: { id: item.menu_item_id, cartItemId: item.id } })} />
                             ))}
                         </View>
+
                         {/* order summary */}
                         <View style={[styles.summary, isDesktop && styles.desktopSummary]}>
                             <Text style={styles.sectionTitle}>Order Summary</Text>
@@ -80,12 +74,8 @@ export default function Cart() {
                                 <Text style={styles.value}>{itemCount}</Text>
                             </View>
                             <View style={styles.row}>
-                                <Text style={styles.description}>Subtotal</Text>
-                                <Text style={styles.value}>R{subtotal.toFixed(2)}</Text>
-                            </View>
-                            <View style={styles.row}>
                                 <Text style={styles.description}>Delivery Fee</Text>
-                                <Text style={styles.description}>Calculated at checkout</Text>
+                                <Text style={styles.deliveryNote}>Calculated at checkout</Text>
                             </View>
                             <View style={styles.divider} />
                             <View style={styles.row}>
@@ -93,11 +83,8 @@ export default function Cart() {
                                 <Text style={styles.total}>R{subtotal.toFixed(2)}</Text>
                             </View>
                             <Button title={user ? "Proceed to Checkout" : "Sign In to Checkout"} onPress={checkout} />
-                            <Button title="Continue Shopping" outlined onPress={() => router.push("/menu")} />
 
-                            {!user && (
-                                <Text style={styles.notice}>Please sign in or create an account to place your order.</Text>
-                            )}
+                            {!user && <Text style={styles.notice}>Sign in or create an account to place your order.</Text>}
                         </View>
                     </View>
                 )}
@@ -116,13 +103,18 @@ const styles = StyleSheet.create({
         width: "100%",
         maxWidth: 1440,
         alignSelf: "center",
-        padding: 24,
+        padding: 16,
         gap: 24
+    },
+    desktopContent: {
+        paddingHorizontal: 48,
+        paddingVertical: 32
     },
     backButton: {
         flexDirection: "row",
         alignItems: "center",
         gap: 10,
+        minHeight: 44,
         alignSelf: "flex-start"
     },
     link: {
@@ -131,12 +123,15 @@ const styles = StyleSheet.create({
         color: Colors.primary
     },
     header: {
-        gap: 8
+        gap: 6
     },
     heading: {
         fontFamily: Fonts.headingBold,
-        fontSize: 36,
+        fontSize: 34,
         color: Colors.primary
+    },
+    desktopHeading: {
+        fontSize: 42
     },
     description: {
         fontFamily: Fonts.regular,
@@ -148,16 +143,19 @@ const styles = StyleSheet.create({
     },
     desktopLayout: {
         flexDirection: "row",
-        alignItems: "flex-start"
+        alignItems: "flex-start",
+        gap: 32
     },
     itemsSection: {
         flex: 1,
-        gap: 18
+        minWidth: 0,
+        gap: 16
     },
     row: {
         flexDirection: "row",
         alignItems: "center",
         justifyContent: "space-between",
+        flexWrap: "wrap",
         gap: 10
     },
     sectionTitle: {
@@ -168,6 +166,7 @@ const styles = StyleSheet.create({
     clearButton: {
         flexDirection: "row",
         alignItems: "center",
+        minHeight: 44,
         gap: 8
     },
     clearText: {
@@ -176,14 +175,16 @@ const styles = StyleSheet.create({
         color: Colors.error
     },
     summary: {
+        backgroundColor: "#1D1D1D",
         borderWidth: 1,
         borderColor: Colors.border,
-        borderRadius: 6,
-        padding: 20,
-        gap: 20
+        borderRadius: 8,
+        padding: 18,
+        gap: 18
     },
     desktopSummary: {
-        width: 360
+        width: 360,
+        flexShrink: 0
     },
     divider: {
         height: 1,
@@ -193,6 +194,13 @@ const styles = StyleSheet.create({
         fontFamily: Fonts.medium,
         fontSize: 14,
         color: Colors.text
+    },
+    deliveryNote: {
+        flexShrink: 1,
+        fontFamily: Fonts.regular,
+        fontSize: 12,
+        color: Colors.textSecondary,
+        textAlign: "right"
     },
     total: {
         fontFamily: Fonts.semiBold,

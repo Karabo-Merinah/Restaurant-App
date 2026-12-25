@@ -8,6 +8,7 @@ interface ImagePickerProps {
     image: string
     onSelect: (image: ImagePicker.ImagePickerAsset) => void
 }
+
 export const AdminImagePicker = ({ image, onSelect }: ImagePickerProps) => {
 
     // select an image from the device
@@ -26,32 +27,29 @@ export const AdminImagePicker = ({ image, onSelect }: ImagePickerProps) => {
     return (
         <View style={styles.container}>
             <Text style={styles.label}>Image</Text>
-            <Pressable style={styles.imageContainer} onPress={handleSelectImage}>
-
+            <Pressable style={({ pressed }) => [styles.imageContainer, pressed && styles.pressed]} onPress={handleSelectImage} accessibilityRole="button" accessibilityLabel={image ? "Change image" : "Select an image"}>
                 {image ? (
-                    <Image source={{ uri: image }} style={styles.image} />
+                    <>
+                        <Image source={{ uri: image }} style={styles.image} resizeMode="cover" />
+                        <View style={styles.changeImage}>
+                            <ImagePlus size={18} color={Colors.primary} />
+                            <Text style={styles.link}>Change Image</Text>
+                        </View>
+                    </>
                 ) : (
                     <View style={styles.placeholder}>
-                        <ImagePlus size={32} color={Colors.primary} />
-                        <Text style={styles.description}>Select an image</Text>
+                        <ImagePlus size={30} color={Colors.primary} />
+                        <Text style={styles.link}>Select an image</Text>
                     </View>
                 )}
-
             </Pressable>
-
-            {image !== "" && (
-                <Pressable onPress={handleSelectImage}>
-                    <Text style={styles.link}>Change Image</Text>
-                </Pressable>
-            )}
-
         </View>
     )
 }
 
 const styles = StyleSheet.create({
     container: {
-        gap: 10
+        gap: 8
     },
     label: {
         fontFamily: Fonts.medium,
@@ -59,26 +57,35 @@ const styles = StyleSheet.create({
         color: Colors.primary
     },
     imageContainer: {
-        height: 220,
+        backgroundColor: "#1D1D1D",
         borderWidth: 1,
         borderColor: Colors.border,
-        borderRadius: 6,
+        borderRadius: 8,
         overflow: "hidden"
+    },
+    pressed: {
+        opacity: 0.8
     },
     image: {
         width: "100%",
-        height: "100%"
+        height: 220,
+        backgroundColor: Colors.border
     },
     placeholder: {
-        flex: 1,
+        minHeight: 180,
         alignItems: "center",
         justifyContent: "center",
-        gap: 12
+        gap: 12,
+        padding: 16
     },
-    description: {
-        fontFamily: Fonts.regular,
-        fontSize: 13,
-        color: Colors.textSecondary
+    changeImage: {
+        flexDirection: "row",
+        alignItems: "center",
+        justifyContent: "center",
+        minHeight: 48,
+        borderTopWidth: 1,
+        borderTopColor: Colors.border,
+        gap: 8
     },
     link: {
         fontFamily: Fonts.medium,

@@ -149,3 +149,6 @@ CREATE TABLE order_item_extras (
     extra_name VARCHAR(100) NOT NULL,
     price DECIMAL(10, 2) NOT NULL CHECK (price >= 0)
 );
+
+ALTER TABLE users ADD COLUMN google_sub VARCHAR(255) UNIQUE;
+ALTER TABLE users ALTER COLUMN password DROP NOT NULL;

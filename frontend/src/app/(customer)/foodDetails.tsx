@@ -42,37 +42,37 @@ export default function FoodDetails() {
 
     const isDesktop = width >= 1000
 
- // get food details, sides and extras
-const loadData = async () => {
-    try {
-        setLoading(true)
-        setError("")
+    // get food details, sides and extras
+    const loadData = async () => {
+        try {
+            setLoading(true)
+            setError("")
 
-        if (!id) {
-            setError("Meal not found.")
-            return
+            if (!id) {
+                setError("Meal not found.")
+                return
+            }
+
+            const itemResponse = await getMenuItemById(Number(id))
+            const sidesResponse = await getMenuItemSides(Number(id))
+            const extrasResponse = await getMenuItemExtras(Number(id))
+
+            setItem(itemResponse.menu_item)
+            setSides(sidesResponse)
+            setExtras(extrasResponse)
+
+            // restore available options when editing a cart item
+            if (editingItem) {
+                setSelectedSides(sidesResponse.filter((side: MenuOption) => editingItem.sides.some(savedSide => savedSide.id === side.id)).map((side: MenuOption) => side.id))
+                setSelectedExtras(extrasResponse.filter((extra: MenuOption) => editingItem.extras.some(savedExtra => savedExtra.id === extra.id)).map((extra: MenuOption) => extra.id))
+            }
+
+        } catch (error) {
+            setError(getErrorMessage(error))
+        } finally {
+            setLoading(false)
         }
-
-        const itemResponse = await getMenuItemById(Number(id))
-        const sidesResponse = await getMenuItemSides(Number(id))
-        const extrasResponse = await getMenuItemExtras(Number(id))
-
-        setItem(itemResponse.menu_item)
-        setSides(sidesResponse)
-        setExtras(extrasResponse)
-
-        // restore available options when editing a cart item
-        if (editingItem) {
-            setSelectedSides(sidesResponse.filter((side: MenuOption) => editingItem.sides.some(savedSide => savedSide.id === side.id)).map((side: MenuOption) => side.id))
-            setSelectedExtras(extrasResponse.filter((extra: MenuOption) => editingItem.extras.some(savedExtra => savedExtra.id === extra.id)).map((extra: MenuOption) => extra.id))
-        }
-
-    } catch (error) {
-        setError(getErrorMessage(error))
-    } finally {
-        setLoading(false)
     }
-}
 
     // reset or restore the selected food options
     useEffect(() => {
@@ -157,18 +157,16 @@ const loadData = async () => {
     if (error || !item) {
         return (
             <View style={styles.center}>
-                <EmptyState icon={<Utensils size={42} color={Colors.primary} />} title="Unable to Load Meal"
-                    description={error || "The selected meal could not be found."}
-                    buttonTitle="Back to Menu" onPress={() => router.replace("/menu")} />
+                <EmptyState icon={<Utensils size={42} color={Colors.primary} />} title="Unable to Load Meal" description={error || "The selected meal could not be found."} buttonTitle="Back to Menu" onPress={() => router.replace("/menu")} />
             </View>
         )
     }
 
     return (
         <ScrollView style={styles.container} showsVerticalScrollIndicator={false}>
-            <View style={styles.content}>
+            <View style={[styles.content, isDesktop && styles.desktopContent]}>
 
-                <Pressable style={styles.backButton} onPress={() => router.canGoBack() ? router.back() : router.replace("/menu")}>
+                <Pressable accessibilityRole="button" accessibilityLabel="Go back" style={styles.backButton} onPress={() => router.canGoBack() ? router.back() : router.replace("/menu")}>
                     <ArrowLeft size={22} color={Colors.primary} />
                     <Text style={styles.backText}>Back</Text>
                 </Pressable>
@@ -184,7 +182,7 @@ const loadData = async () => {
                         {/* food information */}
                         <View style={styles.section}>
                             <Text style={styles.category}>{item.category_name}</Text>
-                            <Text style={styles.heading}>{item.name}</Text>
+                            <Text style={[styles.heading, isDesktop && styles.desktopHeading]}>{item.name}</Text>
                             <Text style={styles.description}>{item.description}</Text>
                             <Text style={styles.price}>R{Number(item.price).toFixed(2)}</Text>
                         </View>
@@ -192,8 +190,11 @@ const loadData = async () => {
                         {/* sides */}
                         {sides.length > 0 && (
                             <View style={styles.section}>
-                                <Text style={styles.sectionTitle}>Choose Your Sides</Text>
-                                <Text style={styles.description}>Select up to 2 complimentary sides.</Text>
+                                <Text style={styles.sectionTitle}>Choose your sides</Text>
+                                <View style={styles.sectionHeader}>
+                                    <Text style={styles.description}>Choose up to 2 included sides.</Text>
+                                    <Text style={styles.selectionCount}>{selectedSides.length}/2</Text>
+                                </View>
 
                                 {sides.map(side => (
                                     <OptionSelector key={side.id} name={side.name} price={0} selected={selectedSides.includes(side.id)} onPress={() => toggleSide(side.id)} />
@@ -206,8 +207,8 @@ const loadData = async () => {
                         {/* extras */}
                         {extras.length > 0 && (
                             <View style={styles.section}>
-                                <Text style={styles.sectionTitle}>Add Extras</Text>
-                                <Text style={styles.description}>Customize your meal with additional options.</Text>
+                                <Text style={styles.sectionTitle}>Add extras</Text>
+                                <Text style={styles.description}>Optional additions to your meal.</Text>
 
                                 {extras.map(extra => (
                                     <OptionSelector key={extra.id} name={extra.name} price={Number(extra.price)} selected={selectedExtras.includes(extra.id)} onPress={() => toggleExtra(extra.id)} />
@@ -217,10 +218,9 @@ const loadData = async () => {
 
                         {/* special instructions */}
                         <View style={styles.section}>
-                            <Text style={styles.sectionTitle}>Special Instructions</Text>
-                            <Text style={styles.description}>Let us know how you would like your meal prepared.</Text>
-                            <TextInput style={styles.instructions} placeholder="e.g. No onions, sauce on the side..." placeholderTextColor={Colors.textSecondary}
-                                value={instructions} onChangeText={setInstructions} multiline />
+                            <Text style={styles.sectionTitle}>Special instructions</Text>
+                            <Text style={styles.description}>Optional</Text>
+                            <TextInput style={styles.instructions} accessibilityLabel="Special instructions" placeholder="e.g. No onions, sauce on the side..." placeholderTextColor={Colors.textSecondary} value={instructions} onChangeText={setInstructions} multiline />
                         </View>
 
                         {/* quantity */}
@@ -255,14 +255,19 @@ const styles = StyleSheet.create({
         width: "100%",
         maxWidth: 1440,
         alignSelf: "center",
-        padding: 24,
+        padding: 16,
         gap: 24
+    },
+    desktopContent: {
+        paddingHorizontal: 48,
+        paddingVertical: 32
     },
     backButton: {
         flexDirection: "row",
         alignItems: "center",
         gap: 10,
-        alignSelf: "flex-start"
+        alignSelf: "flex-start",
+        minHeight: 44
     },
     backText: {
         fontFamily: Fonts.medium,
@@ -283,11 +288,11 @@ const styles = StyleSheet.create({
     image: {
         width: "100%",
         height: 280,
-        borderRadius: 6,
+        borderRadius: 10,
         backgroundColor: Colors.border
     },
     desktopImage: {
-        height: 500
+        height: 480
     },
     details: {
         flex: 1,
@@ -305,7 +310,22 @@ const styles = StyleSheet.create({
     },
     heading: {
         fontFamily: Fonts.headingBold,
-        fontSize: 34,
+        fontSize: 30,
+        color: Colors.primary
+    },
+    desktopHeading: {
+        fontSize: 40
+    },
+    sectionHeader: {
+        flexDirection: "row",
+        justifyContent: "space-between",
+        alignItems: "center",
+        flexWrap: "wrap",
+        gap: 8
+    },
+    selectionCount: {
+        fontFamily: Fonts.medium,
+        fontSize: 12,
         color: Colors.primary
     },
     description: {
@@ -327,7 +347,8 @@ const styles = StyleSheet.create({
     instructions: {
         borderWidth: 1,
         borderColor: Colors.border,
-        borderRadius: 4,
+        borderRadius: 8,
+        backgroundColor: "#1D1D1D",
         padding: 14,
         minHeight: 100,
         textAlignVertical: "top",
@@ -336,9 +357,11 @@ const styles = StyleSheet.create({
         color: Colors.text
     },
     checkout: {
-        borderTopWidth: 1,
-        borderTopColor: Colors.border,
-        paddingTop: 20,
+        borderWidth: 1,
+        borderColor: Colors.border,
+        backgroundColor: "#1D1D1D",
+        borderRadius: 8,
+        padding: 18,
         gap: 18
     },
     totalRow: {

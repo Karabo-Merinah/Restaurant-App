@@ -15,23 +15,22 @@ export const OrderStatusChart = ({ data }: OrderStatusChartProps) => {
         <View style={styles.container}>
             <Text style={styles.heading}>Order Status</Text>
             <Text style={styles.description}>Distribution of customer orders</Text>
+
             {data.map(item => {
                 const percentage = totalOrders > 0 ? (Number(item.total_orders) / totalOrders) * 100 : 0
+
                 return (
                     <View key={item.status} style={styles.item}>
                         <View style={styles.row}>
                             <Text style={styles.label}>{item.status.replaceAll("_", " ")}</Text>
-                            <Text style={styles.count}>{item.total_orders}</Text>
+                            <Text style={styles.count}>{item.total_orders} ({percentage.toFixed(0)}%)</Text>
                         </View>
-
                         <View style={styles.track}>
                             <View style={[styles.bar, { width: `${percentage}%` }]} />
                         </View>
-
                     </View>
                 )
             })}
-
         </View>
     )
 }
@@ -39,11 +38,13 @@ export const OrderStatusChart = ({ data }: OrderStatusChartProps) => {
 const styles = StyleSheet.create({
     container: {
         flex: 1,
+        minWidth: 0,
+        backgroundColor: "#1D1D1D",
         borderWidth: 1,
         borderColor: Colors.border,
-        borderRadius: 6,
-        padding: 20,
-        gap: 16
+        borderRadius: 8,
+        padding: 18,
+        gap: 14
     },
     heading: {
         fontFamily: Fonts.headingBold,
@@ -60,7 +61,10 @@ const styles = StyleSheet.create({
     },
     row: {
         flexDirection: "row",
-        justifyContent: "space-between"
+        justifyContent: "space-between",
+        alignItems: "center",
+        flexWrap: "wrap",
+        gap: 6
     },
     label: {
         fontFamily: Fonts.regular,

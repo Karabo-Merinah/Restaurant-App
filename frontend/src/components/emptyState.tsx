@@ -20,7 +20,9 @@ export const EmptyState = ({ icon, title, description, buttonTitle, onPress }: E
             <Text style={styles.title}>{title}</Text>
             <Text style={styles.description}>{description}</Text>
             {buttonTitle && onPress ? (
-                <Button title={buttonTitle} onPress={onPress} />
+                <View style={styles.button}>
+                    <Button title={buttonTitle} onPress={onPress} />
+                </View>
             ) : null}
         </View>
     )
@@ -31,14 +33,15 @@ const styles = StyleSheet.create({
         width: "100%",
         alignItems: "center",
         justifyContent: "center",
-        paddingVertical: 50,
-        paddingHorizontal: 20,
-        gap: 16
+        paddingVertical: 32,
+        paddingHorizontal: 16,
+        gap: 12
     },
     icon: {
-        width: 100,
-        height: 100,
-        borderRadius: 50,
+        width: 76,
+        height: 76,
+        borderRadius: 38,
+        backgroundColor: "#1D1D1D",
         borderWidth: 1,
         borderColor: Colors.border,
         alignItems: "center",
@@ -46,7 +49,7 @@ const styles = StyleSheet.create({
     },
     title: {
         fontFamily: Fonts.headingBold,
-        fontSize: 26,
+        fontSize: 24,
         color: Colors.primary,
         textAlign: "center"
     },
@@ -57,5 +60,8 @@ const styles = StyleSheet.create({
         textAlign: "center",
         maxWidth: 350,
         lineHeight: 22
+    },
+    button: {
+        marginTop: 6
     }
 })

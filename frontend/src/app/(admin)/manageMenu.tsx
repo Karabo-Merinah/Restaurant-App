@@ -229,27 +229,26 @@ export default function ManageMenu() {
 
             {/* error state */}
             {!fetching && fetchError !== "" && (
-                <EmptyState icon={<Utensils size={42} color={Colors.primary} />} title="Unable to Load Menu Items"
-                    description={fetchError} buttonTitle="Try Again" onPress={loadData} />
+                <EmptyState icon={<Utensils size={42} color={Colors.primary} />} title="Unable to Load Menu Items" description={fetchError} buttonTitle="Try Again" onPress={loadData} />
             )}
 
             {/* categories required */}
             {!fetching && !fetchError && categories.length === 0 && (
-                <EmptyState icon={<Layers size={42} color={Colors.primary} />} title="No Categories Available"
-                    description="Create a category before adding food items to your restaurant menu."
-                    buttonTitle="Manage Categories" onPress={() => router.push("/manageCategories")} />
+                <EmptyState icon={<Layers size={42} color={Colors.primary} />} title="No Categories Available" description="Create a category before adding food items to your restaurant menu." buttonTitle="Manage Categories" onPress={() => router.push("/manageCategories")} />
             )}
 
             {!fetching && !fetchError && categories.length > 0 && (
                 <>
                     {/* search and add menu item */}
-                    <View style={styles.toolbar}>
-                        <View style={styles.search}>
-                            <Input label="Search Menu Items" placeholder="Search by name..." value={search} onChangeText={setSearch} />
-                        </View>
+                    {!showForm && (
+                        <View style={styles.toolbar}>
+                            <View style={styles.search}>
+                                <Input label="Search Menu Items" placeholder="Search by name..." value={search} onChangeText={setSearch} />
+                            </View>
 
-                        <Button title="Add Menu Item" onPress={addMenuItem} disabled={loading || showForm} />
-                    </View>
+                            <Button title="Add Menu Item" onPress={addMenuItem} disabled={loading} />
+                        </View>
+                    )}
 
                     {message !== "" && <Text style={styles.success}>{message}</Text>}
 
@@ -269,7 +268,7 @@ export default function ManageMenu() {
 
                             <View style={styles.categories}>
                                 {categories.map(category => (
-                                    <Pressable key={category.id} style={[styles.category, categoryId === category.id && styles.selectedCategory]} onPress={() => setCategoryId(category.id)}>
+                                    <Pressable key={category.id} style={[styles.category, categoryId === category.id && styles.selectedCategory]} onPress={() => setCategoryId(category.id)} disabled={loading} accessibilityRole="radio" accessibilityState={{ checked: categoryId === category.id }}>
                                         <Text style={[styles.categoryText, categoryId === category.id && styles.selectedText]}>{category.name}</Text>
                                     </Pressable>
                                 ))}
@@ -284,41 +283,39 @@ export default function ManageMenu() {
                         </View>
                     )}
 
-                    <Text style={styles.heading}>All Menu Items ({filteredItems.length})</Text>
+                    {!showForm && (
+                        <>
+                            <Text style={styles.heading}>All Menu Items ({filteredItems.length})</Text>
 
-                    {/* no menu items available */}
-                    {menuItems.length === 0 && !showForm && (
-                        <EmptyState icon={<Utensils size={42} color={Colors.primary} />} title="No Menu Items Yet"
-                            description="Add your first food item to start building your restaurant menu."
-                            buttonTitle="Add Menu Item" onPress={addMenuItem} />
-                    )}
+                            {/* no menu items available */}
+                            {menuItems.length === 0 && (
+                                <EmptyState icon={<Utensils size={42} color={Colors.primary} />} title="No Menu Items Yet" description="Add your first food item to start building your restaurant menu." buttonTitle="Add Menu Item" onPress={addMenuItem} />
+                            )}
 
-                    {/* no matching search results */}
-                    {menuItems.length > 0 && filteredItems.length === 0 && (
-                        <EmptyState icon={<Search size={42} color={Colors.primary} />} title="No Menu Items Found"
-                            description="No menu items match your search. Try searching for a different name."
-                            buttonTitle="Clear Search" onPress={() => setSearch("")} />
-                    )}
+                            {/* no matching search results */}
+                            {menuItems.length > 0 && filteredItems.length === 0 && (
+                                <EmptyState icon={<Search size={42} color={Colors.primary} />} title="No Menu Items Found" description="No menu items match your search. Try searching for a different name." buttonTitle="Clear Search" onPress={() => setSearch("")} />
+                            )}
 
-                    {/* available menu items */}
-                    {filteredItems.length > 0 && (
-                        <View style={styles.grid}>
-                            {filteredItems.map(item => (
-                                <View key={item.id} style={{ width: width >= 1200 ? "32%" : width >= 600 ? "49%" : "100%" }}>
-                                    <AdminMenuCard item={item} onEdit={() => editForm(item)} onDelete={() => setDeletingItem(item)}
-                                        onAvailabilityChange={value => itemAvailability(item.id, value)}
-                                        onManageOptions={() => router.push({ pathname: "/manageMenuOptions", params: { id: item.id } })}
-                                        disabled={loading || showForm} />
+                            {/* available menu items */}
+                            {filteredItems.length > 0 && (
+                                <View style={styles.grid}>
+                                    {filteredItems.map(item => (
+                                        <View key={item.id} style={{ width: width >= 1200 ? "32%" : width >= 720 ? "49%" : "100%" }}>
+                                            <AdminMenuCard item={item} onEdit={() => editForm(item)} onDelete={() => setDeletingItem(item)}
+                                                onAvailabilityChange={value => itemAvailability(item.id, value)}
+                                                onManageOptions={() => router.push({ pathname: "/manageMenuOptions", params: { id: item.id } })}
+                                                disabled={loading} />
+                                        </View>
+                                    ))}
                                 </View>
-                            ))}
-                        </View>
+                            )}
+                        </>
                     )}
                 </>
             )}
 
-            <ConfirmDialog visible={deletingItem !== null} title="Delete Menu Item"
-                message={`Are you sure you want to delete ${deletingItem?.name || "this item"}?`}
-                onConfirm={deleteMenuItems} onCancel={() => setDeletingItem(null)} loading={loading} />
+            <ConfirmDialog visible={deletingItem !== null} title="Delete Menu Item" message={`Are you sure you want to delete ${deletingItem?.name || "this item"}?`} onConfirm={deleteMenuItems} onCancel={() => setDeletingItem(null)} loading={loading} />
 
         </AdminPage>
     )
@@ -336,17 +333,18 @@ const styles = StyleSheet.create({
         minWidth: 180
     },
     form: {
+        backgroundColor: "#1D1D1D",
         width: "100%",
         maxWidth: 650,
         borderWidth: 1,
         borderColor: Colors.border,
-        borderRadius: 6,
-        padding: 20,
-        gap: 18
+        borderRadius: 8,
+        padding: 18,
+        gap: 16
     },
     heading: {
         fontFamily: Fonts.headingBold,
-        fontSize: 24,
+        fontSize: 22,
         color: Colors.primary
     },
     label: {
@@ -362,9 +360,11 @@ const styles = StyleSheet.create({
     category: {
         borderWidth: 1,
         borderColor: Colors.border,
-        borderRadius: 4,
+        borderRadius: 6,
+        backgroundColor: Colors.background,
         paddingHorizontal: 16,
-        paddingVertical: 10
+        minHeight: 44,
+        justifyContent: "center"
     },
     selectedCategory: {
         backgroundColor: Colors.primary,
@@ -382,7 +382,7 @@ const styles = StyleSheet.create({
         flexDirection: "row",
         flexWrap: "wrap",
         columnGap: "2%",
-        rowGap: 20
+        rowGap: 16
     },
     error: {
         fontFamily: Fonts.regular,

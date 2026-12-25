@@ -1,8 +1,8 @@
-import { View, Text, ScrollView, StyleSheet, Pressable } from "react-native"
+import { View, Text, ScrollView, StyleSheet, Pressable, useWindowDimensions } from "react-native"
 import { useState, useEffect } from "react"
 import { useRouter } from "expo-router"
 import { useDispatch, useSelector } from "react-redux"
-import { UserRound, CreditCard, LogOut, ChevronRight, ReceiptText } from "lucide-react-native"
+import { UserRound, CreditCard, LogOut, ChevronRight, ReceiptText, LockKeyhole } from "lucide-react-native"
 import { RootState } from "@/store/store"
 import { updateUser, logout } from "@/features/auth/authSlice"
 import { UpdateUser } from "@/types/user"
@@ -20,6 +20,8 @@ export default function Profile() {
 
     const router = useRouter()
     const dispatch = useDispatch()
+    const { width } = useWindowDimensions()
+    const isDesktop = width >= 1000
     const user = useSelector((state: RootState) => state.auth.user)
     const [editing, setEditing] = useState(false)
     const [loading, setLoading] = useState(false)
@@ -111,7 +113,7 @@ export default function Profile() {
             <View style={styles.guestContainer}>
                 <UserRound size={55} color={Colors.primary} />
                 <Text style={styles.heading}>My Profile</Text>
-                <Text style={styles.description}>Sign in or create an account to manage your profile. </Text>
+                <Text style={styles.description}>Sign in or create an account to manage your profile.</Text>
                 <Button title="Sign In" onPress={() => router.push("/login")} />
                 <Button title="Create Account" outlined onPress={() => router.push("/register")} />
 
@@ -121,15 +123,11 @@ export default function Profile() {
 
     return (
         <>
-            <ScrollView style={styles.container} showsVerticalScrollIndicator={false}>
-                <View style={styles.content}>
-                    {/* page heading */}
+            <ScrollView style={styles.container} showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled">
+                <View style={[styles.content, isDesktop && styles.desktopContent]}>
                     <View style={styles.header}>
-                        <Text style={styles.heading}>My Profile</Text>
-                        <Text style={styles.description}>Manage your account and personal information.</Text>
+                        <Text style={[styles.heading, isDesktop && styles.desktopHeading]}>My Profile</Text>
                     </View>
-
-                    {/* customer information */}
                     <View style={styles.profileCard}>
                         <View style={styles.avatar}>
                             <Text style={styles.initials}>
@@ -137,9 +135,8 @@ export default function Profile() {
                             </Text>
                         </View>
                         <View style={styles.profileDetails}>
-                            <Text style={styles.name}>{user.first_name} {user.last_name} </Text>
+                            <Text style={styles.name}>{user.first_name} {user.last_name}</Text>
                             <Text style={styles.description}>{user.email}</Text>
-                            <Text style={styles.role}>Customer</Text>
                         </View>
                     </View>
                     {/* personal information */}
@@ -147,7 +144,7 @@ export default function Profile() {
                         <View style={styles.sectionHeader}>
                             <Text style={styles.sectionTitle}>Personal Information</Text>
                             {!editing && (
-                                <Pressable onPress={() => {
+                                <Pressable style={styles.editButton} accessibilityRole="button" onPress={() => {
                                     setEditing(true)
                                     setMessage("")
                                     setError("")
@@ -156,16 +153,42 @@ export default function Profile() {
                                 </Pressable>
                             )}
                         </View>
-                        <Input label="First Name" value={form.first_name} onChangeText={value => changeForm("first_name", value)} editable={editing && !loading} />
-                        <Input label="Last Name" value={form.last_name} onChangeText={value => changeForm("last_name", value)} editable={editing && !loading} />
-                        <Input label="Email Address" value={form.email} onChangeText={value => changeForm("email", value)} editable={editing && !loading} keyboardType="email-address" autoCapitalize="none" />
-                        <Input label="Contact Number" value={form.phone_number} onChangeText={value => changeForm("phone_number", value)} editable={editing && !loading} keyboardType="phone-pad" maxLength={10} />
-                        <Input label="Delivery Address" value={form.address} onChangeText={value => changeForm("address", value)} editable={editing && !loading} />
-                        {editing && (
-                            <View style={styles.buttons}>
-                                <Button title="Save Changes" onPress={updateInformation} loading={loading} disabled={loading} />
-                                <Button title="Cancel" outlined onPress={cancelInfo} disabled={loading} />
-                            </View>
+                        {editing ? (
+                            <>
+                                <Input label="First Name" value={form.first_name} onChangeText={value => changeForm("first_name", value)} editable={!loading} />
+                                <Input label="Last Name" value={form.last_name} onChangeText={value => changeForm("last_name", value)} editable={!loading} />
+                                <Input label="Email Address" value={form.email} onChangeText={value => changeForm("email", value)} editable={!loading} keyboardType="email-address" autoCapitalize="none" />
+                                <Input label="Contact Number" value={form.phone_number} onChangeText={value => changeForm("phone_number", value)} editable={!loading} keyboardType="phone-pad" maxLength={10} />
+                                <Input label="Delivery Address" value={form.address} onChangeText={value => changeForm("address", value)} editable={!loading} />
+                                <View style={styles.buttons}>
+                                    {error !== "" && <Text style={styles.error}>{error}</Text>}
+                                    <Button title="Save Changes" onPress={updateInformation} loading={loading} disabled={loading} />
+                                    <Button title="Cancel" outlined onPress={cancelInfo} disabled={loading} />
+                                </View>
+                            </>
+                        ) : (
+                            <>
+                                <View style={styles.field}>
+                                    <Text style={styles.fieldLabel}>First Name</Text>
+                                    <Text style={styles.fieldValue}>{user.first_name}</Text>
+                                </View>
+                                <View style={styles.field}>
+                                    <Text style={styles.fieldLabel}>Last Name</Text>
+                                    <Text style={styles.fieldValue}>{user.last_name}</Text>
+                                </View>
+                                <View style={styles.field}>
+                                    <Text style={styles.fieldLabel}>Email Address</Text>
+                                    <Text style={styles.fieldValue}>{user.email}</Text>
+                                </View>
+                                <View style={styles.field}>
+                                    <Text style={styles.fieldLabel}>Contact Number</Text>
+                                    <Text style={styles.fieldValue}>{user.phone_number}</Text>
+                                </View>
+                                <View style={styles.field}>
+                                    <Text style={styles.fieldLabel}>Delivery Address</Text>
+                                    <Text style={styles.fieldValue}>{user.address || "Not provided"}</Text>
+                                </View>
+                            </>
                         )}
 
                         {message !== "" && <Text style={styles.success}>{message}</Text>}
@@ -175,34 +198,40 @@ export default function Profile() {
                     {/* account settings */}
                     <View style={styles.section}>
                         <Text style={styles.sectionTitle}>Account Settings</Text>
-                        <Pressable style={styles.setting} onPress={() => router.push("/paymentMethods")}>
+                        <Pressable style={styles.setting} accessibilityRole="button" onPress={() => router.push("/paymentMethods")}>
                             <CreditCard size={23} color={Colors.primary} />
                             <View style={styles.settingDetails}>
                                 <Text style={styles.settingTitle}>Payment Methods</Text>
-                                <Text style={styles.description}>Manage your saved payment methods</Text>
                             </View>
                             <ChevronRight size={20} color={Colors.textSecondary} />
                         </Pressable>
                         <View style={styles.divider} />
-                        <Pressable style={styles.setting} onPress={() => router.push("/orders")}>
+                        <Pressable style={styles.setting} accessibilityRole="button" onPress={() => router.push("/orders")}>
                             <ReceiptText size={23} color={Colors.primary} />
                             <View style={styles.settingDetails}>
                                 <Text style={styles.settingTitle}>Order History</Text>
-                                <Text style={styles.description}>View your previous orders</Text>
                             </View>
                             <ChevronRight size={20} color={Colors.textSecondary} />
                         </Pressable>
-                        <ConfirmDialog visible={showLogoutDialog} title="Sign Out" message="Are you sure you want to sign out of your account?" onConfirm={() => {
-                            setShowLogoutDialog(false)
-                            logoutUser()
-                        }} onCancel={() => setShowLogoutDialog(false)} loading={false} />
+                        {user.has_password && (
+                            <>
+                                <View style={styles.divider} />
+                                <Pressable style={styles.setting} accessibilityRole="button" onPress={() => router.push("/changePassword")}>
+                                    <LockKeyhole size={23} color={Colors.primary} />
+                                    <View style={styles.settingDetails}>
+                                        <Text style={styles.settingTitle}>Change Password</Text>
+                                    </View>
+                                    <ChevronRight size={20} color={Colors.textSecondary} />
+                                </Pressable>
+                            </>
+                        )}
                     </View>
                     {/* logout */}
-                    <Pressable style={styles.logoutButton} onPress={() => setShowLogoutDialog(true)} disabled={loading}>
+                    <Pressable style={styles.logoutButton} onPress={() => setShowLogoutDialog(true)} disabled={loading} accessibilityRole="button">
                         <LogOut size={21} color={Colors.error} />
                         <Text style={styles.logoutText}>Sign Out</Text>
                     </Pressable>
-                    {error !== "" && <Text style={styles.error}>{error}</Text>}
+                    {!editing && error !== "" && <Text style={styles.error}>{error}</Text>}
                 </View>
             </ScrollView>
             {/* logout confirmation */}
@@ -225,16 +254,23 @@ const styles = StyleSheet.create({
         width: "100%",
         maxWidth: 800,
         alignSelf: "center",
-        padding: 24,
+        padding: 16,
         gap: 24
+    },
+    desktopContent: {
+        paddingHorizontal: 24,
+        paddingVertical: 32
     },
     header: {
         gap: 8
     },
     heading: {
         fontFamily: Fonts.headingBold,
-        fontSize: 36,
+        fontSize: 34,
         color: Colors.primary
+    },
+    desktopHeading: {
+        fontSize: 42
     },
     description: {
         fontFamily: Fonts.regular,
@@ -242,18 +278,19 @@ const styles = StyleSheet.create({
         color: Colors.textSecondary
     },
     profileCard: {
+        backgroundColor: "#1D1D1D",
         flexDirection: "row",
         alignItems: "center",
         borderWidth: 1,
         borderColor: Colors.border,
-        borderRadius: 6,
-        padding: 20,
+        borderRadius: 8,
+        padding: 18,
         gap: 18
     },
     avatar: {
-        width: 75,
-        height: 75,
-        borderRadius: 40,
+        width: 64,
+        height: 64,
+        borderRadius: 32,
         backgroundColor: Colors.primary,
         justifyContent: "center",
         alignItems: "center"
@@ -265,6 +302,7 @@ const styles = StyleSheet.create({
     },
     profileDetails: {
         flex: 1,
+        minWidth: 0,
         gap: 6
     },
     name: {
@@ -272,20 +310,17 @@ const styles = StyleSheet.create({
         fontSize: 23,
         color: Colors.primary
     },
-    role: {
-        fontFamily: Fonts.medium,
-        fontSize: 11,
-        color: Colors.primary
-    },
     section: {
+        backgroundColor: "#1D1D1D",
         borderWidth: 1,
         borderColor: Colors.border,
-        borderRadius: 6,
-        padding: 20,
+        borderRadius: 8,
+        padding: 18,
         gap: 20
     },
     sectionHeader: {
         flexDirection: "row",
+        flexWrap: "wrap",
         alignItems: "center",
         justifyContent: "space-between",
         gap: 10
@@ -294,6 +329,23 @@ const styles = StyleSheet.create({
         fontFamily: Fonts.headingBold,
         fontSize: 21,
         color: Colors.primary
+    },
+    editButton: {
+        minHeight: 44,
+        justifyContent: "center"
+    },
+    field: {
+        gap: 5
+    },
+    fieldLabel: {
+        fontFamily: Fonts.regular,
+        fontSize: 12,
+        color: Colors.textSecondary
+    },
+    fieldValue: {
+        fontFamily: Fonts.medium,
+        fontSize: 14,
+        color: Colors.text
     },
     link: {
         fontFamily: Fonts.medium,
@@ -305,6 +357,7 @@ const styles = StyleSheet.create({
     },
     setting: {
         flexDirection: "row",
+        minHeight: 48,
         alignItems: "center",
         gap: 14
     },
@@ -328,8 +381,9 @@ const styles = StyleSheet.create({
         gap: 12,
         borderWidth: 1,
         borderColor: Colors.error,
-        borderRadius: 4,
-        padding: 15
+        borderRadius: 6,
+        minHeight: 48,
+        padding: 14
     },
     logoutText: {
         fontFamily: Fonts.medium,

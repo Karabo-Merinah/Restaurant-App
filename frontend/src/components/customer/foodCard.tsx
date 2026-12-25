@@ -11,16 +11,16 @@ interface FoodCardProps {
 
 export const FoodCard = ({ item, onPress }: FoodCardProps) => {
     return (
-        <Pressable style={styles.container} onPress={onPress}>
-            <Image source={{ uri: item.image_url }} style={styles.image} />
+        <Pressable style={({ pressed }) => [styles.container, pressed && styles.pressed]} onPress={onPress} accessibilityRole="button" accessibilityLabel={`${item.name}, R${Number(item.price).toFixed(2)}`}>
+            <Image source={{ uri: item.image_url }} style={styles.image} resizeMode="cover" />
             <View style={styles.details}>
-                <Text style={styles.name} numberOfLines={1}>{item.name}</Text>
+                <Text style={styles.name} numberOfLines={2}>{item.name}</Text>
                 <Text style={styles.description} numberOfLines={2}>{item.description}</Text>
                 <View style={styles.footer}>
                     <Text style={styles.price}>R{Number(item.price).toFixed(2)}</Text>
-                       <ChevronRight size={24} color={Colors.primary} strokeWidth={1.5} />
-                    </View>
+                    <ChevronRight size={20} color={Colors.primary} strokeWidth={1.5} />
                 </View>
+            </View>
         </Pressable>
     )
 }
@@ -28,29 +28,36 @@ export const FoodCard = ({ item, onPress }: FoodCardProps) => {
 const styles = StyleSheet.create({
     container: {
         flex: 1,
-        backgroundColor: Colors.background,
+        backgroundColor: "#1D1D1D",
         borderWidth: 1,
         borderColor: Colors.border,
-        borderRadius: 6,
+        borderRadius: 8,
         overflow: "hidden"
+    },
+    pressed: {
+        opacity: 0.8
     },
     image: {
         width: "100%",
-        height: 170,
+        aspectRatio: 1.35,
         backgroundColor: Colors.border
     },
     details: {
-        padding: 14,
-        gap: 8
+        flex: 1,
+        padding: 12,
+        gap: 6
     },
     name: {
         fontFamily: Fonts.heading,
-        fontSize: 18,
+        fontSize: 17,
+        lineHeight: 23,
+        minHeight: 46,
         color: Colors.primary
     },
     description: {
         fontFamily: Fonts.regular,
         fontSize: 12,
+        lineHeight: 18,
         color: Colors.textSecondary,
         minHeight: 36
     },
@@ -58,19 +65,13 @@ const styles = StyleSheet.create({
         flexDirection: "row",
         justifyContent: "space-between",
         alignItems: "center",
-        marginTop: 8
+        paddingTop: 8,
+        marginTop: "auto",
+        gap: 4
     },
     price: {
         fontFamily: Fonts.semiBold,
-        fontSize: 16,
+        fontSize: 15,
         color: Colors.primary
-    },
-    button: {
-        backgroundColor: Colors.primary,
-        width: 34,
-        height: 34,
-        borderRadius: 4,
-        alignItems: "center",
-        justifyContent: "center"
     }
 })

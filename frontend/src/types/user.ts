@@ -7,6 +7,7 @@ export interface User {
     address: string | null
     role: "customer" | "admin"
     created_at: string
+    has_password: boolean
 }
 
 export interface RegisterUser {
@@ -36,4 +37,28 @@ export interface AuthResponse {
     message: string
     token: string
     user: User
+}
+
+export interface ChangePassword {
+    current_password: string
+    new_password: string
+    confirm_password: string
+}
+
+export interface GoogleLoginUser {
+    idToken: string
+}
+
+export interface GoogleRegisterUser extends GoogleLoginUser {
+    first_name: string
+    last_name: string
+    phone_number: string
+    address: string
+}
+
+export interface GoogleProfileResponse {
+    requiresProfile: true
+    first_name: string
+    last_name: string
+    email: string
 }

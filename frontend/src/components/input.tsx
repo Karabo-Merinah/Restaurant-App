@@ -18,64 +18,75 @@ export const Input = ({ label, error, password = false, ...props }: InputProps) 
     return (
         <View style={styles.container}>
             <Text style={styles.label}>{label}</Text>
-            <View style={[styles.inputContainer, focused && styles.focusedInput, error && styles.errorBorder]}>
+            <View style={[styles.inputContainer, focused && styles.focusedInput, error ? styles.errorBorder : undefined, props.editable === false && styles.disabled]}>
                 <TextInput {...props} onFocus={event => {
                     setFocused(true)
                     props.onFocus?.(event)
-                }}
-                    onBlur={event => {
-                        setFocused(false)
-                        props.onBlur?.(event)
-                    }} style={[styles.input, props.style]} placeholderTextColor={Colors.textSecondary} secureTextEntry={password ? !showPassword : props.secureTextEntry} />
+                }} onBlur={event => {
+                    setFocused(false)
+                    props.onBlur?.(event)
+                }} style={[styles.input, props.multiline && styles.multiline, props.style]} placeholderTextColor={Colors.textSecondary} secureTextEntry={password ? !showPassword : props.secureTextEntry} accessibilityLabel={props.accessibilityLabel || label} />
+
                 {password && (
-                    <Pressable onPress={() => setShowPassword(!showPassword)} accessibilityLabel={showPassword ? "Hide password" : "Show password"}>
-                        {showPassword ? (
-                            <EyeOff size={20} color={Colors.primary} />
-                        ) : (
-                            <Eye size={20} color={Colors.primary} />
-                        )}
+                    <Pressable style={styles.passwordButton} onPress={() => setShowPassword(!showPassword)} accessibilityRole="button" accessibilityLabel={showPassword ? "Hide password" : "Show password"}>
+                        {showPassword ? <EyeOff size={20} color={Colors.primary} /> : <Eye size={20} color={Colors.primary} />}
                     </Pressable>
                 )}
             </View>
-           {error ? <Text style={styles.error}>{error}</Text> : null}
+            {error ? <Text style={styles.error}>{error}</Text> : null}
         </View>
     )
 }
 
 const styles = StyleSheet.create({
     container: {
-        gap: 6
+        gap: 8
     },
     label: {
         fontFamily: Fonts.medium,
-        fontSize: 14,
+        fontSize: 13,
         color: Colors.primary
     },
     inputContainer: {
+        minHeight: 50,
         flexDirection: "row",
         alignItems: "center",
         borderWidth: 1,
-        borderColor: Colors.border,
-        borderRadius: 4,
+        borderColor: Colors.inputBorder,
+        borderRadius: 6,
         paddingHorizontal: 14,
-        backgroundColor: Colors.background
+        backgroundColor: Colors.surface
     },
     input: {
         flex: 1,
-        paddingVertical: 14,
+        minWidth: 0,
+        paddingVertical: 12,
         fontFamily: Fonts.regular,
         fontSize: 14,
-        color: Colors.white
+        color: Colors.text
+    },
+    multiline: {
+        minHeight: 100,
+        textAlignVertical: "top"
+    },
+    passwordButton: {
+        minWidth: 44,
+        minHeight: 44,
+        alignItems: "center",
+        justifyContent: "center"
     },
     focusedInput: {
         borderColor: Colors.primary
     },
     errorBorder: {
-        borderColor: Colors.error
+        borderColor: Colors.errorText
     },
     error: {
-        color: Colors.error,
+        color: Colors.errorText,
         fontFamily: Fonts.regular,
         fontSize: 12
+    },
+    disabled: {
+        opacity: 0.5
     }
 })

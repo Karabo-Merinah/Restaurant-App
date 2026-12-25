@@ -14,18 +14,19 @@ interface AuthLayoutProps {
 export const AuthLayout = ({ children, compact = false }: AuthLayoutProps) => {
 
     const router = useRouter()
+
     return (
         <SafeAreaView style={styles.container}>
             <KeyboardAvoidingView style={styles.container} behavior={Platform.OS === "ios" ? "padding" : undefined}>
                 <ScrollView contentContainerStyle={[styles.scrollContent, compact && styles.compactScrollContent]} showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled">
                     <View style={[styles.content, compact && styles.compactContent]}>
-                        {/* back button */}
-                        <Pressable style={styles.backButton} accessibilityLabel="Go back" onPress={() => router.canGoBack() ? router.back() : router.replace("/")}>
-                            <ArrowLeft size={26} color={Colors.primary} />
-                        </Pressable>
-                        <Logo />
+                        <View style={styles.brand}>
+                            <Pressable style={({ pressed }) => [styles.backButton, pressed && styles.pressed]} accessibilityRole="button" accessibilityLabel="Go back" hitSlop={4} onPress={() => router.canGoBack() ? router.back() : router.replace("/")}>
+                                <ArrowLeft size={24} color={Colors.primary} />
+                            </Pressable>
+                            <Logo />
+                        </View>
                         {children}
-
                     </View>
                 </ScrollView>
             </KeyboardAvoidingView>
@@ -40,25 +41,35 @@ const styles = StyleSheet.create({
     },
     scrollContent: {
         flexGrow: 1,
-        justifyContent: "center",
+        justifyContent: "flex-start",
         paddingHorizontal: 24,
-        paddingVertical: 24
+        paddingTop: 12,
+        paddingBottom: 24
     },
     compactScrollContent: {
-        justifyContent: "flex-start",
-        paddingVertical: 12
-    },
-    compactContent: {
-        gap: 12
+        paddingTop: 8,
+        paddingBottom: 16
     },
     content: {
         width: "100%",
         maxWidth: 450,
         alignSelf: "center",
-        gap: 24
+        gap: 18
+    },
+    compactContent: {
+        gap: 12
+    },
+    brand: {
+        gap: 0
     },
     backButton: {
+        width: 40,
+        height: 40,
         alignSelf: "flex-start",
-        padding: 4
+        justifyContent: "center",
+        alignItems: "center"
+    },
+    pressed: {
+        opacity: 0.7
     }
 })

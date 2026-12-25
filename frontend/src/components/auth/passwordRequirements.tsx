@@ -7,7 +7,6 @@ export const PasswordRequirements = () => {
     return (
         <View style={styles.container}>
             <Text style={styles.heading}>Password requirements</Text>
-
             <Text style={styles.text}>• At least 8 characters</Text>
             <Text style={styles.text}>• At least one uppercase letter</Text>
             <Text style={styles.text}>• At least one lowercase letter</Text>
@@ -19,22 +18,23 @@ export const PasswordRequirements = () => {
 
 const styles = StyleSheet.create({
     container: {
-        backgroundColor: "#202020",
+        backgroundColor: Colors.surface,
         borderWidth: 1,
         borderColor: Colors.border,
-        borderRadius: 4,
-        padding: 14,
-        gap: 6
+        borderRadius: 6,
+        padding: 16,
+        gap: 4
     },
     heading: {
         fontFamily: Fonts.medium,
         fontSize: 13,
         color: Colors.primary,
-        marginBottom: 4
+        marginBottom: 6
     },
     text: {
         fontFamily: Fonts.regular,
         fontSize: 12,
+        lineHeight: 20,
         color: Colors.textSecondary
     }
 })

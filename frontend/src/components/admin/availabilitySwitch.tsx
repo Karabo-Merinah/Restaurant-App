@@ -8,14 +8,12 @@ interface AvailabilitySwitchProps {
     disabled?: boolean
 }
 
-export const AvailabilitySwitch = ({ available, onChange, disabled }: AvailabilitySwitchProps) => {
+export const AvailabilitySwitch = ({ available, onChange, disabled = false }: AvailabilitySwitchProps) => {
 
     return (
-        <View style={styles.container}>
-            <Text style={styles.label}>
-                {available ? "Available" : "Unavailable"}
-            </Text>
-            <Switch value={available} onValueChange={onChange} disabled={disabled} trackColor={{ false: Colors.border, true: Colors.primary }} thumbColor={Colors.white} />
+        <View style={[styles.container, disabled && styles.disabled]}>
+            <Text style={[styles.label, !available && styles.unavailable]}>{available ? "Available" : "Unavailable"}</Text>
+            <Switch value={available} onValueChange={onChange} disabled={disabled} accessibilityLabel="Availability" accessibilityState={{ checked: available, disabled }} trackColor={{ false: Colors.border, true: Colors.primary }} thumbColor={available ? Colors.secondary : Colors.white} />
         </View>
     )
 }
@@ -25,11 +23,24 @@ const styles = StyleSheet.create({
         flexDirection: "row",
         alignItems: "center",
         justifyContent: "space-between",
-        gap: 12
+        minHeight: 48,
+        gap: 12,
+        backgroundColor: Colors.background,
+        borderWidth: 1,
+        borderColor: Colors.border,
+        borderRadius: 6,
+        paddingHorizontal: 12
     },
     label: {
+        flex: 1,
         fontFamily: Fonts.medium,
         fontSize: 13,
         color: Colors.text
+    },
+    unavailable: {
+        color: Colors.textSecondary
+    },
+    disabled: {
+        opacity: 0.6
     }
 })

@@ -2,10 +2,12 @@ import { View, Text, ScrollView, StyleSheet, Platform, AppState } from "react-na
 import { useState, useEffect, useRef } from "react"
 import { useLocalSearchParams, useRouter } from "expo-router"
 import { useDispatch } from "react-redux"
-import { CreditCard} from "lucide-react-native"
+import { CreditCard } from "lucide-react-native"
 import { Colors } from "@/constants/colors"
 import { Fonts } from "@/constants/fonts"
 import { Button } from "@/components/button"
+import { LoadingState } from "@/components/loadingState"
+import { EmptyState } from "@/components/emptyState"
 import { Order } from "@/types/order"
 import { getOrderById } from "@/services/orderService"
 import { initializePayment, verifyPayment } from "@/services/paymentService"
@@ -14,7 +16,6 @@ import { getErrorMessage } from "@/utils/errorHandler"
 import * as WebBrowser from "expo-web-browser"
 import { RequireAuth } from "@/components/auth/requireAuth"
 
-
 function PaymentContent() {
 
     const router = useRouter()
@@ -22,24 +23,33 @@ function PaymentContent() {
     const { orderId, fromCheckout } = useLocalSearchParams()
     const [order, setOrder] = useState<Order | null>(null)
     const [loading, setLoading] = useState(false)
+    const [fetching, setFetching] = useState(true)
     const [error, setError] = useState("")
     const paymentOpened = useRef(false)
 
     // get the order details
     const loadOrder = async () => {
         try {
+            setFetching(true)
             setError("")
+            setOrder(null)
+
+            if (!orderId) {
+                setError("Order not found.")
+                return
+            }
+
             const response = await getOrderById(Number(orderId))
             setOrder(response.order)
         } catch (error) {
             setError(getErrorMessage(error))
+        } finally {
+            setFetching(false)
         }
     }
 
     useEffect(() => {
-        if (orderId) {
-            loadOrder()
-        }
+        loadOrder()
     }, [orderId])
 
     // verify the result of a payment
@@ -50,13 +60,12 @@ function PaymentContent() {
             await verifyPayment(Number(orderId))
             const response = await getOrderById(Number(orderId))
             setOrder(response.order)
+
             if (response.order.payment_status === "paid") {
                 if (fromCheckout === "true") {
                     dispatch(clearCart())
                 }
-                router.replace({
-                    pathname: "/orderSuccess", params: { orderId: Number(orderId) }
-                })
+                router.replace({ pathname: "/orderSuccess", params: { orderId: Number(orderId) } })
             } else {
                 setError("Payment has not been confirmed.")
             }
@@ -81,6 +90,7 @@ function PaymentContent() {
             window.addEventListener("focus", checkPayment)
             return () => window.removeEventListener("focus", checkPayment)
         }
+
         const subscription = AppState.addEventListener("change", state => {
             if (state === "active") {
                 checkPayment()
@@ -90,7 +100,7 @@ function PaymentContent() {
 
     }, [orderId, fromCheckout])
 
-    // initialize and open the test payment page
+    // initialize and open the payment page
     const payment = async () => {
 
         if (!order || loading) return
@@ -99,12 +109,15 @@ function PaymentContent() {
             setLoading(true)
             setError("")
             const response = await initializePayment(order.id)
+
             if (!response.authorization_url) {
                 setError("Unable to initialize payment.")
                 return
             }
+
             paymentOpened.current = true
             await WebBrowser.openBrowserAsync(response.authorization_url)
+
             if (Platform.OS === "ios" && paymentOpened.current) {
                 paymentOpened.current = false
                 await verifyPaymentResults()
@@ -117,33 +130,45 @@ function PaymentContent() {
     }
 
     return (
-        <ScrollView style={styles.container}>
+        <ScrollView style={styles.container} showsVerticalScrollIndicator={false}>
             <View style={styles.content}>
                 <View style={styles.header}>
-                    <CreditCard size={44} color={Colors.primary} />
                     <Text style={styles.heading}>Complete Payment</Text>
-                    <Text style={styles.description}>Restaurant application payment. </Text>
                 </View>
-                {order && (
-                    <View style={styles.summary}>
-                        <View style={styles.row}>
-                            <Text style={styles.description}>Order Number</Text>
-                            <Text style={styles.value}>#{order.id}</Text>
-                        </View>
-                        <View style={styles.row}>
-                            <Text style={styles.description}>Payment Status</Text>
-                            <Text style={styles.value}>{order.payment_status}</Text>
-                        </View>
-                        <View style={styles.divider} />
-                        <Text style={styles.description}>Total Amount</Text>
-                        <Text style={styles.total}> R{Number(order.total_amount).toFixed(2)} </Text>
-                    </View>
-                )}
-                {error !== "" && <Text style={styles.error}>{error}</Text>}
-                <Button title="Pay Now " onPress={payment} loading={loading} disabled={loading || !order || order.payment_status === "paid"} />
-                <Button title="Verify Payment" outlined onPress={verifyPaymentResults} disabled={loading || !order} />
-                <Button title="View Orders" outlined onPress={() => router.replace("/orders")} />
 
+                {fetching && <LoadingState message="Loading order details..." />}
+
+                {!fetching && !order && (
+                    <EmptyState icon={<CreditCard size={42} color={Colors.primary} />} title="Unable to Load Order" description={error || "Order details could not be found."} buttonTitle="Try Again" onPress={loadOrder} />
+                )}
+
+                {!fetching && order && (
+                    <>
+                        <View style={styles.summary}>
+                            <View style={styles.row}>
+                                <Text style={styles.description}>Order Number</Text>
+                                <Text style={styles.value}>#{order.id}</Text>
+                            </View>
+                            <View style={styles.row}>
+                                <Text style={styles.description}>Payment Status</Text>
+                                <Text style={[styles.value, order.payment_status === "paid" && styles.paid]}>{order.payment_status}</Text>
+                            </View>
+                            <View style={styles.divider} />
+                            <Text style={styles.description}>Total Amount</Text>
+                            <Text style={styles.total}>R{Number(order.total_amount).toFixed(2)}</Text>
+                        </View>
+
+                        {error !== "" && <Text style={styles.error}>{error}</Text>}
+
+                        <View style={styles.actions}>
+                            <Button title="Pay Now" onPress={payment} loading={loading} disabled={loading || order.payment_status === "paid"} />
+                            <Button title="Verify Payment" outlined onPress={verifyPaymentResults} disabled={loading} />
+                            {order.payment_status !== "paid" && <Text style={styles.noticeText}>Already paid? Verify your payment to update the order.</Text>}
+                        </View>
+                    </>
+                )}
+
+                <Button title="View Orders" outlined onPress={() => router.replace("/orders")} />
             </View>
         </ScrollView>
     )
@@ -158,19 +183,17 @@ const styles = StyleSheet.create({
         width: "100%",
         maxWidth: 550,
         alignSelf: "center",
-        padding: 24,
+        padding: 16,
+        paddingVertical: 24,
         gap: 24
     },
     header: {
-        alignItems: "center",
-        gap: 14,
-        paddingVertical: 20
+        paddingVertical: 12
     },
     heading: {
         fontFamily: Fonts.headingBold,
         fontSize: 34,
-        color: Colors.primary,
-        textAlign: "center"
+        color: Colors.primary
     },
     description: {
         fontFamily: Fonts.regular,
@@ -178,16 +201,19 @@ const styles = StyleSheet.create({
         color: Colors.textSecondary
     },
     summary: {
+        backgroundColor: "#1D1D1D",
         borderWidth: 1,
         borderColor: Colors.border,
-        borderRadius: 6,
-        padding: 24,
-        gap: 18
+        borderRadius: 8,
+        padding: 20,
+        gap: 16
     },
     row: {
         flexDirection: "row",
+        flexWrap: "wrap",
         justifyContent: "space-between",
-        alignItems: "center"
+        alignItems: "center",
+        gap: 8
     },
     value: {
         fontFamily: Fonts.medium,
@@ -195,25 +221,27 @@ const styles = StyleSheet.create({
         color: Colors.text,
         textTransform: "capitalize"
     },
+    paid: {
+        color: Colors.success
+    },
     divider: {
         height: 1,
         backgroundColor: Colors.border
     },
     total: {
-        fontFamily: Fonts.headingBold,
-        fontSize: 40,
+        fontFamily: Fonts.semiBold,
+        fontSize: 36,
         color: Colors.primary
     },
-    notice: {
-        flexDirection: "row",
-        alignItems: "center",
+    actions: {
         gap: 12
     },
     noticeText: {
-        flex: 1,
         fontFamily: Fonts.regular,
         fontSize: 12,
-        color: Colors.textSecondary
+        color: Colors.textSecondary,
+        textAlign: "center",
+        lineHeight: 19
     },
     error: {
         fontFamily: Fonts.regular,
