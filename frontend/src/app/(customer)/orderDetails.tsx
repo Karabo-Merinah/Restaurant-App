@@ -216,6 +216,9 @@ const styles = StyleSheet.create({
         paddingHorizontal: 48,
         paddingVertical: 32
     },
+    desktopHeading: {
+    fontSize: 42
+},
     header: {
         gap: 8
     },

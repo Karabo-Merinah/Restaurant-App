@@ -340,18 +340,6 @@ const styles = StyleSheet.create({
     cardDetails: {
         gap: 5
     },
-    actions: {
-        flexDirection: "row",
-        alignItems: "center",
-        justifyContent: "space-between",
-        borderTopWidth: 1,
-        borderTopColor: Colors.border
-    },
-    action: {
-        alignSelf: "flex-start",
-        justifyContent: "center",
-        minHeight: 44
-    },
     disabled: {
         opacity: 0.5
     },
@@ -379,17 +367,18 @@ const styles = StyleSheet.create({
         minHeight: 44,
         justifyContent: "center"
     },
-    actions: {
-        flexDirection: "row",
-        alignItems: "center",
-        marginLeft: "auto"
-    },
-    action: {
-        width: 44,
-        height: 44,
-        alignItems: "center",
-        justifyContent: "center"
-    },
+   actions: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    borderTopWidth: 1,
+    borderTopColor: Colors.border
+},
+action: {
+    alignSelf: "flex-start",
+    justifyContent: "center",
+    minHeight: 44
+},
     form: {
         backgroundColor: "#1D1D1D",
         borderWidth: 1,

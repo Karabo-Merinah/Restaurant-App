@@ -42,7 +42,6 @@ export const AdminSidebar = ({ onClose }: AdminSidebarProps) => {
             </View>
 
             <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.navigation}>
-                <Text style={styles.label}>MANAGEMENT</Text>
 
                 {navigation.map(item => {
                     const active =

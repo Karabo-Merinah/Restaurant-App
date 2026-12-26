@@ -1,7 +1,7 @@
 import { View, Text, StyleSheet, ScrollView, Image, TextInput, Pressable, useWindowDimensions } from "react-native"
 import { useState, useEffect } from "react"
 import { useRouter } from "expo-router"
-import { Search } from "lucide-react-native"
+import { Search,X } from "lucide-react-native"
 import { Colors } from "@/constants/colors"
 import { Fonts } from "@/constants/fonts"
 import { CategoryCard } from "@/components/customer/categoryCard"
@@ -103,8 +103,6 @@ export default function Home() {
 
                             <View style={styles.overlay}>
                                 <Text style={styles.bannerTitle}>A Taste Beyond the Ordinary.</Text>
-                                <Text style={styles.bannerDescription}>Discover something delicious today.</Text>
-
                                 <Pressable style={styles.bannerButton} onPress={() => router.push("/menu")}>
                                     <Text style={styles.bannerButtonText}>Explore Menu</Text>
                                 </Pressable>

@@ -42,9 +42,6 @@ export const TopNavigation = () => {
                         <ShoppingCart size={25} color={Colors.primary} />
                     </Pressable>
                 </View>
-                <Pressable onPress={() => router.push("/cart")}>
-                    <ShoppingCart size={26} color={Colors.primary} />
-                </Pressable>
 
             </View>
         </View>
