@@ -1,5 +1,4 @@
 import { View, Text, Image, Pressable, StyleSheet } from "react-native"
-import { ChevronRight } from "lucide-react-native"
 import { MenuItem } from "@/types/menuItem"
 import { Colors } from "@/constants/colors"
 import { Fonts } from "@/constants/fonts"
@@ -10,17 +9,15 @@ interface FoodCardProps {
 }
 
 export const FoodCard = ({ item, onPress }: FoodCardProps) => {
+
     return (
-        <Pressable style={styles.container} onPress={onPress}>
-            <Image source={{ uri: item.image_url }} style={styles.image} />
+        <Pressable style={({ pressed }) => [styles.container, pressed && styles.pressed]} onPress={onPress} accessibilityRole="button" accessibilityLabel={`${item.name}, R${Number(item.price).toFixed(2)}`}>
+            <Image source={{ uri: item.image_url }} style={styles.image} resizeMode="cover" />
             <View style={styles.details}>
                 <Text style={styles.name} numberOfLines={1}>{item.name}</Text>
                 <Text style={styles.description} numberOfLines={2}>{item.description}</Text>
-                <View style={styles.footer}>
-                    <Text style={styles.price}>R{Number(item.price).toFixed(2)}</Text>
-                       <ChevronRight size={24} color={Colors.primary} strokeWidth={1.5} />
-                    </View>
-                </View>
+                <Text style={styles.price}>R{Number(item.price).toFixed(2)}</Text>
+            </View>
         </Pressable>
     )
 }
@@ -34,6 +31,9 @@ const styles = StyleSheet.create({
         borderRadius: 6,
         overflow: "hidden"
     },
+    pressed: {
+        opacity: 0.8
+    },
     image: {
         width: "100%",
         height: 170,
@@ -41,7 +41,8 @@ const styles = StyleSheet.create({
     },
     details: {
         padding: 14,
-        gap: 8
+        gap: 8,
+        flex: 1
     },
     name: {
         fontFamily: Fonts.heading,
@@ -51,26 +52,14 @@ const styles = StyleSheet.create({
     description: {
         fontFamily: Fonts.regular,
         fontSize: 12,
+        lineHeight: 18,
         color: Colors.textSecondary,
         minHeight: 36
-    },
-    footer: {
-        flexDirection: "row",
-        justifyContent: "space-between",
-        alignItems: "center",
-        marginTop: 8
     },
     price: {
         fontFamily: Fonts.semiBold,
         fontSize: 16,
-        color: Colors.primary
-    },
-    button: {
-        backgroundColor: Colors.primary,
-        width: 34,
-        height: 34,
-        borderRadius: 4,
-        alignItems: "center",
-        justifyContent: "center"
+        color: Colors.primary,
+        marginTop: "auto"
     }
 })

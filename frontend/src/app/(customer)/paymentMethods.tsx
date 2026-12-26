@@ -1,7 +1,6 @@
 import { View, Text, ScrollView, Pressable, StyleSheet } from "react-native"
 import { useState, useCallback, useEffect } from "react"
 import { useRouter, useFocusEffect, useLocalSearchParams } from "expo-router"
-import { ArrowLeft, Pencil, Trash2, CreditCard } from "lucide-react-native"
 import { Colors } from "@/constants/colors"
 import { Fonts } from "@/constants/fonts"
 import { Button } from "@/components/button"
@@ -187,7 +186,7 @@ function PaymentMethodsContent() {
         <ScrollView style={styles.container} showsVerticalScrollIndicator={false}>
             <View style={styles.content}>
 
-                <Pressable style={styles.backButton} onPress={() => {
+                <Pressable style={styles.backButton} accessibilityRole="button" onPress={() => {
                     if (isSetup && redirect === "checkout") {
                         router.replace("/checkout")
                     } else if (router.canGoBack()) {
@@ -196,7 +195,6 @@ function PaymentMethodsContent() {
                         router.replace("/profile")
                     }
                 }}>
-                    <ArrowLeft size={20} color={Colors.primary} />
                     <Text style={styles.link}>Back</Text>
                 </Pressable>
 
@@ -211,45 +209,39 @@ function PaymentMethodsContent() {
 
                 {/* error state */}
                 {!fetching && fetchError !== "" && (
-                    <EmptyState icon={<CreditCard size={42} color={Colors.primary} />} title="Unable to Load Payment Methods"
-                        description={fetchError} buttonTitle="Try Again" onPress={loadMethods} />
+                    <EmptyState title="Unable to Load Payment Methods" description={fetchError} buttonTitle="Try Again" onPress={loadMethods} />
                 )}
 
                 {/* no saved payment methods */}
                 {!fetching && !fetchError && methods.length === 0 && !showForm && (
-                    <EmptyState icon={<CreditCard size={42} color={Colors.primary} />} title="No Payment Methods"
-                        description="Add a payment method to get started."
-                        buttonTitle="Add Payment Method" onPress={addPayment} />
+                    <EmptyState title="No Payment Methods" description="Add a payment method to get started." buttonTitle="Add Payment Method" onPress={addPayment} />
                 )}
 
                 {/* saved payment methods */}
                 {!fetching && !fetchError && methods.map(method => (
                     <View key={method.id} style={styles.card}>
-                        <View style={styles.cardHeader}>
-                            <CreditCard size={30} color={Colors.primary} />
-
-                            <View style={styles.cardDetails}>
-                                <Text style={styles.cardNumber}>{method.card_type} •••• {method.last_four_digits}</Text>
-                                <Text style={styles.description}>{method.cardholder_name}</Text>
-                                <Text style={styles.description}>Expires {method.expiry_month}/{method.expiry_year}</Text>
-                            </View>
-
-                            <Pressable disabled={loading} onPress={() => editPayment(method)}>
-                                <Pencil size={19} color={Colors.primary} />
-                            </Pressable>
-
-                            <Pressable disabled={loading} onPress={() => deletePayment(method.id)}>
-                                <Trash2 size={19} color={Colors.error} />
-                            </Pressable>
+                        <View style={styles.cardDetails}>
+                            <Text style={styles.cardNumber}>{method.card_type} •••• {method.last_four_digits}</Text>
+                            <Text style={styles.description}>{method.cardholder_name}</Text>
+                            <Text style={styles.description}>Expires {String(method.expiry_month).padStart(2, "0")}/{method.expiry_year}</Text>
                         </View>
 
                         {method.is_default ? (
-                            <Text style={styles.link}>Default payment method</Text>
+                            <Text style={styles.description}>Default payment method</Text>
                         ) : (
-                            <Pressable disabled={loading} onPress={() => setDefaultMethod(method.id)}>
+                            <Pressable style={[styles.action, loading && styles.disabled]} accessibilityRole="button" disabled={loading} onPress={() => setDefaultMethod(method.id)}>
                                 <Text style={styles.link}>Set as default</Text>
                             </Pressable>
                         )}
+
+                        <View style={styles.actions}>
+                            <Pressable style={[styles.action, loading && styles.disabled]} accessibilityRole="button" disabled={loading} onPress={() => editPayment(method)}>
+                                <Text style={styles.link}>Edit</Text>
+                            </Pressable>
+                            <Pressable style={[styles.action, loading && styles.disabled]} accessibilityRole="button" disabled={loading} onPress={() => deletePayment(method.id)}>
+                                <Text style={styles.deleteText}>Delete</Text>
+                            </Pressable>
+                        </View>
                     </View>
                 ))}
 
@@ -317,10 +309,9 @@ const styles = StyleSheet.create({
         gap: 20
     },
     backButton: {
-        flexDirection: "row",
-        alignItems: "center",
-        gap: 8,
-        alignSelf: "flex-start"
+        alignSelf: "flex-start",
+        justifyContent: "center",
+        minHeight: 44
     },
     header: {
         gap: 8
@@ -347,14 +338,28 @@ const styles = StyleSheet.create({
         padding: 18,
         gap: 16
     },
-    cardHeader: {
+    cardDetails: {
+        gap: 5
+    },
+    actions: {
         flexDirection: "row",
         alignItems: "center",
-        gap: 14
+        justifyContent: "space-between",
+        borderTopWidth: 1,
+        borderTopColor: Colors.border
     },
-    cardDetails: {
-        flex: 1,
-        gap: 5
+    action: {
+        alignSelf: "flex-start",
+        justifyContent: "center",
+        minHeight: 44
+    },
+    disabled: {
+        opacity: 0.5
+    },
+    deleteText: {
+        fontFamily: Fonts.medium,
+        fontSize: 12,
+        color: Colors.error
     },
     cardNumber: {
         fontFamily: Fonts.medium,

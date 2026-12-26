@@ -1,7 +1,6 @@
 import { View, Text, Image, ScrollView, StyleSheet, TextInput, Pressable, useWindowDimensions } from "react-native"
 import { useState, useEffect } from "react"
 import { useLocalSearchParams, useRouter } from "expo-router"
-import { ArrowLeft, Utensils } from "lucide-react-native"
 import { useDispatch, useSelector } from "react-redux"
 import { RootState } from "@/store/store"
 import { Colors } from "@/constants/colors"
@@ -42,37 +41,37 @@ export default function FoodDetails() {
 
     const isDesktop = width >= 1000
 
- // get food details, sides and extras
-const loadData = async () => {
-    try {
-        setLoading(true)
-        setError("")
+    // get food details, sides and extras
+    const loadData = async () => {
+        try {
+            setLoading(true)
+            setError("")
 
-        if (!id) {
-            setError("Meal not found.")
-            return
+            if (!id) {
+                setError("Meal not found.")
+                return
+            }
+
+            const itemResponse = await getMenuItemById(Number(id))
+            const sidesResponse = await getMenuItemSides(Number(id))
+            const extrasResponse = await getMenuItemExtras(Number(id))
+
+            setItem(itemResponse.menu_item)
+            setSides(sidesResponse)
+            setExtras(extrasResponse)
+
+            // restore available options when editing a cart item
+            if (editingItem) {
+                setSelectedSides(sidesResponse.filter((side: MenuOption) => editingItem.sides.some(savedSide => savedSide.id === side.id)).map((side: MenuOption) => side.id))
+                setSelectedExtras(extrasResponse.filter((extra: MenuOption) => editingItem.extras.some(savedExtra => savedExtra.id === extra.id)).map((extra: MenuOption) => extra.id))
+            }
+
+        } catch (error) {
+            setError(getErrorMessage(error))
+        } finally {
+            setLoading(false)
         }
-
-        const itemResponse = await getMenuItemById(Number(id))
-        const sidesResponse = await getMenuItemSides(Number(id))
-        const extrasResponse = await getMenuItemExtras(Number(id))
-
-        setItem(itemResponse.menu_item)
-        setSides(sidesResponse)
-        setExtras(extrasResponse)
-
-        // restore available options when editing a cart item
-        if (editingItem) {
-            setSelectedSides(sidesResponse.filter((side: MenuOption) => editingItem.sides.some(savedSide => savedSide.id === side.id)).map((side: MenuOption) => side.id))
-            setSelectedExtras(extrasResponse.filter((extra: MenuOption) => editingItem.extras.some(savedExtra => savedExtra.id === extra.id)).map((extra: MenuOption) => extra.id))
-        }
-
-    } catch (error) {
-        setError(getErrorMessage(error))
-    } finally {
-        setLoading(false)
     }
-}
 
     // reset or restore the selected food options
     useEffect(() => {
@@ -157,9 +156,7 @@ const loadData = async () => {
     if (error || !item) {
         return (
             <View style={styles.center}>
-                <EmptyState icon={<Utensils size={42} color={Colors.primary} />} title="Unable to Load Meal"
-                    description={error || "The selected meal could not be found."}
-                    buttonTitle="Back to Menu" onPress={() => router.replace("/menu")} />
+                <EmptyState title="Unable to Load Meal" description={error || "The selected meal could not be found."} buttonTitle="Back to Menu" onPress={() => router.replace("/menu")} />
             </View>
         )
     }
@@ -168,8 +165,7 @@ const loadData = async () => {
         <ScrollView style={styles.container} showsVerticalScrollIndicator={false}>
             <View style={styles.content}>
 
-                <Pressable style={styles.backButton} onPress={() => router.canGoBack() ? router.back() : router.replace("/menu")}>
-                    <ArrowLeft size={22} color={Colors.primary} />
+                <Pressable style={styles.backButton} accessibilityRole="button" onPress={() => router.canGoBack() ? router.back() : router.replace("/menu")}>
                     <Text style={styles.backText}>Back</Text>
                 </Pressable>
 
@@ -207,7 +203,6 @@ const loadData = async () => {
                         {extras.length > 0 && (
                             <View style={styles.section}>
                                 <Text style={styles.sectionTitle}>Add Extras</Text>
-                                <Text style={styles.description}>Customize your meal with additional options.</Text>
 
                                 {extras.map(extra => (
                                     <OptionSelector key={extra.id} name={extra.name} price={Number(extra.price)} selected={selectedExtras.includes(extra.id)} onPress={() => toggleExtra(extra.id)} />
@@ -217,10 +212,8 @@ const loadData = async () => {
 
                         {/* special instructions */}
                         <View style={styles.section}>
-                            <Text style={styles.sectionTitle}>Special Instructions</Text>
-                            <Text style={styles.description}>Let us know how you would like your meal prepared.</Text>
-                            <TextInput style={styles.instructions} placeholder="e.g. No onions, sauce on the side..." placeholderTextColor={Colors.textSecondary}
-                                value={instructions} onChangeText={setInstructions} multiline />
+                            <Text style={styles.sectionTitle}>Special Instructions (Optional)</Text>
+                            <TextInput style={styles.instructions} placeholder="e.g. No onions, sauce on the side..." placeholderTextColor={Colors.textSecondary} value={instructions} onChangeText={setInstructions} multiline />
                         </View>
 
                         {/* quantity */}
@@ -259,10 +252,9 @@ const styles = StyleSheet.create({
         gap: 24
     },
     backButton: {
-        flexDirection: "row",
-        alignItems: "center",
-        gap: 10,
-        alignSelf: "flex-start"
+        alignSelf: "flex-start",
+        justifyContent: "center",
+        minHeight: 44
     },
     backText: {
         fontFamily: Fonts.medium,
@@ -300,8 +292,7 @@ const styles = StyleSheet.create({
         fontFamily: Fonts.medium,
         fontSize: 12,
         color: Colors.textSecondary,
-        textTransform: "uppercase",
-        letterSpacing: 2
+        lineHeight: 18
     },
     heading: {
         fontFamily: Fonts.headingBold,
