@@ -1,6 +1,6 @@
-import { View, Text, Image, Pressable, StyleSheet } from "react-native"
-import { Pencil, Trash2 } from "lucide-react-native"
+import { View, Text, Image, StyleSheet } from "react-native"
 import { Category } from "@/types/category"
+import { AdminActions } from "@/components/admin/adminActions"
 import { Colors } from "@/constants/colors"
 import { Fonts } from "@/constants/fonts"
 
@@ -14,31 +14,16 @@ export const AdminCategoryCard = ({ category, onEdit, onDelete }: AdminCategoryC
 
     return (
         <View style={styles.container}>
-
-            <Image source={{ uri: category.image_url }} style={styles.image} />
+            <Image source={{ uri: category.image_url }} style={styles.image} resizeMode="cover" />
 
             <View style={styles.content}>
-
                 <Text style={styles.name}>{category.name}</Text>
-
                 <Text style={styles.description}>{category.description}</Text>
 
                 <View style={styles.actions}>
-
-                    <Pressable style={styles.action} onPress={onEdit}>
-                        <Pencil size={18} color={Colors.primary} />
-                        <Text style={styles.editText}>Edit</Text>
-                    </Pressable>
-
-                    <Pressable style={styles.action} onPress={onDelete}>
-                        <Trash2 size={18} color={Colors.error} />
-                        <Text style={styles.deleteText}>Delete</Text>
-                    </Pressable>
-
+                    <AdminActions onEdit={onEdit} onDelete={onDelete} />
                 </View>
-
             </View>
-
         </View>
     )
 }
@@ -57,40 +42,23 @@ const styles = StyleSheet.create({
         backgroundColor: Colors.border
     },
     content: {
-        padding: 18,
-        gap: 12
+        flex: 1,
+        padding: 16,
+        gap: 10
     },
     name: {
         fontFamily: Fonts.headingBold,
-        fontSize: 22,
+        fontSize: 21,
         color: Colors.primary
     },
     description: {
         fontFamily: Fonts.regular,
         fontSize: 12,
+        lineHeight: 20,
         color: Colors.textSecondary
     },
     actions: {
-        flexDirection: "row",
-        justifyContent: "space-between",
-        borderTopWidth: 1,
-        borderTopColor: Colors.border,
-        paddingTop: 14,
-        marginTop: 8
-    },
-    action: {
-        flexDirection: "row",
-        alignItems: "center",
-        gap: 8
-    },
-    editText: {
-        fontFamily: Fonts.medium,
-        fontSize: 12,
-        color: Colors.primary
-    },
-    deleteText: {
-        fontFamily: Fonts.medium,
-        fontSize: 12,
-        color: Colors.error
+        marginTop: "auto",
+        paddingTop: 8
     }
 })

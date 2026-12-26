@@ -1,6 +1,5 @@
 import { View, Text, Image, Pressable, StyleSheet } from "react-native"
 import * as ImagePicker from "expo-image-picker"
-import { ImagePlus } from "lucide-react-native"
 import { Colors } from "@/constants/colors"
 import { Fonts } from "@/constants/fonts"
 
@@ -8,6 +7,7 @@ interface ImagePickerProps {
     image: string
     onSelect: (image: ImagePicker.ImagePickerAsset) => void
 }
+
 export const AdminImagePicker = ({ image, onSelect }: ImagePickerProps) => {
 
     // select an image from the device
@@ -26,25 +26,22 @@ export const AdminImagePicker = ({ image, onSelect }: ImagePickerProps) => {
     return (
         <View style={styles.container}>
             <Text style={styles.label}>Image</Text>
-            <Pressable style={styles.imageContainer} onPress={handleSelectImage}>
 
+            <Pressable style={styles.imageContainer} onPress={handleSelectImage} accessibilityRole="button" accessibilityLabel={image ? "Change image" : "Select an image"}>
                 {image ? (
-                    <Image source={{ uri: image }} style={styles.image} />
+                    <Image source={{ uri: image }} style={styles.image} resizeMode="cover" />
                 ) : (
                     <View style={styles.placeholder}>
-                        <ImagePlus size={32} color={Colors.primary} />
-                        <Text style={styles.description}>Select an image</Text>
+                        <Text style={styles.link}>Select an image</Text>
                     </View>
                 )}
-
             </Pressable>
 
             {image !== "" && (
-                <Pressable onPress={handleSelectImage}>
+                <Pressable style={styles.changeButton} onPress={handleSelectImage} accessibilityRole="button">
                     <Text style={styles.link}>Change Image</Text>
                 </Pressable>
             )}
-
         </View>
     )
 }
@@ -72,13 +69,12 @@ const styles = StyleSheet.create({
     placeholder: {
         flex: 1,
         alignItems: "center",
-        justifyContent: "center",
-        gap: 12
+        justifyContent: "center"
     },
-    description: {
-        fontFamily: Fonts.regular,
-        fontSize: 13,
-        color: Colors.textSecondary
+    changeButton: {
+        minHeight: 44,
+        alignSelf: "flex-start",
+        justifyContent: "center"
     },
     link: {
         fontFamily: Fonts.medium,
