@@ -15,6 +15,7 @@ import { clearCart } from "@/features/cartSlice"
 import { getErrorMessage } from "@/utils/errorHandler"
 import * as WebBrowser from "expo-web-browser"
 import { RequireAuth } from "@/components/auth/requireAuth"
+import { CheckoutStepper } from "@/components/customer/checkoutStepper"
 
 function PaymentContent() {
 
@@ -135,6 +136,26 @@ function PaymentContent() {
                 <View style={styles.header}>
                     <Text style={styles.heading}>Complete Payment</Text>
                 </View>
+                <CheckoutStepper currentStep={2} />
+                {order && (
+                    <View style={styles.summary}>
+                        <View style={styles.row}>
+                            <Text style={styles.description}>Order Number</Text>
+                            <Text style={styles.value}>#{order.id}</Text>
+                        </View>
+                        <View style={styles.row}>
+                            <Text style={styles.description}>Payment Status</Text>
+                            <Text style={styles.value}>{order.payment_status}</Text>
+                        </View>
+                        <View style={styles.divider} />
+                        <Text style={styles.description}>Total Amount</Text>
+                        <Text style={styles.total}> R{Number(order.total_amount).toFixed(2)} </Text>
+                    </View>
+                )}
+                {error !== "" && <Text style={styles.error}>{error}</Text>}
+                <Button title="Pay Now " onPress={payment} loading={loading} disabled={loading || !order || order.payment_status === "paid"} />
+                <Button title="Verify Payment" outlined onPress={verifyPaymentResults} disabled={loading || !order} />
+                <Button title="View Orders" outlined onPress={() => router.replace("/orders")} />
 
                 {fetching && <LoadingState message="Loading order details..." />}
 

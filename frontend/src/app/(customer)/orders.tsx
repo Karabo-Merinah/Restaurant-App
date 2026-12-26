@@ -2,7 +2,6 @@ import { View, Text, ScrollView, StyleSheet, Pressable, useWindowDimensions } fr
 import { useState, useCallback } from "react"
 import { useRouter, useFocusEffect } from "expo-router"
 import { useSelector } from "react-redux"
-import { ReceiptText, LogIn } from "lucide-react-native"
 import { RootState } from "@/store/store"
 import { Colors } from "@/constants/colors"
 import { Fonts } from "@/constants/fonts"
@@ -85,7 +84,8 @@ function OrdersContent() {
     if (!user) {
         return (
             <View style={styles.guestContainer}>
-                <EmptyState icon={<LogIn size={42} color={Colors.primary} />} title="Sign In Required" description="Sign in to view and keep track of your orders." buttonTitle="Sign In" onPress={() => router.push("/login")} />
+                <EmptyState title="Sign In Required" description="Sign in to view and keep track of your orders."
+                    buttonTitle="Sign In" onPress={() => router.push("/login")} />
             </View>
         )
     }
@@ -114,17 +114,21 @@ function OrdersContent() {
 
                 {/* error state */}
                 {!loading && error !== "" && (
-                    <EmptyState icon={<ReceiptText size={42} color={Colors.primary} />} title="Unable to Load Orders" description={error} buttonTitle="Try Again" onPress={loadOrders} />
+                    <EmptyState title="Unable to Load Orders"
+                        description={error} buttonTitle="Try Again" onPress={loadOrders} />
                 )}
 
                 {/* no customer orders */}
                 {!loading && !error && orders.length === 0 && (
-                    <EmptyState icon={<ReceiptText size={42} color={Colors.primary} />} title="No Orders Yet" description="Your orders will appear here once you place an order." buttonTitle="Explore Menu" onPress={() => router.push("/menu")} />
+                    <EmptyState image={require("../../../assets/images/empty-states/empty-folder.png")} title="No Orders Yet"
+                        description="Your orders will appear here once you place an order." buttonTitle="Explore Menu" onPress={() => router.push("/menu")} />
                 )}
 
                 {/* no orders matching the selected filter */}
                 {!loading && !error && orders.length > 0 && filteredOrders.length === 0 && (
-                    <EmptyState icon={<ReceiptText size={42} color={Colors.primary} />} title="No Matching Orders" description="There are no orders matching the selected filter." buttonTitle="View All Orders" onPress={() => setSelectedFilter("All")} />
+                    <EmptyState image={require("../../../assets/images/empty-states/empty-folder.png")} title="No Matching Orders"
+                        description="There are no orders matching the selected filter."
+                        buttonTitle="View All Orders" onPress={() => setSelectedFilter("All")} />
                 )}
 
                 {/* customer orders */}

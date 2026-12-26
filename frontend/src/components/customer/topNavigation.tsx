@@ -9,12 +9,12 @@ export const TopNavigation = () => {
     const router = useRouter()
     const pathname = usePathname()
 
-    const navigation = [
-        { name: "Home", route: "/home" },
-        { name: "Menu", route: "/menu" },
-        { name: "Orders", route: "/orders" },
-        { name: "Profile", route: "/profile" }
-    ] as const
+   const navigation = [
+    { name: "Home", route: "/home" },
+    { name: "Menu", route: "/menu" },
+    { name: "Orders", route: "/orders" },
+    { name: "Profile", route: "/profile" }
+] as const
 
     return (
         <View style={styles.container}>
@@ -42,6 +42,9 @@ export const TopNavigation = () => {
                         <ShoppingCart size={25} color={Colors.primary} />
                     </Pressable>
                 </View>
+                <Pressable onPress={() => router.push("/cart")}>
+                    <ShoppingCart size={26} color={Colors.primary} />
+                </Pressable>
 
             </View>
         </View>

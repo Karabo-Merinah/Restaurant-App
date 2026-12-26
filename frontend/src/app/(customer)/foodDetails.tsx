@@ -1,7 +1,6 @@
 import { View, Text, Image, ScrollView, StyleSheet, TextInput, Pressable, useWindowDimensions } from "react-native"
 import { useState, useEffect } from "react"
 import { useLocalSearchParams, useRouter } from "expo-router"
-import { ArrowLeft, Utensils } from "lucide-react-native"
 import { useDispatch, useSelector } from "react-redux"
 import { RootState } from "@/store/store"
 import { Colors } from "@/constants/colors"
@@ -157,7 +156,7 @@ export default function FoodDetails() {
     if (error || !item) {
         return (
             <View style={styles.center}>
-                <EmptyState icon={<Utensils size={42} color={Colors.primary} />} title="Unable to Load Meal" description={error || "The selected meal could not be found."} buttonTitle="Back to Menu" onPress={() => router.replace("/menu")} />
+                <EmptyState title="Unable to Load Meal" description={error || "The selected meal could not be found."} buttonTitle="Back to Menu" onPress={() => router.replace("/menu")} />
             </View>
         )
     }
@@ -166,8 +165,7 @@ export default function FoodDetails() {
         <ScrollView style={styles.container} showsVerticalScrollIndicator={false}>
             <View style={[styles.content, isDesktop && styles.desktopContent]}>
 
-                <Pressable accessibilityRole="button" accessibilityLabel="Go back" style={styles.backButton} onPress={() => router.canGoBack() ? router.back() : router.replace("/menu")}>
-                    <ArrowLeft size={22} color={Colors.primary} />
+                <Pressable style={styles.backButton} accessibilityRole="button" onPress={() => router.canGoBack() ? router.back() : router.replace("/menu")}>
                     <Text style={styles.backText}>Back</Text>
                 </Pressable>
 
@@ -207,8 +205,7 @@ export default function FoodDetails() {
                         {/* extras */}
                         {extras.length > 0 && (
                             <View style={styles.section}>
-                                <Text style={styles.sectionTitle}>Add extras</Text>
-                                <Text style={styles.description}>Optional additions to your meal.</Text>
+                                <Text style={styles.sectionTitle}>Add Extras</Text>
 
                                 {extras.map(extra => (
                                     <OptionSelector key={extra.id} name={extra.name} price={Number(extra.price)} selected={selectedExtras.includes(extra.id)} onPress={() => toggleExtra(extra.id)} />
@@ -218,9 +215,8 @@ export default function FoodDetails() {
 
                         {/* special instructions */}
                         <View style={styles.section}>
-                            <Text style={styles.sectionTitle}>Special instructions</Text>
-                            <Text style={styles.description}>Optional</Text>
-                            <TextInput style={styles.instructions} accessibilityLabel="Special instructions" placeholder="e.g. No onions, sauce on the side..." placeholderTextColor={Colors.textSecondary} value={instructions} onChangeText={setInstructions} multiline />
+                            <Text style={styles.sectionTitle}>Special Instructions (Optional)</Text>
+                            <TextInput style={styles.instructions} placeholder="e.g. No onions, sauce on the side..." placeholderTextColor={Colors.textSecondary} value={instructions} onChangeText={setInstructions} multiline />
                         </View>
 
                         {/* quantity */}
@@ -263,10 +259,8 @@ const styles = StyleSheet.create({
         paddingVertical: 32
     },
     backButton: {
-        flexDirection: "row",
-        alignItems: "center",
-        gap: 10,
         alignSelf: "flex-start",
+        justifyContent: "center",
         minHeight: 44
     },
     backText: {
@@ -305,8 +299,7 @@ const styles = StyleSheet.create({
         fontFamily: Fonts.medium,
         fontSize: 12,
         color: Colors.textSecondary,
-        textTransform: "uppercase",
-        letterSpacing: 2
+        lineHeight: 18
     },
     heading: {
         fontFamily: Fonts.headingBold,

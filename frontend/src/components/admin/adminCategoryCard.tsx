@@ -15,11 +15,12 @@ export const AdminCategoryCard = ({ category, onEdit, onDelete }: AdminCategoryC
     return (
         <View style={styles.container}>
             <Image source={{ uri: category.image_url }} style={styles.image} resizeMode="cover" />
+
             <View style={styles.content}>
                 <Text style={styles.name}>{category.name}</Text>
                 <Text style={styles.description}>{category.description}</Text>
                 <View style={styles.actions}>
-                    <AdminActions onEdit={onEdit} onDelete={onDelete} disabled={false} />
+                    <AdminActions onEdit={onEdit} onDelete={onDelete} />
                 </View>
             </View>
         </View>
@@ -47,16 +48,17 @@ const styles = StyleSheet.create({
     },
     name: {
         fontFamily: Fonts.headingBold,
-        fontSize: 20,
+        fontSize: 21,
         color: Colors.primary
     },
     description: {
         fontFamily: Fonts.regular,
         fontSize: 12,
-        lineHeight: 19,
+        lineHeight: 20,
         color: Colors.textSecondary
     },
     actions: {
-        marginTop: "auto"
+        marginTop: "auto",
+        paddingTop: 8
     }
 })

@@ -1,6 +1,5 @@
 import { View, Text, Image, Pressable, StyleSheet } from "react-native"
 import * as ImagePicker from "expo-image-picker"
-import { ImagePlus } from "lucide-react-native"
 import { Colors } from "@/constants/colors"
 import { Fonts } from "@/constants/fonts"
 
@@ -27,22 +26,22 @@ export const AdminImagePicker = ({ image, onSelect }: ImagePickerProps) => {
     return (
         <View style={styles.container}>
             <Text style={styles.label}>Image</Text>
-            <Pressable style={({ pressed }) => [styles.imageContainer, pressed && styles.pressed]} onPress={handleSelectImage} accessibilityRole="button" accessibilityLabel={image ? "Change image" : "Select an image"}>
+
+            <Pressable style={styles.imageContainer} onPress={handleSelectImage} accessibilityRole="button" accessibilityLabel={image ? "Change image" : "Select an image"}>
                 {image ? (
-                    <>
-                        <Image source={{ uri: image }} style={styles.image} resizeMode="cover" />
-                        <View style={styles.changeImage}>
-                            <ImagePlus size={18} color={Colors.primary} />
-                            <Text style={styles.link}>Change Image</Text>
-                        </View>
-                    </>
+                    <Image source={{ uri: image }} style={styles.image} resizeMode="cover" />
                 ) : (
                     <View style={styles.placeholder}>
-                        <ImagePlus size={30} color={Colors.primary} />
                         <Text style={styles.link}>Select an image</Text>
                     </View>
                 )}
             </Pressable>
+
+            {image !== "" && (
+                <Pressable style={styles.changeButton} onPress={handleSelectImage} accessibilityRole="button">
+                    <Text style={styles.link}>Change Image</Text>
+                </Pressable>
+            )}
         </View>
     )
 }
@@ -74,18 +73,12 @@ const styles = StyleSheet.create({
     placeholder: {
         minHeight: 180,
         alignItems: "center",
-        justifyContent: "center",
-        gap: 12,
-        padding: 16
+        justifyContent: "center"
     },
-    changeImage: {
-        flexDirection: "row",
-        alignItems: "center",
-        justifyContent: "center",
-        minHeight: 48,
-        borderTopWidth: 1,
-        borderTopColor: Colors.border,
-        gap: 8
+    changeButton: {
+        minHeight: 44,
+        alignSelf: "flex-start",
+        justifyContent: "center"
     },
     link: {
         fontFamily: Fonts.medium,

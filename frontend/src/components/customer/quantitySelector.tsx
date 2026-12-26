@@ -1,5 +1,4 @@
 import { View, Text, Pressable, StyleSheet } from "react-native"
-import { Minus, Plus } from "lucide-react-native"
 import { Colors } from "@/constants/colors"
 import { Fonts } from "@/constants/fonts"
 
@@ -12,12 +11,14 @@ interface QuantitySelectorProps {
 export const QuantitySelector = ({ quantity, onIncrease, onDecrease }: QuantitySelectorProps) => {
     return (
         <View style={styles.container}>
-            <Pressable style={({ pressed }) => [styles.button, quantity <= 1 && styles.disabled, pressed && styles.pressed]} onPress={onDecrease} disabled={quantity <= 1} accessibilityRole="button" accessibilityLabel="Decrease quantity" accessibilityState={{ disabled: quantity <= 1 }}>
-                <Minus size={20} color={Colors.primary} />
+            <Pressable style={styles.button} onPress={onDecrease} disabled={quantity <= 1}>
+                <Text style={[styles.symbol, quantity <= 1 && styles.disabledSymbol]}>−</Text>
             </Pressable>
+
             <Text style={styles.quantity}>{quantity}</Text>
-            <Pressable style={({ pressed }) => [styles.button, pressed && styles.pressed]} onPress={onIncrease} accessibilityRole="button" accessibilityLabel="Increase quantity">
-                <Plus size={20} color={Colors.primary} />
+
+            <Pressable style={styles.button} onPress={onIncrease}>
+                <Text style={styles.symbol}>+</Text>
             </Pressable>
         </View>
     )
@@ -35,16 +36,18 @@ const styles = StyleSheet.create({
         overflow: "hidden"
     },
     button: {
-        width: 44,
-        height: 44,
-        justifyContent: "center",
-        alignItems: "center"
+        minWidth: 44,
+        minHeight: 44,
+        alignItems: "center",
+        justifyContent: "center"
     },
-    disabled: {
-        opacity: 0.4
+    symbol: {
+        fontFamily: Fonts.medium,
+        fontSize: 22,
+        color: Colors.primary
     },
-    pressed: {
-        backgroundColor: Colors.border
+    disabledSymbol: {
+        color: Colors.textSecondary
     },
     quantity: {
         fontFamily: Fonts.medium,

@@ -10,11 +10,10 @@ export const Header = () => {
 
     return (
         <View style={styles.container}>
-            <Pressable onPress={() => router.replace("/home")} accessibilityRole="link">
-                <Text style={styles.logo}>Terra & Thyme</Text>
-            </Pressable>
-            <Pressable style={({ pressed }) => [styles.cartButton, pressed && styles.pressed]} onPress={() => router.push("/cart")} accessibilityRole="button" accessibilityLabel="View cart">
-                <ShoppingCart size={25} color={Colors.primary} />
+
+            <Text style={styles.logo}>Terra & Thyme</Text>
+            <Pressable onPress={() => router.push("/cart")}>
+                <ShoppingCart size={26} color={Colors.primary} />
             </Pressable>
         </View>
     )

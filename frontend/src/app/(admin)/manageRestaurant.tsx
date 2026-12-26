@@ -1,7 +1,6 @@
 import { View, Text, StyleSheet, useWindowDimensions } from "react-native"
 import { useState, useEffect } from "react"
 import { ImagePickerAsset } from "expo-image-picker"
-import { Store } from "lucide-react-native"
 import axios from "axios"
 import { AdminPage } from "@/components/admin/adminPage"
 import { AdminImagePicker } from "@/components/admin/imagePicker"
@@ -166,12 +165,12 @@ export default function ManageRestaurant() {
 
             {/* error state */}
             {!fetching && fetchError !== "" && (
-                <EmptyState icon={<Store size={42} color={Colors.primary} />} title="Unable to Load Restaurant" description={fetchError} buttonTitle="Try Again" onPress={loadRestaurant} />
+                <EmptyState title="Unable to Load Restaurant" description={fetchError} buttonTitle="Try Again" onPress={loadRestaurant} />
             )}
 
             {/* no restaurant available */}
             {!fetching && !fetchError && !restaurant && !showForm && (
-                <EmptyState icon={<Store size={42} color={Colors.primary} />} title="No Restaurant Yet" description="Create your restaurant to start managing its information, menu and operating hours." buttonTitle="Create Restaurant" onPress={addRestaurant} />
+                <EmptyState image={require("../../../assets/images/empty-states/empty-folder.png")} title="No Restaurant Yet" description="Create your restaurant to start managing its information, menu and operating hours." buttonTitle="Create Restaurant" onPress={addRestaurant} />
             )}
 
             {/* restaurant information form */}
@@ -232,7 +231,6 @@ const styles = StyleSheet.create({
     imageSection: {
         flex: 1,
         minWidth: 0,
-        backgroundColor: "#1D1D1D",
         borderWidth: 1,
         borderColor: Colors.border,
         borderRadius: 8,
@@ -241,7 +239,6 @@ const styles = StyleSheet.create({
     formSection: {
         flex: 2,
         minWidth: 0,
-        backgroundColor: "#1D1D1D",
         borderWidth: 1,
         borderColor: Colors.border,
         borderRadius: 8,

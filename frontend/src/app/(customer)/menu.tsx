@@ -115,11 +115,15 @@ export default function Menu() {
                 {loading && <LoadingState message="Loading menu..." />}
 
                 {/* error state */}
-                {!loading && error !== "" && <EmptyState icon={<Utensils size={42} color={Colors.primary} />} title="Unable to Load Menu" description={error} buttonTitle="Try Again" onPress={loadData} />}
+                {!loading && error !== "" && (
+                   <EmptyState title="Unable to Load Menu" description={error}  buttonTitle="Try Again" onPress={loadData}/>
+                )}
 
                 {/* empty menu */}
                 {!loading && !error && filteredItems.length === 0 && (
-                    <EmptyState icon={<Search size={42} color={Colors.primary} />} title="No Meals Found" description="Try a different search or explore another category." buttonTitle="View All Meals" onPress={clearFilters} />
+                    <EmptyState image={require("../../../assets/images/empty-states/empty-folder.png")} title="No Meals Found"
+                        description="Try a different search or explore another category."
+                        buttonTitle="View All Meals" onPress={clearFilters} />
                 )}
 
                 {/* menu items */}

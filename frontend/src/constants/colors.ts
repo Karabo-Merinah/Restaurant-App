@@ -6,6 +6,7 @@ export const Colors = {
     white: "#FFFFFF",
     black: "#000000",
     text: "#FFFFFF",
+    surface: "#1D1D1D",
     textSecondary: "#A6A6A6",
     border: "#333333",
     inputBorder: "#737373",
