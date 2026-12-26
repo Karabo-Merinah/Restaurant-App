@@ -1,5 +1,4 @@
 import { View, Text, Image, Pressable, StyleSheet } from "react-native"
-import { Pencil, Trash2 } from "lucide-react-native"
 import { CartItem as CartItemType } from "@/types/cart"
 import { QuantitySelector } from "@/components/customer/quantitySelector"
 import { calculateItemTotal } from "@/utils/cartUtils"
@@ -15,19 +14,23 @@ interface CartItemProps {
 }
 
 export const CartItem = ({ item, onIncrease, onDecrease, onRemove, onEdit }: CartItemProps) => {
-
     const total = calculateItemTotal(item)
 
     return (
         <View style={styles.container}>
             <View style={styles.details}>
                 <Image source={{ uri: item.image_url }} style={styles.image} />
+
                 <View style={styles.information}>
                     <Text style={styles.name}>{item.name}</Text>
                     <Text style={styles.price}>R{Number(item.price).toFixed(2)}</Text>
+
                     {item.sides.length > 0 && (
-                        <Text style={styles.description}>Sides: {item.sides.map(side => side.name).join(", ")} </Text>
+                        <Text style={styles.description}>
+                            Sides: {item.sides.map(side => side.name).join(", ")}
+                        </Text>
                     )}
+
                     {item.extras.length > 0 && (
                         <Text style={styles.description}>
                             Extras: {item.extras.map(extra => extra.name).join(", ")}
@@ -41,18 +44,17 @@ export const CartItem = ({ item, onIncrease, onDecrease, onRemove, onEdit }: Car
                     )}
 
                     <View style={styles.actions}>
-
-                        <Pressable style={styles.action} onPress={onEdit}>
-                            <Pencil size={16} color={Colors.primary} />
+                        <Pressable onPress={onEdit}>
                             <Text style={styles.editText}>Edit</Text>
                         </Pressable>
-                        <Pressable style={styles.action} onPress={onRemove}>
-                            <Trash2 size={16} color={Colors.error} />
+
+                        <Pressable onPress={onRemove}>
                             <Text style={styles.removeText}>Remove</Text>
                         </Pressable>
                     </View>
                 </View>
             </View>
+
             <View style={styles.footer}>
                 <QuantitySelector quantity={item.quantity} onIncrease={onIncrease} onDecrease={onDecrease} />
                 <Text style={styles.total}>R{total.toFixed(2)}</Text>
@@ -63,6 +65,7 @@ export const CartItem = ({ item, onIncrease, onDecrease, onRemove, onEdit }: Car
 
 const styles = StyleSheet.create({
     container: {
+        backgroundColor: Colors.surface,
         borderWidth: 1,
         borderColor: Colors.border,
         borderRadius: 6,
@@ -101,14 +104,8 @@ const styles = StyleSheet.create({
     },
     actions: {
         flexDirection: "row",
-        flexWrap: "wrap",
         gap: 18,
         marginTop: 6
-    },
-    action: {
-        flexDirection: "row",
-        alignItems: "center",
-        gap: 6
     },
     editText: {
         fontFamily: Fonts.medium,

@@ -1,27 +1,32 @@
-import { View, Text, StyleSheet } from "react-native"
 import { ReactNode } from "react"
+import { View, Text, Image, StyleSheet, ImageSourcePropType } from "react-native"
 import { Button } from "@/components/button"
 import { Colors } from "@/constants/colors"
 import { Fonts } from "@/constants/fonts"
 
 interface EmptyStateProps {
-    icon: ReactNode
     title: string
     description: string
     buttonTitle?: string
     onPress?: () => void
+    image?: ImageSourcePropType
+    icon?: ReactNode
 }
 
-export const EmptyState = ({ icon, title, description, buttonTitle, onPress }: EmptyStateProps) => {
-
+export const EmptyState = ({ title, description, buttonTitle, onPress, image }: EmptyStateProps) => {
     return (
         <View style={styles.container}>
-            <View style={styles.icon}>{icon}</View>
+            {image && <Image source={image} style={styles.image} resizeMode="contain" />}
+
             <Text style={styles.title}>{title}</Text>
+
             <Text style={styles.description}>{description}</Text>
-            {buttonTitle && onPress ? (
-                <Button title={buttonTitle} onPress={onPress} />
-            ) : null}
+
+            {buttonTitle && onPress && (
+                <View style={styles.buttonContainer}>
+                    <Button title={buttonTitle} onPress={onPress} />
+                </View>
+            )}
         </View>
     )
 }
@@ -31,31 +36,32 @@ const styles = StyleSheet.create({
         width: "100%",
         alignItems: "center",
         justifyContent: "center",
-        paddingVertical: 50,
-        paddingHorizontal: 20,
-        gap: 16
+        backgroundColor: "transparent",
+        paddingVertical: 36,
+        paddingHorizontal: 24,
+        gap: 14
     },
-    icon: {
-        width: 100,
-        height: 100,
-        borderRadius: 50,
-        borderWidth: 1,
-        borderColor: Colors.border,
-        alignItems: "center",
-        justifyContent: "center"
+    image: {
+        width: 120,
+        height: 120,
+        marginBottom: 4
     },
     title: {
         fontFamily: Fonts.headingBold,
-        fontSize: 26,
+        fontSize: 24,
         color: Colors.primary,
         textAlign: "center"
     },
     description: {
+        maxWidth: 420,
         fontFamily: Fonts.regular,
         fontSize: 13,
+        lineHeight: 21,
         color: Colors.textSecondary,
-        textAlign: "center",
-        maxWidth: 350,
-        lineHeight: 22
+        textAlign: "center"
+    },
+    buttonContainer: {
+        width: 190,
+        marginTop: 8
     }
 })

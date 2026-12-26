@@ -1,7 +1,7 @@
 import { View, Text, ScrollView, Pressable, StyleSheet, useWindowDimensions } from "react-native"
 import { useState, useCallback } from "react"
 import { useRouter, useFocusEffect } from "expo-router"
-import { RefreshCw, ReceiptText, Search } from "lucide-react-native"
+import { RefreshCw } from "lucide-react-native"
 import { AdminPage } from "@/components/admin/adminPage"
 import { AdminOrderCard } from "@/components/admin/adminOrderCard"
 import { AdminOrderTable } from "@/components/admin/adminOrderTable"
@@ -67,7 +67,7 @@ export default function ManageOrders() {
         const query = search.trim().toLowerCase()
         const customerName = `${order.first_name} ${order.last_name}`.toLowerCase()
 
-        const matchesSearch = String(order.id).includes(query) || customerName.includes(query) ||(order.email || "").toLowerCase().includes(query)
+        const matchesSearch = String(order.id).includes(query) || customerName.includes(query) || (order.email || "").toLowerCase().includes(query)
 
         const matchesStatus = selectedFilter === "all" || order.status === selectedFilter
 
@@ -75,7 +75,7 @@ export default function ManageOrders() {
     })
 
     const openOrderDetails = (order: AdminOrder) => {
-        router.push({ pathname: "/manageOrderDetails", params: { id: order.id }})
+        router.push({ pathname: "/manageOrderDetails", params: { id: order.id } })
     }
 
     return (
@@ -101,7 +101,7 @@ export default function ManageOrders() {
             {loading && <LoadingState message="Loading customer orders..." />}
 
             {!loading && error !== "" && (
-                <EmptyState icon={<ReceiptText size={42} color={Colors.primary} />} title="Unable to Load Orders" description={error} buttonTitle="Try Again" onPress={loadOrders} />
+              <EmptyState title="Unable to Load Orders" description={error} buttonTitle="Try Again" onPress={loadOrders} />
             )}
 
             {!loading && !error && (
@@ -117,11 +117,15 @@ export default function ManageOrders() {
                     </View>
 
                     {orders.length === 0 && (
-                        <EmptyState icon={<ReceiptText size={42} color={Colors.primary} />} title="No Orders Yet" description="Customer orders will appear here once customers place orders." buttonTitle="Refresh Orders" onPress={loadOrders} />
+                        <EmptyState image={require("../../../assets/images/empty-states/empty-folder.png")} title="No Orders Yet"
+                            description="Customer orders will appear here once customers place orders."
+                            buttonTitle="Refresh Orders" onPress={loadOrders} />
                     )}
 
                     {orders.length > 0 && filteredOrders.length === 0 && (
-                        <EmptyState icon={<Search size={42} color={Colors.primary} />} title="No Matching Orders" description="No orders match your search or selected status. Try changing your filters." buttonTitle="View All Orders" onPress={clearFilters} />
+                        <EmptyState image={require("../../../assets/images/empty-states/empty-folder.png")} title="No Matching Orders"
+                            description="No orders match your search or selected status. Try changing your filters."
+                            buttonTitle="View All Orders" onPress={clearFilters} />
                     )}
 
                     {filteredOrders.length > 0 && (

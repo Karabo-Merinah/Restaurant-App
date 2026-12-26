@@ -1,5 +1,4 @@
 import { View, Text, Pressable, StyleSheet } from "react-native"
-import { Minus, Plus } from "lucide-react-native"
 import { Colors } from "@/constants/colors"
 import { Fonts } from "@/constants/fonts"
 
@@ -13,11 +12,13 @@ export const QuantitySelector = ({ quantity, onIncrease, onDecrease }: QuantityS
     return (
         <View style={styles.container}>
             <Pressable style={styles.button} onPress={onDecrease} disabled={quantity <= 1}>
-                <Minus size={20} color={quantity <= 1 ? Colors.textSecondary : Colors.primary} />
+                <Text style={[styles.symbol, quantity <= 1 && styles.disabledSymbol]}>−</Text>
             </Pressable>
+
             <Text style={styles.quantity}>{quantity}</Text>
+
             <Pressable style={styles.button} onPress={onIncrease}>
-                <Plus size={20} color={Colors.primary} />
+                <Text style={styles.symbol}>+</Text>
             </Pressable>
         </View>
     )
@@ -33,7 +34,18 @@ const styles = StyleSheet.create({
         borderRadius: 4
     },
     button: {
-        padding: 12
+        minWidth: 44,
+        minHeight: 44,
+        alignItems: "center",
+        justifyContent: "center"
+    },
+    symbol: {
+        fontFamily: Fonts.medium,
+        fontSize: 22,
+        color: Colors.primary
+    },
+    disabledSymbol: {
+        color: Colors.textSecondary
     },
     quantity: {
         fontFamily: Fonts.medium,

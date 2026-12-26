@@ -11,29 +11,39 @@ interface AdminOrderCardProps {
 }
 
 export const AdminOrderCard = ({ order, onPress }: AdminOrderCardProps) => {
-
     return (
         <View style={styles.container}>
-            <View style={styles.row}>
-                <Text style={styles.heading}>Order #{order.id}</Text>
-                <OrderStatus status={order.status} paymentStatus={order.payment_status} />
+            <View style={styles.header}>
+                <View style={styles.row}>
+                    <Text style={styles.heading}>Order #{order.id}</Text>
+                    <OrderStatus status={order.status} paymentStatus={order.payment_status} />
+                </View>
+                <Text style={styles.description}>
+                    {new Date(order.created_at).toLocaleString("en-ZA")}
+                </Text>
             </View>
-            <Text style={styles.description}>{new Date(order.created_at).toLocaleString("en-ZA")}</Text>
+
             <View style={styles.divider} />
-            <Text style={styles.label}>Customer</Text>
-            <Text style={styles.name}>{order.first_name} {order.last_name} </Text>
-            <Text style={styles.description}>{order.email}</Text>
+
+            <View style={styles.customer}>
+                <Text style={styles.label}>Customer</Text>
+                <Text style={styles.name}>{order.first_name} {order.last_name}</Text>
+                <Text style={styles.description}>{order.email}</Text>
+            </View>
+
             <View style={styles.row}>
                 <Text style={styles.description}>Payment Status</Text>
                 <OrderStatus status={order.payment_status} />
             </View>
-            <View style={styles.row}>
-                <Text style={styles.description}>Total Amount</Text>
-                <Text style={styles.total}>R{Number(order.total_amount).toFixed(2)}</Text>
+
+            <View style={styles.footer}>
+                <View style={styles.row}>
+                    <Text style={styles.description}>Total Amount</Text>
+                    <Text style={styles.total}>R{Number(order.total_amount).toFixed(2)}</Text>
+                </View>
+
+                <Button title="View Order Details" outlined onPress={onPress} />
             </View>
-
-            <Button title="View Order Details" outlined onPress={onPress} />
-
         </View>
     )
 }
@@ -41,26 +51,32 @@ export const AdminOrderCard = ({ order, onPress }: AdminOrderCardProps) => {
 const styles = StyleSheet.create({
     container: {
         flex: 1,
+        backgroundColor: "#1D1D1D",
         borderWidth: 1,
         borderColor: Colors.border,
-        borderRadius: 6,
-        padding: 20,
+        borderRadius: 8,
+        padding: 16,
         gap: 14
+    },
+    header: {
+        gap: 6
     },
     row: {
         flexDirection: "row",
+        flexWrap: "wrap",
         alignItems: "center",
         justifyContent: "space-between",
-        gap: 10
+        gap: 8
     },
     heading: {
         fontFamily: Fonts.headingBold,
-        fontSize: 22,
+        fontSize: 20,
         color: Colors.primary
     },
     description: {
         fontFamily: Fonts.regular,
         fontSize: 12,
+        lineHeight: 19,
         color: Colors.textSecondary
     },
     label: {
@@ -68,9 +84,12 @@ const styles = StyleSheet.create({
         fontSize: 12,
         color: Colors.textSecondary
     },
+    customer: {
+        gap: 4
+    },
     name: {
         fontFamily: Fonts.medium,
-        fontSize: 15,
+        fontSize: 14,
         color: Colors.text
     },
     total: {
@@ -81,5 +100,12 @@ const styles = StyleSheet.create({
     divider: {
         height: 1,
         backgroundColor: Colors.border
+    },
+    footer: {
+        marginTop: "auto",
+        borderTopWidth: 1,
+        borderTopColor: Colors.border,
+        paddingTop: 14,
+        gap: 14
     }
 })
