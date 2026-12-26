@@ -1,7 +1,7 @@
-import { View, Text, ScrollView, Pressable, StyleSheet, useWindowDimensions } from "react-native"
-import { useState, useEffect } from "react"
+import { View, Text, ScrollView, Pressable, StyleSheet, useWindowDimensions, ActivityIndicator } from "react-native"
+import { useState, useEffect, useCallback } from "react"
 import { useSelector } from "react-redux"
-import { useRouter } from "expo-router"
+import { useRouter, useFocusEffect } from "expo-router"
 import { ArrowLeft, MapPin, CreditCard } from "lucide-react-native"
 import { RootState } from "@/store/store"
 import { Colors } from "@/constants/colors"
@@ -14,11 +14,9 @@ import { CheckoutDetails, OrderTotal } from "@/types/order"
 import { getRestaurant } from "@/services/restaurantService"
 import { getCheckoutDetails, calculateOrderTotal, placeOrder } from "@/services/orderService"
 import { getErrorMessage } from "@/utils/errorHandler"
-import { useCallback } from "react"
-import { useFocusEffect } from "expo-router"
 import { getPaymentMethods } from "@/services/paymentMethodService"
 import { RequireAuth } from "@/components/auth/requireAuth"
-
+import { CheckoutStepper } from "@/components/customer/checkoutStepper"
 
 function CheckoutContent() {
 
@@ -173,20 +171,21 @@ function CheckoutContent() {
     if (!user || items.length === 0) return null
 
     return (
-        <ScrollView style={styles.container} showsVerticalScrollIndicator={false}>
-            <View style={styles.content}>
+        <ScrollView style={styles.container} showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled">
+            <View style={[styles.content, isDesktop && styles.desktopPage]}>
 
                 {/* back button */}
-                <Pressable style={styles.backButton} onPress={() => router.replace("/cart")}>
+                <Pressable style={styles.backButton} onPress={() => router.replace("/cart")} accessibilityRole="button">
                     <ArrowLeft size={20} color={Colors.primary} />
                     <Text style={styles.link}>Back to Cart</Text>
                 </Pressable>
 
                 {/* page heading */}
                 <View style={styles.header}>
-                    <Text style={styles.heading}>Checkout</Text>
-                    <Text style={styles.description}>Review your details and complete your order.</Text>
+                    <Text style={[styles.heading, isDesktop && styles.desktopHeading]}>Checkout</Text>
                 </View>
+
+                <CheckoutStepper currentStep={1} />
 
                 <View style={[styles.checkoutContent, isDesktop && styles.desktopContent]}>
 
@@ -214,13 +213,13 @@ function CheckoutContent() {
                                 <Text style={styles.sectionTitle}>Payment Method</Text>
                             </View>
 
-                            <Text style={styles.description}>Select your preferred  payment method.</Text>
+                            {!loading && paymentMethods.length === 0 && <Text style={styles.description}>Add a payment method to continue.</Text>}
 
                             {paymentMethods.map(method => (
                                 <PaymentMethodCard key={method.id} method={method} selected={selectedPayment === method.id} onPress={() => setSelectedPayment(method.id)} />
                             ))}
 
-                            <Button title={paymentMethods.length === 0 ? "Add Payment Method" : "Manage Payment Methods"} outlined onPress={() => {
+                            <Button title={paymentMethods.length === 0 ? "Add Payment Method" : "Manage Payment Methods"} outlined disabled={loading || placingOrder} onPress={() => {
                                 if (paymentMethods.length === 0) {
                                     router.push({ pathname: "/paymentMethods", params: { setup: "true", redirect: "checkout" } })
                                 } else {
@@ -237,26 +236,41 @@ function CheckoutContent() {
                         <Text style={styles.sectionTitle}>Order Summary</Text>
                         {items.map(item => (
                             <View key={item.id} style={styles.summaryRow}>
-                                <Text style={styles.itemName}>{item.quantity} × {item.name}</Text>
+                                <Text style={styles.quantity}>{item.quantity} ×</Text>
+                                <Text style={styles.itemName}>{item.name}</Text>
                             </View>
                         ))}
                         <View style={styles.divider} />
-                        <View style={styles.summaryRow}>
-                            <Text style={styles.description}>Subtotal</Text>
-                            <Text style={styles.amount}>R{Number(orderTotal?.subtotal || 0).toFixed(2)}</Text>
-                        </View>
-                        <View style={styles.summaryRow}>
-                            <Text style={styles.description}>Delivery Fee</Text>
-                            <Text style={styles.amount}>R{Number(orderTotal?.delivery_fee || 0).toFixed(2)}</Text>
-                        </View>
-                        <View style={styles.divider} />
-                        <View style={styles.summaryRow}>
-                            <Text style={styles.sectionTitle}>Total</Text>
-                            <Text style={styles.total}>R{Number(orderTotal?.total_amount || 0).toFixed(2)}</Text>
-                        </View>
-                       {error !== "" && <Text style={styles.error}>{error}</Text>}
+
+                        {loading ? (
+                            <View style={styles.loading}>
+                                <ActivityIndicator size="small" color={Colors.primary} />
+                                <Text style={styles.description}>Calculating order total...</Text>
+                            </View>
+                        ) : orderTotal ? (
+                            <>
+                                <View style={styles.summaryRow}>
+                                    <Text style={styles.description}>Subtotal</Text>
+                                    <Text style={styles.amount}>R{Number(orderTotal.subtotal).toFixed(2)}</Text>
+                                </View>
+                                <View style={styles.summaryRow}>
+                                    <Text style={styles.description}>Delivery Fee</Text>
+                                    <Text style={styles.amount}>R{Number(orderTotal.delivery_fee).toFixed(2)}</Text>
+                                </View>
+                                <View style={styles.divider} />
+                                <View style={styles.summaryRow}>
+                                    <Text style={styles.sectionTitle}>Total</Text>
+                                    <Text style={styles.total}>R{Number(orderTotal.total_amount).toFixed(2)}</Text>
+                                </View>
+                            </>
+                        ) : (
+                            <Text style={styles.description}>Your order total could not be calculated.</Text>
+                        )}
+
+                        {error !== "" && <Text style={styles.error}>{error}</Text>}
+                        {!loading && !orderTotal && <Button title="Try Again" outlined onPress={loadCheckout} disabled={placingOrder} />}
                         <Button title="Place Order" onPress={placeOrderManagement} loading={placingOrder} disabled={loading || placingOrder || !orderTotal || !selectedPayment} />
-                        <Text style={styles.description}>Review your order before proceeding to payment.</Text>
+                        <Text style={styles.paymentNote}>You will complete payment on the next screen.</Text>
 
                     </View>
 
@@ -276,8 +290,12 @@ const styles = StyleSheet.create({
         width: "100%",
         maxWidth: 1440,
         alignSelf: "center",
-        padding: 24,
+        padding: 16,
         gap: 24
+    },
+    desktopPage: {
+        paddingHorizontal: 48,
+        paddingVertical: 32
     },
     backButton: {
         flexDirection: "row",
@@ -295,8 +313,11 @@ const styles = StyleSheet.create({
     },
     heading: {
         fontFamily: Fonts.headingBold,
-        fontSize: 36,
+        fontSize: 34,
         color: Colors.primary
+    },
+    desktopHeading: {
+        fontSize: 42
     },
     description: {
         fontFamily: Fonts.regular,
@@ -313,13 +334,15 @@ const styles = StyleSheet.create({
     },
     details: {
         flex: 1,
+        minWidth: 0,
         gap: 24
     },
     section: {
+        backgroundColor: "#1D1D1D",
         borderWidth: 1,
         borderColor: Colors.border,
-        borderRadius: 6,
-        padding: 20,
+        borderRadius: 8,
+        padding: 18,
         gap: 18
     },
     sectionHeader: {
@@ -333,20 +356,27 @@ const styles = StyleSheet.create({
         color: Colors.primary
     },
     summary: {
+        backgroundColor: "#1D1D1D",
         borderWidth: 1,
         borderColor: Colors.border,
-        borderRadius: 6,
-        padding: 20,
+        borderRadius: 8,
+        padding: 18,
         gap: 18
     },
     desktopSummary: {
-        width: 380
+        width: 360,
+        flexShrink: 0
     },
     summaryRow: {
         flexDirection: "row",
         alignItems: "center",
         justifyContent: "space-between",
         gap: 12
+    },
+    quantity: {
+        fontFamily: Fonts.medium,
+        fontSize: 13,
+        color: Colors.primary
     },
     itemName: {
         flex: 1,
@@ -367,6 +397,18 @@ const styles = StyleSheet.create({
     divider: {
         height: 1,
         backgroundColor: Colors.border
+    },
+    loading: {
+        flexDirection: "row",
+        alignItems: "center",
+        gap: 10,
+        paddingVertical: 8
+    },
+    paymentNote: {
+        fontFamily: Fonts.regular,
+        fontSize: 12,
+        color: Colors.textSecondary,
+        textAlign: "center"
     },
     error: {
         fontFamily: Fonts.regular,
