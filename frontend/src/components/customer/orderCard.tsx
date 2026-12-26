@@ -1,5 +1,4 @@
 import { View, Text, Pressable, StyleSheet } from "react-native"
-import { ChevronRight, ReceiptText } from "lucide-react-native"
 import { Order } from "@/types/order"
 import { OrderStatus } from "@/components/customer/orderStatus"
 import { Colors } from "@/constants/colors"
@@ -11,27 +10,30 @@ interface OrderCardProps {
 }
 
 export const OrderCard = ({ order, onPress }: OrderCardProps) => {
-
     return (
         <Pressable style={({ pressed }) => [styles.container, pressed && styles.pressed]} onPress={onPress} accessibilityRole="button">
             <View style={styles.header}>
-                <View style={styles.icon}>
-                    <ReceiptText size={24} color={Colors.primary} />
-                </View>
                 <View style={styles.details}>
                     <Text style={styles.heading}>Order #{order.id}</Text>
-                    <Text style={styles.description}>{new Date(order.created_at).toLocaleDateString("en-ZA", { day: "numeric", month: "short", year: "numeric" })}</Text>
+
+                    <Text style={styles.description}>
+                        {new Date(order.created_at).toLocaleDateString("en-ZA")}
+                    </Text>
                 </View>
-                <ChevronRight size={20} color={Colors.primary} />
+
+                <Text style={styles.viewText}>View details</Text>
             </View>
+
             <View style={styles.row}>
                 <Text style={styles.description}>Order Status</Text>
                 <OrderStatus status={order.status} paymentStatus={order.payment_status} />
             </View>
+
             <View style={styles.row}>
                 <Text style={styles.description}>Payment Status</Text>
                 <OrderStatus status={order.payment_status} />
             </View>
+
             <View style={styles.footer}>
                 <Text style={styles.description}>Total Amount</Text>
                 <Text style={styles.total}>R{Number(order.total_amount).toFixed(2)}</Text>
@@ -42,8 +44,7 @@ export const OrderCard = ({ order, onPress }: OrderCardProps) => {
 
 const styles = StyleSheet.create({
     container: {
-        flex: 1,
-        backgroundColor: "#1D1D1D",
+        backgroundColor: Colors.surface,
         borderWidth: 1,
         borderColor: Colors.border,
         borderRadius: 8,
@@ -56,17 +57,8 @@ const styles = StyleSheet.create({
     header: {
         flexDirection: "row",
         alignItems: "center",
-        gap: 12
-    },
-    icon: {
-        width: 42,
-        height: 42,
-        backgroundColor: Colors.background,
-        borderWidth: 1,
-        borderColor: Colors.border,
-        borderRadius: 6,
-        justifyContent: "center",
-        alignItems: "center"
+        justifyContent: "space-between",
+        gap: 14
     },
     details: {
         flex: 1,
@@ -83,12 +75,17 @@ const styles = StyleSheet.create({
         fontSize: 12,
         color: Colors.textSecondary
     },
+    viewText: {
+        fontFamily: Fonts.medium,
+        fontSize: 12,
+        color: Colors.primary
+    },
     row: {
         flexDirection: "row",
         flexWrap: "wrap",
         alignItems: "center",
         justifyContent: "space-between",
-        gap: 8
+        gap: 10
     },
     footer: {
         flexDirection: "row",

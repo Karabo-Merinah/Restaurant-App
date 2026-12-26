@@ -1,5 +1,4 @@
 import { View, Text, Pressable, StyleSheet } from "react-native"
-import { Pencil, Trash2 } from "lucide-react-native"
 import { Colors } from "@/constants/colors"
 import { Fonts } from "@/constants/fonts"
 
@@ -13,12 +12,11 @@ export const AdminActions = ({ onEdit, onDelete, disabled = false }: AdminAction
 
     return (
         <View style={styles.container}>
-            <Pressable style={({ pressed }) => [styles.action, disabled && styles.disabled, pressed && styles.pressed]} onPress={onEdit} disabled={disabled} accessibilityRole="button">
-                <Pencil size={16} color={Colors.primary} />
+            <Pressable style={[styles.action, disabled && styles.disabled]} onPress={onEdit} disabled={disabled} accessibilityRole="button">
                 <Text style={styles.edit}>Edit</Text>
             </Pressable>
-            <Pressable style={({ pressed }) => [styles.action, disabled && styles.disabled, pressed && styles.pressed]} onPress={onDelete} disabled={disabled} accessibilityRole="button">
-                <Trash2 size={16} color={Colors.error} />
+
+            <Pressable style={[styles.action, disabled && styles.disabled]} onPress={onDelete} disabled={disabled} accessibilityRole="button">
                 <Text style={styles.delete}>Delete</Text>
             </Pressable>
         </View>
@@ -32,17 +30,11 @@ const styles = StyleSheet.create({
         alignItems: "center",
         borderTopWidth: 1,
         borderTopColor: Colors.border,
-        paddingTop: 6,
-        gap: 8
+        paddingTop: 4
     },
     action: {
-        flexDirection: "row",
-        alignItems: "center",
         minHeight: 44,
-        gap: 6
-    },
-    pressed: {
-        opacity: 0.7
+        justifyContent: "center"
     },
     disabled: {
         opacity: 0.5

@@ -9,12 +9,12 @@ export const TopNavigation = () => {
     const router = useRouter()
     const pathname = usePathname()
 
-    const navigation = [
-        { name: "Home", route: "/home" },
-        { name: "Menu", route: "/menu" },
-        { name: "Orders", route: "/orders" },
-        { name: "Profile", route: "/profile" }
-    ] as const
+   const navigation = [
+    { name: "Home", route: "/home" },
+    { name: "Menu", route: "/menu" },
+    { name: "Orders", route: "/orders" },
+    { name: "Profile", route: "/profile" }
+] as const
 
     return (
         <View style={styles.container}>

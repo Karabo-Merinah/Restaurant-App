@@ -20,16 +20,18 @@ export const AdminMenuCard = ({ item, onEdit, onDelete, onManageOptions, onAvail
     return (
         <View style={styles.container}>
             <Image source={{ uri: item.image_url }} style={styles.image} resizeMode="cover" />
+
             <View style={styles.content}>
-                <View style={styles.details}>
-                    <Text style={styles.category}>{item.category_name}</Text>
-                    <Text style={styles.name}>{item.name}</Text>
-                    <Text style={styles.description} numberOfLines={2}>{item.description}</Text>
-                    <Text style={styles.price}>R{Number(item.price).toFixed(2)}</Text>
-                </View>
+                <Text style={styles.category}>{item.category_name}</Text>
+                <Text style={styles.name}>{item.name}</Text>
+                <Text style={styles.description} numberOfLines={2}>{item.description}</Text>
+                <Text style={styles.price}>R{Number(item.price).toFixed(2)}</Text>
+
                 <View style={styles.controls}>
                     <AvailabilitySwitch available={item.is_available} onChange={onAvailabilityChange} disabled={disabled} />
+
                     <Button title="Manage Sides & Extras" outlined onPress={onManageOptions} disabled={disabled} />
+
                     <AdminActions onEdit={onEdit} onDelete={onDelete} disabled={disabled} />
                 </View>
             </View>
@@ -48,31 +50,28 @@ const styles = StyleSheet.create({
     },
     image: {
         width: "100%",
-        height: 184,
+        height: 180,
         backgroundColor: Colors.border
     },
     content: {
         flex: 1,
         padding: 16,
-        gap: 14
-    },
-    details: {
-        gap: 6
+        gap: 10
     },
     category: {
         fontFamily: Fonts.medium,
-        fontSize: 12,
+        fontSize: 11,
         color: Colors.textSecondary
     },
     name: {
         fontFamily: Fonts.headingBold,
-        fontSize: 20,
+        fontSize: 21,
         color: Colors.primary
     },
     description: {
         fontFamily: Fonts.regular,
         fontSize: 12,
-        lineHeight: 19,
+        lineHeight: 20,
         color: Colors.textSecondary
     },
     price: {
@@ -82,6 +81,7 @@ const styles = StyleSheet.create({
     },
     controls: {
         marginTop: "auto",
+        paddingTop: 8,
         gap: 12
     }
 })

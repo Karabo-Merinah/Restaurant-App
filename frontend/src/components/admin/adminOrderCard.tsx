@@ -11,7 +11,6 @@ interface AdminOrderCardProps {
 }
 
 export const AdminOrderCard = ({ order, onPress }: AdminOrderCardProps) => {
-
     return (
         <View style={styles.container}>
             <View style={styles.header}>
@@ -19,23 +18,30 @@ export const AdminOrderCard = ({ order, onPress }: AdminOrderCardProps) => {
                     <Text style={styles.heading}>Order #{order.id}</Text>
                     <OrderStatus status={order.status} paymentStatus={order.payment_status} />
                 </View>
-                <Text style={styles.description}>{new Date(order.created_at).toLocaleString("en-ZA", { day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" })}</Text>
+                <Text style={styles.description}>
+                    {new Date(order.created_at).toLocaleString("en-ZA")}
+                </Text>
             </View>
+
             <View style={styles.divider} />
+
             <View style={styles.customer}>
                 <Text style={styles.label}>Customer</Text>
                 <Text style={styles.name}>{order.first_name} {order.last_name}</Text>
                 <Text style={styles.description}>{order.email}</Text>
             </View>
+
             <View style={styles.row}>
                 <Text style={styles.description}>Payment Status</Text>
                 <OrderStatus status={order.payment_status} />
             </View>
+
             <View style={styles.footer}>
                 <View style={styles.row}>
                     <Text style={styles.description}>Total Amount</Text>
                     <Text style={styles.total}>R{Number(order.total_amount).toFixed(2)}</Text>
                 </View>
+
                 <Button title="View Order Details" outlined onPress={onPress} />
             </View>
         </View>

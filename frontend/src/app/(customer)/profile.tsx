@@ -2,7 +2,6 @@ import { View, Text, ScrollView, StyleSheet, Pressable, useWindowDimensions } fr
 import { useState, useEffect } from "react"
 import { useRouter } from "expo-router"
 import { useDispatch, useSelector } from "react-redux"
-import { UserRound, CreditCard, LogOut, ChevronRight, ReceiptText, LockKeyhole } from "lucide-react-native"
 import { RootState } from "@/store/store"
 import { updateUser, logout } from "@/features/auth/authSlice"
 import { UpdateUser } from "@/types/user"
@@ -111,7 +110,6 @@ export default function Profile() {
     if (!user) {
         return (
             <View style={styles.guestContainer}>
-                <UserRound size={55} color={Colors.primary} />
                 <Text style={styles.heading}>My Profile</Text>
                 <Text style={styles.description}>Sign in or create an account to manage your profile.</Text>
                 <Button title="Sign In" onPress={() => router.push("/login")} />
@@ -198,37 +196,33 @@ export default function Profile() {
                     {/* account settings */}
                     <View style={styles.section}>
                         <Text style={styles.sectionTitle}>Account Settings</Text>
-                        <Pressable style={styles.setting} accessibilityRole="button" onPress={() => router.push("/paymentMethods")}>
-                            <CreditCard size={23} color={Colors.primary} />
+                        <Pressable style={({ pressed }) => [styles.setting, pressed && styles.pressed]} accessibilityRole="button" onPress={() => router.push("/paymentMethods")}>
                             <View style={styles.settingDetails}>
                                 <Text style={styles.settingTitle}>Payment Methods</Text>
                             </View>
-                            <ChevronRight size={20} color={Colors.textSecondary} />
+                            <Text style={styles.link}>Manage</Text>
                         </Pressable>
                         <View style={styles.divider} />
-                        <Pressable style={styles.setting} accessibilityRole="button" onPress={() => router.push("/orders")}>
-                            <ReceiptText size={23} color={Colors.primary} />
+                        <Pressable style={({ pressed }) => [styles.setting, pressed && styles.pressed]} accessibilityRole="button" onPress={() => router.push("/orders")}>
                             <View style={styles.settingDetails}>
                                 <Text style={styles.settingTitle}>Order History</Text>
                             </View>
-                            <ChevronRight size={20} color={Colors.textSecondary} />
+                            <Text style={styles.link}>View</Text>
                         </Pressable>
                         {user.has_password && (
                             <>
                                 <View style={styles.divider} />
-                                <Pressable style={styles.setting} accessibilityRole="button" onPress={() => router.push("/changePassword")}>
-                                    <LockKeyhole size={23} color={Colors.primary} />
+                                <Pressable style={({ pressed }) => [styles.setting, pressed && styles.pressed]} accessibilityRole="button" onPress={() => router.push("/changePassword")}>
                                     <View style={styles.settingDetails}>
                                         <Text style={styles.settingTitle}>Change Password</Text>
                                     </View>
-                                    <ChevronRight size={20} color={Colors.textSecondary} />
+                                    <Text style={styles.link}>Update</Text>
                                 </Pressable>
                             </>
                         )}
                     </View>
                     {/* logout */}
                     <Pressable style={styles.logoutButton} onPress={() => setShowLogoutDialog(true)} disabled={loading} accessibilityRole="button">
-                        <LogOut size={21} color={Colors.error} />
                         <Text style={styles.logoutText}>Sign Out</Text>
                     </Pressable>
                     {!editing && error !== "" && <Text style={styles.error}>{error}</Text>}
@@ -278,7 +272,7 @@ const styles = StyleSheet.create({
         color: Colors.textSecondary
     },
     profileCard: {
-        backgroundColor: "#1D1D1D",
+        backgroundColor: Colors.background,
         flexDirection: "row",
         alignItems: "center",
         borderWidth: 1,
@@ -311,7 +305,7 @@ const styles = StyleSheet.create({
         color: Colors.primary
     },
     section: {
-        backgroundColor: "#1D1D1D",
+        backgroundColor: Colors.background,
         borderWidth: 1,
         borderColor: Colors.border,
         borderRadius: 8,
@@ -360,6 +354,9 @@ const styles = StyleSheet.create({
         minHeight: 48,
         alignItems: "center",
         gap: 14
+    },
+    pressed: {
+        opacity: 0.7
     },
     settingDetails: {
         flex: 1,

@@ -5,6 +5,7 @@ import { Colors } from "@/constants/colors"
 import { Fonts } from "@/constants/fonts"
 import { Button } from "@/components/button"
 import { RequireAuth } from "@/components/auth/requireAuth"
+import { CheckoutStepper } from "@/components/customer/checkoutStepper"
 
 function OrderSuccessContent() {
 
@@ -14,7 +15,8 @@ function OrderSuccessContent() {
     return (
         <ScrollView style={styles.container} contentContainerStyle={styles.scrollContent} showsVerticalScrollIndicator={false}>
             <View style={styles.content}>
-                <CircleCheck size={68} color={Colors.primary} strokeWidth={1.5} />
+                <CheckoutStepper currentStep={3} />
+                <CircleCheck size={85} color={Colors.primary} strokeWidth={1.5} />
                 <Text style={styles.heading}>Order Successful!</Text>
                 <Text style={styles.description}>Thank you for ordering with Terra & Thyme. You can track your order from My Orders.</Text>
                 {orderId && (

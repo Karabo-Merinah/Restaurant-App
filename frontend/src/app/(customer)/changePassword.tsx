@@ -1,7 +1,6 @@
 import { View, Text, ScrollView, StyleSheet, Pressable } from "react-native"
 import { useState } from "react"
 import { useRouter } from "expo-router"
-import { ArrowLeft } from "lucide-react-native"
 import { Colors } from "@/constants/colors"
 import { Fonts } from "@/constants/fonts"
 import { Input } from "@/components/input"
@@ -72,13 +71,11 @@ function ChangePasswordContent() {
     return (
         <ScrollView style={styles.container} showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled">
             <View style={styles.content}>
-                <Pressable style={styles.backButton} onPress={() => router.replace("/profile")} disabled={loading}>
-                    <ArrowLeft size={20} color={Colors.primary} />
+                <Pressable style={styles.backButton} accessibilityRole="button" onPress={() => router.replace("/profile")} disabled={loading}>
                     <Text style={styles.link}>Back to Profile</Text>
                 </Pressable>
                 <View style={styles.header}>
                     <Text style={styles.heading}>Change Password</Text>
-                    <Text style={styles.description}>Update your password to keep your account secure.</Text>
                 </View>
                 <View style={styles.form}>
                     <Input label="Current password" placeholder="Enter your current password" value={form.current_password} onChangeText={value => changeFields("current_password", value)} password autoCapitalize="none" editable={!loading} />
@@ -112,10 +109,9 @@ const styles = StyleSheet.create({
         gap: 24
     },
     backButton: {
-        flexDirection: "row",
-        alignItems: "center",
         alignSelf: "flex-start",
-        gap: 10
+        minHeight: 44,
+        justifyContent: "center"
     },
     link: {
         fontFamily: Fonts.medium,
@@ -129,11 +125,6 @@ const styles = StyleSheet.create({
         fontFamily: Fonts.headingBold,
         fontSize: 36,
         color: Colors.primary
-    },
-    description: {
-        fontFamily: Fonts.regular,
-        fontSize: 13,
-        color: Colors.textSecondary
     },
     form: {
         borderWidth: 1,

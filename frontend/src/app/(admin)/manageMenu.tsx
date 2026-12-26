@@ -2,7 +2,6 @@ import { View, Text, Pressable, StyleSheet, useWindowDimensions } from "react-na
 import { useState, useCallback } from "react"
 import { useRouter, useFocusEffect } from "expo-router"
 import { ImagePickerAsset } from "expo-image-picker"
-import { Utensils, Search, Layers } from "lucide-react-native"
 import { AdminPage } from "@/components/admin/adminPage"
 import { AdminImagePicker } from "@/components/admin/imagePicker"
 import { AdminMenuCard } from "@/components/admin/adminMenuCard"
@@ -229,12 +228,15 @@ export default function ManageMenu() {
 
             {/* error state */}
             {!fetching && fetchError !== "" && (
-                <EmptyState icon={<Utensils size={42} color={Colors.primary} />} title="Unable to Load Menu Items" description={fetchError} buttonTitle="Try Again" onPress={loadData} />
+                <EmptyState title="Unable to Load Menu Items"
+                    description={fetchError} buttonTitle="Try Again" onPress={loadData} />
             )}
 
             {/* categories required */}
             {!fetching && !fetchError && categories.length === 0 && (
-                <EmptyState icon={<Layers size={42} color={Colors.primary} />} title="No Categories Available" description="Create a category before adding food items to your restaurant menu." buttonTitle="Manage Categories" onPress={() => router.push("/manageCategories")} />
+                <EmptyState image={require("../../../assets/images/empty-states/empty-folder.png")} title="No Categories Available"
+                    description="Create a category before adding food items to your restaurant menu."
+                    buttonTitle="Manage Categories" onPress={() => router.push("/manageCategories")} />
             )}
 
             {!fetching && !fetchError && categories.length > 0 && (
@@ -287,15 +289,19 @@ export default function ManageMenu() {
                         <>
                             <Text style={styles.heading}>All Menu Items ({filteredItems.length})</Text>
 
-                            {/* no menu items available */}
-                            {menuItems.length === 0 && (
-                                <EmptyState icon={<Utensils size={42} color={Colors.primary} />} title="No Menu Items Yet" description="Add your first food item to start building your restaurant menu." buttonTitle="Add Menu Item" onPress={addMenuItem} />
-                            )}
+                    {/* no menu items available */}
+                    {menuItems.length === 0 && !showForm && (
+                        <EmptyState image={require("../../../assets/images/empty-states/empty-folder.png")} title="No Menu Items Yet"
+                            description="Add your first food item to start building your restaurant menu."
+                            buttonTitle="Add Menu Item" onPress={addMenuItem} />
+                    )}
 
-                            {/* no matching search results */}
-                            {menuItems.length > 0 && filteredItems.length === 0 && (
-                                <EmptyState icon={<Search size={42} color={Colors.primary} />} title="No Menu Items Found" description="No menu items match your search. Try searching for a different name." buttonTitle="Clear Search" onPress={() => setSearch("")} />
-                            )}
+                    {/* no matching search results */}
+                    {menuItems.length > 0 && filteredItems.length === 0 && (
+                        <EmptyState image={require("../../../assets/images/empty-states/empty-folder.png")} title="No Menu Items Found"
+                            description="No menu items match your search. Try searching for a different name."
+                            buttonTitle="Clear Search" onPress={() => setSearch("")} />
+                    )}
 
                             {/* available menu items */}
                             {filteredItems.length > 0 && (

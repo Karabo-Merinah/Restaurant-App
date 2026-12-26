@@ -16,6 +16,7 @@ import { getCheckoutDetails, calculateOrderTotal, placeOrder } from "@/services/
 import { getErrorMessage } from "@/utils/errorHandler"
 import { getPaymentMethods } from "@/services/paymentMethodService"
 import { RequireAuth } from "@/components/auth/requireAuth"
+import { CheckoutStepper } from "@/components/customer/checkoutStepper"
 
 function CheckoutContent() {
 
@@ -183,6 +184,8 @@ function CheckoutContent() {
                 <View style={styles.header}>
                     <Text style={[styles.heading, isDesktop && styles.desktopHeading]}>Checkout</Text>
                 </View>
+
+                <CheckoutStepper currentStep={1} />
 
                 <View style={[styles.checkoutContent, isDesktop && styles.desktopContent]}>
 

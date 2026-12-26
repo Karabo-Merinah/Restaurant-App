@@ -1,7 +1,7 @@
 import { View, Text, StyleSheet, ScrollView, Image, TextInput, Pressable, useWindowDimensions } from "react-native"
 import { useState, useEffect } from "react"
 import { useRouter } from "expo-router"
-import { Search, X, Utensils, Layers } from "lucide-react-native"
+import { Search,X } from "lucide-react-native"
 import { Colors } from "@/constants/colors"
 import { Fonts } from "@/constants/fonts"
 import { CategoryCard } from "@/components/customer/categoryCard"
@@ -17,9 +17,9 @@ import { getMenuItems } from "@/services/menuService"
 import { getErrorMessage } from "@/utils/errorHandler"
 
 export default function Home() {
-
     const router = useRouter()
     const { width } = useWindowDimensions()
+
     const [restaurant, setRestaurant] = useState<Restaurant | null>(null)
     const [categories, setCategories] = useState<Category[]>([])
     const [menuItems, setMenuItems] = useState<MenuItem[]>([])
@@ -30,22 +30,18 @@ export default function Home() {
     const isDesktop = width >= 1000
     const cardWidth = isDesktop ? "23.5%" : width >= 720 ? "32%" : width >= 360 ? "49%" : "100%"
 
-    // get restaurant, categories and menu items
     const loadData = async () => {
         try {
             setLoading(true)
             setError("")
 
-            // get restaurant details if available
             const restaurantResponse = await getRestaurant().catch(() => null)
-
             const categoryResponse = await getCategories()
             const menuResponse = await getMenuItems()
 
             setRestaurant(restaurantResponse?.restaurant || null)
             setCategories(categoryResponse.categories)
             setMenuItems(menuResponse.menu_items)
-
         } catch (error) {
             setError(getErrorMessage(error))
         } finally {
@@ -57,16 +53,16 @@ export default function Home() {
         loadData()
     }, [])
 
-    // filter available menu items based on search
     const filteredItems = menuItems.filter(item => {
         const query = search.trim().toLowerCase()
-        const matchesSearch = item.name.toLowerCase().includes(query) ||
+
+        const matchesSearch =
+            item.name.toLowerCase().includes(query) ||
             (item.description || "").toLowerCase().includes(query)
 
         return item.is_available && matchesSearch
     })
 
-    // loading state
     if (loading) {
         return (
             <View style={styles.center}>
@@ -74,11 +70,11 @@ export default function Home() {
             </View>
         )
     }
-    // error state
+
     if (error) {
         return (
             <View style={styles.center}>
-                <EmptyState icon={<Utensils size={42} color={Colors.primary} />} title="Unable to Load Menu" description={error} buttonTitle="Try Again" onPress={loadData} />
+                <EmptyState title="Unable to Load Menu" description={error} buttonTitle="Try Again" onPress={loadData} />
             </View>
         )
     }
@@ -86,13 +82,10 @@ export default function Home() {
     return (
         <ScrollView style={styles.container} showsVerticalScrollIndicator={false}>
             <View style={[styles.content, isDesktop && styles.desktopContent]}>
-
-                {/* welcome section */}
                 <View style={styles.welcome}>
                     <Text style={[styles.heading, isDesktop && styles.desktopHeading]}>What are you craving?</Text>
                 </View>
 
-                {/* search bar */}
                 <View style={styles.searchContainer}>
                     <Search size={21} color={Colors.textSecondary} />
                     <TextInput style={styles.searchInput} accessibilityLabel="Search menu" placeholder="Search for a dish..." placeholderTextColor={Colors.textSecondary} value={search} onChangeText={setSearch} />
@@ -107,24 +100,30 @@ export default function Home() {
                     <>
                         <View style={styles.banner}>
                             <Image source={restaurant?.image_url ? { uri: restaurant.image_url } : require("../../../assets/images/food-spread.jpg")} style={[styles.bannerImage, isDesktop && styles.desktopBanner]} resizeMode="cover" />
-                            <View style={[styles.overlay, isDesktop && styles.desktopOverlay]}>
-                                <Text style={styles.bannerTitle}>A taste beyond the ordinary.</Text>
-                                <Pressable accessibilityRole="button" style={styles.bannerButton} onPress={() => router.push("/menu")}>
+
+                            <View style={styles.overlay}>
+                                <Text style={styles.bannerTitle}>A Taste Beyond the Ordinary.</Text>
+                                <Pressable style={styles.bannerButton} onPress={() => router.push("/menu")}>
                                     <Text style={styles.bannerButtonText}>Explore Menu</Text>
                                 </Pressable>
                             </View>
                         </View>
 
-                        {/* explore categories */}
                         <View style={styles.section}>
                             <View style={styles.sectionHeader}>
-                                <Text style={styles.sectionTitle}>Categories</Text>
+                                <Text style={styles.sectionTitle}>Explore Categories</Text>
+
                                 <Pressable onPress={() => router.push("/menu")}>
                                     <Text style={styles.link}>View all</Text>
                                 </Pressable>
                             </View>
+
                             {categories.length === 0 ? (
-                                <EmptyState icon={<Layers size={42} color={Colors.primary} />} title="No Categories Available" description="Our food categories will appear here once they are available." />
+                                <EmptyState
+                                    image={require("../../../assets/images/empty-states/empty-folder.png")}
+                                    title="No Categories Available"
+                                    description="Our food categories will appear here once they are available."
+                                />
                             ) : (
                                 <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.categories}>
                                     {categories.map(category => (
@@ -136,7 +135,6 @@ export default function Home() {
                     </>
                 )}
 
-                {/* discover dishes */}
                 <View style={styles.section}>
                     <View style={styles.sectionHeader}>
                         <Text style={styles.sectionTitle}>{search.trim() ? "Search Results" : "Discover our dishes"}</Text>
@@ -147,16 +145,25 @@ export default function Home() {
                             </Pressable>
                         )}
                     </View>
-                    {/* empty search results */}
+
                     {filteredItems.length === 0 && search.trim() !== "" && (
-                        <EmptyState icon={<Search size={42} color={Colors.primary} />} title="No Meals Found" description="Try searching for something else." buttonTitle="Clear Search" onPress={() => setSearch("")} />
+                        <EmptyState
+                            image={require("../../../assets/images/empty-states/empty-folder.png")}
+                            title="No Meals Found"
+                            description="Try searching for another meal."
+                        />
                     )}
 
-                    {/* empty menu */}
                     {filteredItems.length === 0 && search.trim() === "" && (
-                        <EmptyState icon={<Utensils size={42} color={Colors.primary} />} title="No Meals Available" description="Our menu is currently being updated. Please check again later." buttonTitle="Refresh Menu" onPress={loadData} />
+                        <EmptyState
+                            image={require("../../../assets/images/empty-states/empty-folder.png")}
+                            title="No Meals Available"
+                            description="Our menu is currently being updated. Please check again later."
+                            buttonTitle="Refresh Menu"
+                            onPress={loadData}
+                        />
                     )}
-                    {/* available menu items */}
+
                     {filteredItems.length > 0 && (
                         <View style={styles.foodGrid}>
                             {(search.trim() ? filteredItems : filteredItems.slice(0, 8)).map(item => (
@@ -167,7 +174,6 @@ export default function Home() {
                         </View>
                     )}
                 </View>
-
             </View>
         </ScrollView>
     )

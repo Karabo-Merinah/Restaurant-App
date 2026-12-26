@@ -1,7 +1,6 @@
 import { View, Text, ScrollView, StyleSheet, Pressable, useWindowDimensions } from "react-native"
 import { useState, useCallback } from "react"
 import { useRouter, useLocalSearchParams, useFocusEffect } from "expo-router"
-import { ArrowLeft, MapPin, RefreshCw, ReceiptText } from "lucide-react-native"
 import { Colors } from "@/constants/colors"
 import { Fonts } from "@/constants/fonts"
 import { Button } from "@/components/button"
@@ -73,7 +72,8 @@ function OrderDetailsContent() {
     if (error || !order) {
         return (
             <View style={styles.center}>
-                <EmptyState icon={<ReceiptText size={42} color={Colors.primary} />} title="Unable to Load Order" description={error || "The selected order could not be found."} buttonTitle="Back to Orders" onPress={() => router.replace("/orders")} />
+                <EmptyState title="Unable to Load Order" description={error || "The selected order could not be found."}
+                    buttonTitle="Back to Orders" onPress={() => router.replace("/orders")} />
 
                 <Button title="Try Again" outlined onPress={loadOrder} />
             </View>
@@ -84,14 +84,14 @@ function OrderDetailsContent() {
         <ScrollView style={styles.container} showsVerticalScrollIndicator={false}>
             <View style={[styles.content, isDesktop && styles.desktopPage]}>
 
+                {/* navigation */}
                 <View style={styles.row}>
-                    <Pressable style={styles.backButton} onPress={() => router.replace("/orders")} accessibilityRole="button">
-                        <ArrowLeft size={20} color={Colors.primary} />
+                    <Pressable style={styles.navigationButton} onPress={() => router.replace("/orders")} accessibilityRole="button">
                         <Text style={styles.link}>Back to Orders</Text>
                     </Pressable>
 
-                    <Pressable style={styles.refreshButton} onPress={loadOrder} accessibilityRole="button" accessibilityLabel="Refresh order details">
-                        <RefreshCw size={21} color={Colors.primary} />
+                    <Pressable style={styles.navigationButton} onPress={loadOrder} accessibilityRole="button">
+                        <Text style={styles.link}>Refresh</Text>
                     </Pressable>
                 </View>
 
@@ -117,18 +117,16 @@ function OrderDetailsContent() {
 
                         {/* delivery details */}
                         <View style={styles.section}>
-                            <View style={styles.sectionHeader}>
-                                <MapPin size={22} color={Colors.primary} />
-                                <Text style={styles.sectionTitle}>Delivery Details</Text>
-                            </View>
+                            <Text style={styles.sectionTitle}>Delivery Details</Text>
 
                             <View style={styles.field}>
                                 <Text style={styles.label}>Delivery Address</Text>
-                                <Text style={styles.fieldValue}>{order.delivery_address}</Text>
+                                <Text style={styles.description}>{order.delivery_address}</Text>
                             </View>
+
                             <View style={styles.field}>
                                 <Text style={styles.label}>Contact Number</Text>
-                                <Text style={styles.fieldValue}>{order.phone_number}</Text>
+                                <Text style={styles.description}>{order.phone_number}</Text>
                             </View>
                         </View>
 
@@ -137,10 +135,11 @@ function OrderDetailsContent() {
                             <Text style={styles.sectionTitle}>Ordered Items</Text>
 
                             {items.length === 0 ? (
-                                <EmptyState icon={<ReceiptText size={42} color={Colors.primary} />} title="No Order Items" description="There are no items available for this order." />
+                                <Text style={styles.description}>There are no items available for this order.</Text>
                             ) : (
                                 items.map((item, index) => (
                                     <View key={item.id} style={[styles.orderItem, index < items.length - 1 && styles.itemDivider]}>
+
                                         <View style={styles.row}>
                                             <Text style={styles.itemName}>{item.quantity} × {item.item_name}</Text>
                                             <Text style={styles.amount}>R{Number(item.total_price).toFixed(2)}</Text>
@@ -217,6 +216,9 @@ const styles = StyleSheet.create({
         paddingHorizontal: 48,
         paddingVertical: 32
     },
+    desktopHeading: {
+    fontSize: 42
+},
     header: {
         gap: 8
     },
@@ -225,28 +227,9 @@ const styles = StyleSheet.create({
         fontSize: 34,
         color: Colors.primary
     },
-    desktopHeading: {
-        fontSize: 42
-    },
-    backButton: {
-        flexDirection: "row",
-        alignItems: "center",
+    navigationButton: {
         minHeight: 44,
-        gap: 10
-    },
-    refreshButton: {
-        width: 44,
-        height: 44,
-        borderWidth: 1,
-        borderColor: Colors.border,
-        borderRadius: 6,
-        justifyContent: "center",
-        alignItems: "center"
-    },
-    sectionHeader: {
-        flexDirection: "row",
-        alignItems: "center",
-        gap: 10
+        justifyContent: "center"
     },
     link: {
         fontFamily: Fonts.medium,
@@ -256,6 +239,7 @@ const styles = StyleSheet.create({
     description: {
         fontFamily: Fonts.regular,
         fontSize: 13,
+        lineHeight: 21,
         color: Colors.textSecondary
     },
     orderContent: {
@@ -296,7 +280,7 @@ const styles = StyleSheet.create({
         gap: 12
     },
     field: {
-        gap: 5
+        gap: 6
     },
     label: {
         fontFamily: Fonts.medium,
@@ -309,7 +293,7 @@ const styles = StyleSheet.create({
         color: Colors.text
     },
     orderItem: {
-        gap: 6
+        gap: 8
     },
     itemDivider: {
         borderBottomWidth: 1,

@@ -2,7 +2,6 @@ import { View, Text, StyleSheet, useWindowDimensions } from "react-native"
 import { useState, useCallback } from "react"
 import { useFocusEffect, useRouter } from "expo-router"
 import { ImagePickerAsset } from "expo-image-picker"
-import { Layers, Search, Store } from "lucide-react-native"
 import axios from "axios"
 import { AdminPage } from "@/components/admin/adminPage"
 import { AdminImagePicker } from "@/components/admin/imagePicker"
@@ -207,12 +206,15 @@ export default function ManageCategories() {
 
             {/* error state */}
             {!fetching && fetchError !== "" && (
-                <EmptyState icon={<Layers size={42} color={Colors.primary} />} title="Unable to Load Categories" description={fetchError} buttonTitle="Try Again" onPress={loadData} />
+                <EmptyState title="Unable to Load Categories"
+                    description={fetchError} buttonTitle="Try Again" onPress={loadData} />
             )}
 
             {/* restaurant required */}
             {!fetching && !fetchError && !restaurantId && (
-                <EmptyState icon={<Store size={42} color={Colors.primary} />} title="No Restaurant Yet" description="Create your restaurant before adding menu categories." buttonTitle="Manage Restaurant" onPress={() => router.push("/manageRestaurant")} />
+                <EmptyState image={require("../../../assets/images/empty-states/empty-folder.png")} title="No Restaurant Yet"
+                    description="Create your restaurant before adding menu categories."
+                    buttonTitle="Manage Restaurant" onPress={() => router.push("/manageRestaurant")} />
             )}
 
             {!fetching && !fetchError && restaurantId !== null && (
@@ -252,15 +254,19 @@ export default function ManageCategories() {
                         <>
                             <Text style={styles.sectionTitle}>All Categories ({filteredCategories.length})</Text>
 
-                            {/* no categories available */}
-                            {categories.length === 0 && (
-                                <EmptyState icon={<Layers size={42} color={Colors.primary} />} title="No Categories Yet" description="Create your first category to start organising your restaurant menu." buttonTitle="Add Category" onPress={addCategory} />
-                            )}
+                    {/* no categories available */}
+                    {categories.length === 0 && !showForm && (
+                        <EmptyState image={require("../../../assets/images/empty-states/empty-folder.png")} title="No Categories Yet"
+                            description="Create your first category to start organising your restaurant menu."
+                            buttonTitle="Add Category" onPress={addCategory} />
+                    )}
 
-                            {/* no matching search results */}
-                            {categories.length > 0 && filteredCategories.length === 0 && (
-                                <EmptyState icon={<Search size={42} color={Colors.primary} />} title="No Categories Found" description="No categories match your search. Try searching for a different name." buttonTitle="Clear Search" onPress={() => setSearch("")} />
-                            )}
+                    {/* no matching search results */}
+                    {categories.length > 0 && filteredCategories.length === 0 && (
+                        <EmptyState image={require("../../../assets/images/empty-states/empty-folder.png")} title="No Categories Found"
+                            description="No categories match your search. Try searching for a different name."
+                            buttonTitle="Clear Search" onPress={() => setSearch("")} />
+                    )}
 
                             {/* available categories */}
                             {filteredCategories.length > 0 && (

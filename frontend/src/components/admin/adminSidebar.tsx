@@ -1,7 +1,6 @@
 import { View, Text, Pressable, ScrollView, StyleSheet } from "react-native"
 import { useRouter, usePathname } from "expo-router"
 import { useDispatch } from "react-redux"
-import { LayoutDashboard, Store, Layers, Utensils, Salad, PlusCircle, ReceiptText, LogOut } from "lucide-react-native"
 import { Colors } from "@/constants/colors"
 import { Fonts } from "@/constants/fonts"
 import { removeToken } from "@/utils/tokenStorage"
@@ -10,13 +9,13 @@ import { useState } from "react"
 import { ConfirmDialog } from "@/components/admin/confirmDialog"
 
 const navigation = [
-    { name: "Dashboard", route: "/dashboard", icon: LayoutDashboard },
-    { name: "Restaurant", route: "/manageRestaurant", icon: Store },
-    { name: "Categories", route: "/manageCategories", icon: Layers },
-    { name: "Menu Items", route: "/manageMenu", icon: Utensils },
-    { name: "Sides", route: "/manageSides", icon: Salad },
-    { name: "Extras", route: "/manageExtras", icon: PlusCircle },
-    { name: "Orders", route: "/manageOrders", icon: ReceiptText }
+    { name: "Dashboard", route: "/dashboard" },
+    { name: "Restaurant", route: "/manageRestaurant" },
+    { name: "Categories", route: "/manageCategories" },
+    { name: "Menu Items", route: "/manageMenu" },
+    { name: "Sides", route: "/manageSides" },
+    { name: "Extras", route: "/manageExtras" },
+    { name: "Orders", route: "/manageOrders" }
 ] as const
 
 interface AdminSidebarProps {
@@ -24,13 +23,11 @@ interface AdminSidebarProps {
 }
 
 export const AdminSidebar = ({ onClose }: AdminSidebarProps) => {
-
     const router = useRouter()
     const pathname = usePathname()
     const dispatch = useDispatch()
     const [showLogoutDialog, setShowLogoutDialog] = useState(false)
 
-    // sign out the admin
     const logoutAdmin = async () => {
         await removeToken()
         dispatch(logout())
@@ -45,31 +42,45 @@ export const AdminSidebar = ({ onClose }: AdminSidebarProps) => {
             </View>
 
             <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.navigation}>
+
                 {navigation.map(item => {
-                    const Icon = item.icon
-                    const active = pathname === item.route || (item.route === "/manageMenu" && pathname === "/manageMenuOptions") || (item.route === "/manageOrders" && pathname === "/manageOrderDetails")
+                    const active =
+                        pathname === item.route ||
+                        (item.route === "/manageMenu" && pathname === "/manageMenuOptions") ||
+                        (item.route === "/manageOrders" && pathname === "/manageOrderDetails")
 
                     return (
-                        <Pressable key={item.name} style={({ pressed }) => [styles.navItem, active && styles.activeItem, pressed && styles.pressed]} onPress={() => {
-                            router.replace(item.route)
-                            onClose?.()
-                        }} accessibilityRole="link" accessibilityState={{ selected: active }}>
-                            <Icon size={20} color={active ? Colors.secondary : Colors.textSecondary} />
-                            <Text style={[styles.navText, active && styles.activeText]}>{item.name}</Text>
+                        <Pressable
+                            key={item.name}
+                            style={[styles.navItem, active && styles.activeItem]}
+                            onPress={() => {
+                                router.replace(item.route)
+                                onClose?.()
+                            }}
+                        >
+                            <Text style={[styles.navText, active && styles.activeText]}>
+                                {item.name}
+                            </Text>
                         </Pressable>
                     )
                 })}
             </ScrollView>
 
-            <Pressable style={({ pressed }) => [styles.logout, pressed && styles.pressed]} onPress={() => setShowLogoutDialog(true)} accessibilityRole="button">
-                <LogOut size={20} color={Colors.errorText} />
+            <Pressable style={styles.logout} onPress={() => setShowLogoutDialog(true)}>
                 <Text style={styles.logoutText}>Sign Out</Text>
             </Pressable>
 
-            <ConfirmDialog visible={showLogoutDialog} title="Sign Out" message="Are you sure you want to sign out of your account?" onConfirm={() => {
-                setShowLogoutDialog(false)
-                logoutAdmin()
-            }} onCancel={() => setShowLogoutDialog(false)} loading={false} />
+            <ConfirmDialog
+                visible={showLogoutDialog}
+                title="Sign Out"
+                message="Are you sure you want to sign out of your account?"
+                onConfirm={() => {
+                    setShowLogoutDialog(false)
+                    logoutAdmin()
+                }}
+                onCancel={() => setShowLogoutDialog(false)}
+                loading={false}
+            />
         </View>
     )
 }
@@ -106,12 +117,9 @@ const styles = StyleSheet.create({
     },
     navItem: {
         minHeight: 48,
-        flexDirection: "row",
-        alignItems: "center",
+        justifyContent: "center",
         paddingHorizontal: 14,
-        paddingVertical: 12,
-        borderRadius: 6,
-        gap: 12
+        borderRadius: 4
     },
     activeItem: {
         backgroundColor: Colors.primary
@@ -127,10 +135,8 @@ const styles = StyleSheet.create({
     },
     logout: {
         minHeight: 48,
-        flexDirection: "row",
-        alignItems: "center",
-        gap: 12,
-        padding: 14,
+        justifyContent: "center",
+        paddingHorizontal: 14,
         borderTopWidth: 1,
         borderTopColor: Colors.border
     },

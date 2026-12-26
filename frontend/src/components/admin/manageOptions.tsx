@@ -1,7 +1,6 @@
 import { View, Text, StyleSheet, useWindowDimensions } from "react-native"
 import { useState, useCallback } from "react"
 import { useFocusEffect } from "expo-router"
-import { Salad, PlusCircle, Search } from "lucide-react-native"
 import { AdminPage } from "@/components/admin/adminPage"
 import { AdminOptionCard } from "@/components/admin/adminOptionCard"
 import { AvailabilitySwitch } from "@/components/admin/availabilitySwitch"
@@ -42,8 +41,6 @@ export const ManageOptions = ({ type }: ManageOptionsProps) => {
     const [error, setError] = useState("")
     const [fetchError, setFetchError] = useState("")
     const [message, setMessage] = useState("")
-
-    const OptionIcon = isSide ? Salad : PlusCircle
 
     // get sides or extras
     const loadOptions = async () => {
@@ -225,7 +222,7 @@ export const ManageOptions = ({ type }: ManageOptionsProps) => {
 
             {/* error state */}
             {!fetching && fetchError !== "" && (
-                <EmptyState icon={<OptionIcon size={42} color={Colors.primary} />} title={`Unable to Load ${label}s`} description={fetchError} buttonTitle="Try Again" onPress={loadOptions} />
+                <EmptyState title={`Unable to Load ${label}s`} description={fetchError} buttonTitle="Try Again" onPress={loadOptions} />
             )}
 
             {!fetching && !fetchError && (
@@ -275,12 +272,14 @@ export const ManageOptions = ({ type }: ManageOptionsProps) => {
 
                             {/* no sides or extras available */}
                             {options.length === 0 && (
-                                <EmptyState icon={<OptionIcon size={42} color={Colors.primary} />} title={`No ${label}s Yet`} description={`Add your first ${label.toLowerCase()} to start customising restaurant meals.`} buttonTitle={`Add ${label}`} onPress={addForm} />
+                                <EmptyState image={require("../../../assets/images/empty-states/empty-folder.png")} title={`No ${label}s Yet`}
+                                    description={`Add your first ${label.toLowerCase()} to start customising restaurant meals.`} buttonTitle={`Add ${label}`} onPress={addForm} />
                             )}
 
                             {/* no matching search results */}
                             {options.length > 0 && filteredOptions.length === 0 && (
-                                <EmptyState icon={<Search size={42} color={Colors.primary} />} title={`No ${label}s Found`} description={`No ${type} match your search. Try searching for a different name.`} buttonTitle="Clear Search" onPress={() => setSearch("")} />
+                                <EmptyState image={require("../../../assets/images/empty-states/empty-folder.png")} title={`No ${label}s Found`}
+                                    description={`No ${type} match your search. Try searching for a different name.`} buttonTitle="Clear Search" onPress={() => setSearch("")} />
                             )}
 
                             {/* available sides or extras */}

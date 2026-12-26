@@ -17,14 +17,14 @@ export const AdminOptionCard = ({ option, onEdit, onDelete, onAvailabilityChange
 
     return (
         <View style={styles.container}>
-            <View style={styles.details}>
+            <View style={styles.header}>
                 <Text style={styles.name}>{option.name}</Text>
                 <Text style={styles.price}>{Number(option.price) === 0 ? "Included" : `R${Number(option.price).toFixed(2)}`}</Text>
             </View>
-            <View style={styles.controls}>
-                <AvailabilitySwitch available={option.is_available} onChange={onAvailabilityChange} disabled={disabled} />
-                <AdminActions onEdit={onEdit} onDelete={onDelete} disabled={disabled} />
-            </View>
+
+            <AvailabilitySwitch available={option.is_available} onChange={onAvailabilityChange} disabled={disabled} />
+
+            <AdminActions onEdit={onEdit} onDelete={onDelete} disabled={disabled} />
         </View>
     )
 }
@@ -35,21 +35,25 @@ const styles = StyleSheet.create({
         backgroundColor: "#1D1D1D",
         borderWidth: 1,
         borderColor: Colors.border,
-        borderRadius: 8,
+        borderRadius: 6,
         padding: 16,
-        gap: 16
+        gap: 14
     },
-    details: {
-        gap: 6
+    header: {
+        flexDirection: "row",
+        alignItems: "center",
+        justifyContent: "space-between",
+        gap: 12
     },
     name: {
+        flex: 1,
         fontFamily: Fonts.headingBold,
         fontSize: 20,
         color: Colors.primary
     },
     price: {
         fontFamily: Fonts.medium,
-        fontSize: 14,
+        fontSize: 13,
         color: Colors.text
     },
     controls: {

@@ -28,7 +28,7 @@ export const updateUserProfile = async (data: UpdateUser) => {
     return response.data
 }
 
-// change the user's password
+// change user password
 export const changePassword = async (data: ChangePassword) => {
     const token = await getToken()
     const response = await api.put("/auth/change-password", data, { headers: { Authorization: `Bearer ${token}` } })
