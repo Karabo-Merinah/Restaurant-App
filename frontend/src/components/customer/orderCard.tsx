@@ -1,5 +1,4 @@
 import { View, Text, Pressable, StyleSheet } from "react-native"
-import { ArrowUpRight, ReceiptText } from "lucide-react-native"
 import { Order } from "@/types/order"
 import { OrderStatus } from "@/components/customer/orderStatus"
 import { Colors } from "@/constants/colors"
@@ -11,40 +10,41 @@ interface OrderCardProps {
 }
 
 export const OrderCard = ({ order, onPress }: OrderCardProps) => {
-
     return (
         <Pressable style={styles.container} onPress={onPress}>
             <View style={styles.header}>
-                <View style={styles.icon}>
-                    <ReceiptText size={24} color={Colors.primary} />
-                </View>
                 <View style={styles.details}>
                     <Text style={styles.heading}>Order #{order.id}</Text>
+
                     <Text style={styles.description}>
                         {new Date(order.created_at).toLocaleDateString("en-ZA")}
                     </Text>
                 </View>
-                <ArrowUpRight size={22} color={Colors.primary} />
+
+                <Text style={styles.viewText}>View details</Text>
             </View>
+
             <View style={styles.row}>
                 <Text style={styles.description}>Order Status</Text>
                 <OrderStatus status={order.status} paymentStatus={order.payment_status} />
             </View>
+
             <View style={styles.row}>
                 <Text style={styles.description}>Payment Status</Text>
                 <OrderStatus status={order.payment_status} />
             </View>
+
             <View style={styles.footer}>
                 <Text style={styles.description}>Total Amount</Text>
                 <Text style={styles.total}>R{Number(order.total_amount).toFixed(2)}</Text>
             </View>
-
         </Pressable>
     )
 }
 
 const styles = StyleSheet.create({
     container: {
+        backgroundColor: Colors.surface,
         borderWidth: 1,
         borderColor: Colors.border,
         borderRadius: 6,
@@ -54,16 +54,8 @@ const styles = StyleSheet.create({
     header: {
         flexDirection: "row",
         alignItems: "center",
+        justifyContent: "space-between",
         gap: 14
-    },
-    icon: {
-        width: 48,
-        height: 48,
-        borderWidth: 1,
-        borderColor: Colors.border,
-        borderRadius: 4,
-        justifyContent: "center",
-        alignItems: "center"
     },
     details: {
         flex: 1,
@@ -79,10 +71,16 @@ const styles = StyleSheet.create({
         fontSize: 12,
         color: Colors.textSecondary
     },
+    viewText: {
+        fontFamily: Fonts.medium,
+        fontSize: 12,
+        color: Colors.primary
+    },
     row: {
         flexDirection: "row",
         alignItems: "center",
-        justifyContent: "space-between"
+        justifyContent: "space-between",
+        gap: 10
     },
     footer: {
         flexDirection: "row",

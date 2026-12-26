@@ -13,7 +13,7 @@ import { clearCart } from "@/features/cartSlice"
 import { getErrorMessage } from "@/utils/errorHandler"
 import * as WebBrowser from "expo-web-browser"
 import { RequireAuth } from "@/components/auth/requireAuth"
-
+import { CheckoutStepper } from "@/components/customer/checkoutStepper"
 
 function PaymentContent() {
 
@@ -124,6 +124,7 @@ function PaymentContent() {
                     <Text style={styles.heading}>Complete Payment</Text>
                     <Text style={styles.description}>Restaurant application payment. </Text>
                 </View>
+                <CheckoutStepper currentStep={2} />
                 {order && (
                     <View style={styles.summary}>
                         <View style={styles.row}>
