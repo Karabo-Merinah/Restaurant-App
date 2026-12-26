@@ -4,6 +4,7 @@ import { useRouter, useFocusEffect } from "expo-router"
 import { RefreshCw, ReceiptText, Search } from "lucide-react-native"
 import { AdminPage } from "@/components/admin/adminPage"
 import { AdminOrderCard } from "@/components/admin/adminOrderCard"
+import { AdminOrderTable } from "@/components/admin/adminOrderTable"
 import { EmptyState } from "@/components/emptyState"
 import { LoadingState } from "@/components/loadingState"
 import { Input } from "@/components/input"
@@ -24,7 +25,6 @@ const filters = [
 ]
 
 export default function ManageOrders() {
-
     const router = useRouter()
     const { width } = useWindowDimensions()
 
@@ -34,15 +34,17 @@ export default function ManageOrders() {
     const [loading, setLoading] = useState(true)
     const [error, setError] = useState("")
 
-    // get all customer orders
+    const isDesktop = width >= 1000
+    const cardWidth = width >= 1200 ? "32%" : width >= 600 ? "49%" : "100%"
+
     const loadOrders = async () => {
         try {
             setLoading(true)
             setError("")
 
             const response = await getAllOrders()
-            setOrders(response)
 
+            setOrders(response)
         } catch (error) {
             setError(getErrorMessage(error))
         } finally {
@@ -56,28 +58,28 @@ export default function ManageOrders() {
         }, [])
     )
 
-    // reset search and status filters
     const clearFilters = () => {
         setSearch("")
         setSelectedFilter("all")
     }
 
-    // filter orders by status and customer information
     const filteredOrders = orders.filter(order => {
-
         const query = search.trim().toLowerCase()
         const customerName = `${order.first_name} ${order.last_name}`.toLowerCase()
 
-        const matchesSearch = String(order.id).includes(query) || customerName.includes(query) || (order.email || "").toLowerCase().includes(query)
+        const matchesSearch = String(order.id).includes(query) || customerName.includes(query) ||(order.email || "").toLowerCase().includes(query)
+
         const matchesStatus = selectedFilter === "all" || order.status === selectedFilter
 
         return matchesSearch && matchesStatus
     })
 
+    const openOrderDetails = (order: AdminOrder) => {
+        router.push({ pathname: "/manageOrderDetails", params: { id: order.id }})
+    }
+
     return (
         <AdminPage title="Order Management" description="View customer orders and manage their progress.">
-
-            {/* search and refresh */}
             <View style={styles.toolbar}>
                 <View style={styles.search}>
                     <Input label="Search Orders" placeholder="Search by order ID, name or email..." value={search} onChangeText={setSearch} />
@@ -88,58 +90,55 @@ export default function ManageOrders() {
                 </Pressable>
             </View>
 
-            {/* order status filters */}
             <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.filters}>
                 {filters.map(filter => (
-                    <Pressable key={filter.value} style={[styles.filter, selectedFilter === filter.value && styles.activeFilter]}
-                        onPress={() => setSelectedFilter(filter.value)}>
-
+                    <Pressable key={filter.value} style={[styles.filter, selectedFilter === filter.value && styles.activeFilter]} onPress={() => setSelectedFilter(filter.value)}>
                         <Text style={[styles.filterText, selectedFilter === filter.value && styles.activeText]}>{filter.label}</Text>
-
                     </Pressable>
                 ))}
             </ScrollView>
 
-            {/* loading state */}
             {loading && <LoadingState message="Loading customer orders..." />}
 
-            {/* error state */}
             {!loading && error !== "" && (
-                <EmptyState icon={<ReceiptText size={42} color={Colors.primary} />} title="Unable to Load Orders"
-                    description={error} buttonTitle="Try Again" onPress={loadOrders} />
+                <EmptyState icon={<ReceiptText size={42} color={Colors.primary} />} title="Unable to Load Orders" description={error} buttonTitle="Try Again" onPress={loadOrders} />
             )}
 
             {!loading && !error && (
                 <>
-                    <Text style={styles.heading}>Orders ({filteredOrders.length})</Text>
+                    <View style={styles.sectionHeader}>
+                        <Text style={styles.heading}>Orders ({filteredOrders.length})</Text>
 
-                    {/* no customer orders */}
+                        {(search.trim() !== "" || selectedFilter !== "all") && (
+                            <Pressable onPress={clearFilters}>
+                                <Text style={styles.clearText}>Clear filters</Text>
+                            </Pressable>
+                        )}
+                    </View>
+
                     {orders.length === 0 && (
-                        <EmptyState icon={<ReceiptText size={42} color={Colors.primary} />} title="No Orders Yet"
-                            description="Customer orders will appear here once customers place orders."
-                            buttonTitle="Refresh Orders" onPress={loadOrders} />
+                        <EmptyState icon={<ReceiptText size={42} color={Colors.primary} />} title="No Orders Yet" description="Customer orders will appear here once customers place orders." buttonTitle="Refresh Orders" onPress={loadOrders} />
                     )}
 
-                    {/* no matching orders */}
                     {orders.length > 0 && filteredOrders.length === 0 && (
-                        <EmptyState icon={<Search size={42} color={Colors.primary} />} title="No Matching Orders"
-                            description="No orders match your search or selected status. Try changing your filters."
-                            buttonTitle="View All Orders" onPress={clearFilters} />
+                        <EmptyState icon={<Search size={42} color={Colors.primary} />} title="No Matching Orders" description="No orders match your search or selected status. Try changing your filters." buttonTitle="View All Orders" onPress={clearFilters} />
                     )}
 
-                    {/* customer orders */}
                     {filteredOrders.length > 0 && (
-                        <View style={styles.grid}>
-                            {filteredOrders.map(order => (
-                                <View key={order.id} style={{ width: width >= 1200 ? "32%" : width >= 600 ? "49%" : "100%" }}>
-                                    <AdminOrderCard order={order} onPress={() => router.push({ pathname: "/manageOrderDetails", params: { id: order.id } })} />
-                                </View>
-                            ))}
-                        </View>
+                        isDesktop ? (
+                            <AdminOrderTable orders={filteredOrders} onView={openOrderDetails} />
+                        ) : (
+                            <View style={styles.grid}>
+                                {filteredOrders.map(order => (
+                                    <View key={order.id} style={{ width: cardWidth }}>
+                                        <AdminOrderCard order={order} onPress={() => openOrderDetails(order)} />
+                                    </View>
+                                ))}
+                            </View>
+                        )
                     )}
                 </>
             )}
-
         </AdminPage>
     )
 }
@@ -154,7 +153,11 @@ const styles = StyleSheet.create({
         flex: 1
     },
     refreshButton: {
-        padding: 14,
+        width: 48,
+        height: 48,
+        alignItems: "center",
+        justifyContent: "center",
+        backgroundColor: "#1D1D1D",
         borderWidth: 1,
         borderColor: Colors.border,
         borderRadius: 4
@@ -181,9 +184,20 @@ const styles = StyleSheet.create({
     activeText: {
         color: Colors.secondary
     },
+    sectionHeader: {
+        flexDirection: "row",
+        alignItems: "center",
+        justifyContent: "space-between",
+        gap: 12
+    },
     heading: {
         fontFamily: Fonts.headingBold,
         fontSize: 24,
+        color: Colors.primary
+    },
+    clearText: {
+        fontFamily: Fonts.medium,
+        fontSize: 12,
         color: Colors.primary
     },
     grid: {
