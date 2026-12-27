@@ -3,7 +3,8 @@ CREATE TABLE users (
     first_name VARCHAR(100) NOT NULL,
     last_name VARCHAR(100) NOT NULL,
     email VARCHAR(255) UNIQUE NOT NULL,
-    password VARCHAR(255) NOT NULL,
+    password VARCHAR(255),
+    google_sub VARCHAR(255) UNIQUE,
     phone_number VARCHAR(20) NOT NULL,
     address TEXT,
     role VARCHAR(20) NOT NULL DEFAULT 'customer'
@@ -100,8 +101,8 @@ CREATE TABLE orders (
         total_amount = subtotal + delivery_fee
     ),
     payment_reference VARCHAR(255) UNIQUE,
-payment_url TEXT,
-paid_at TIMESTAMP,
+    payment_url TEXT,
+    paid_at TIMESTAMP,
     status VARCHAR(30) NOT NULL DEFAULT 'pending' CHECK (
         status IN (
             'pending',
@@ -149,6 +150,3 @@ CREATE TABLE order_item_extras (
     extra_name VARCHAR(100) NOT NULL,
     price DECIMAL(10, 2) NOT NULL CHECK (price >= 0)
 );
-
-ALTER TABLE users ADD COLUMN google_sub VARCHAR(255) UNIQUE;
-ALTER TABLE users ALTER COLUMN password DROP NOT NULL;
