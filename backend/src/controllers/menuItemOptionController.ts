@@ -1,21 +1,24 @@
 import { Request, Response } from "express"
 import { DatabaseError } from "pg"
 import pool from "../config/db"
+import { isValidId, toNumber } from "../utils/validation"
 
 // assign a side to a menu item
 export const assignSideToMenuItem = async (req: Request, res: Response) => {
     try {
 
-        const menu_item_id = Number(req.params.menu_item_id)
+        const menu_item_id = toNumber(req.params.menu_item_id)
+        // check if the request body is provided
         if (!req.body) {
             return res.status(400).json({ message: "Request body is required" })
         }
         const { side_id } = req.body
-        // validate the id
-        if (!Number.isInteger(menu_item_id) || menu_item_id <= 0) {
+        // check if the menu item id is valid
+        if (!isValidId(menu_item_id)) {
             return res.status(400).json({ message: "Invalid menu item ID." })
         }
-        if (!Number.isInteger(side_id) || side_id <= 0) {
+        // check if the side id is valid
+        if (!isValidId(side_id)) {
             return res.status(400).json({ message: "Invalid side ID." })
         }
         // check if the menu item exists
@@ -30,15 +33,16 @@ export const assignSideToMenuItem = async (req: Request, res: Response) => {
         }
         // assign the side to the menu item
         const result = await pool.query(`INSERT INTO menu_item_sides (menu_item_id, side_id) VALUES ($1, $2) RETURNING *`,
-            [menu_item_id, side_id]
-        )
+            [menu_item_id, side_id])
         return res.status(201).json({ message: "Side assigned to menu item successfully.", assignment: result.rows[0] })
-    }
-    catch (error) {
+    } catch (error) {
         console.log(error)
-        // prevent duplicate assignments
+        // check for duplicate assignments
         if (error instanceof DatabaseError && error.code === "23505") {
             return res.status(409).json({ message: "This side is already assigned to this menu item." })
+        }
+        if (error instanceof DatabaseError && error.code === "23503") {
+            return res.status(404).json({ message: "Menu item or side not found." })
         }
         return res.status(500).json({ message: "Could not assign side to menu item." })
     }
@@ -47,16 +51,18 @@ export const assignSideToMenuItem = async (req: Request, res: Response) => {
 // assign an extra to a menu item
 export const assignExtraToMenuItem = async (req: Request, res: Response) => {
     try {
-        const menu_item_id = Number(req.params.menu_item_id)
+        const menu_item_id = toNumber(req.params.menu_item_id)
+        // check if the request body is provided
         if (!req.body) {
             return res.status(400).json({ message: "Request body is required" })
         }
         const { extra_id } = req.body
-        // validate the id
-        if (!Number.isInteger(menu_item_id) || menu_item_id <= 0) {
+        // check if the menu item id is valid
+        if (!isValidId(menu_item_id)) {
             return res.status(400).json({ message: "Invalid menu item ID." })
         }
-        if (!Number.isInteger(extra_id) || extra_id <= 0) {
+        // check if the extra id is valid
+        if (!isValidId(extra_id)) {
             return res.status(400).json({ message: "Invalid extra ID." })
         }
         // check if the menu item exists
@@ -72,12 +78,14 @@ export const assignExtraToMenuItem = async (req: Request, res: Response) => {
         // assign the extra to the menu item
         const result = await pool.query(`INSERT INTO menu_item_extras (menu_item_id, extra_id) VALUES ($1, $2) RETURNING *`, [menu_item_id, extra_id])
         return res.status(201).json({ message: "Extra assigned to menu item successfully.", assignment: result.rows[0] })
-    }
-    catch (error) {
+    } catch (error) {
         console.log(error)
-        // prevent duplicate assignments
+        // check for duplicate assignments
         if (error instanceof DatabaseError && error.code === "23505") {
             return res.status(409).json({ message: "This extra is already assigned to this menu item." })
+        }
+        if (error instanceof DatabaseError && error.code === "23503") {
+            return res.status(404).json({ message: "Menu item or extra not found." })
         }
         return res.status(500).json({ message: "Could not assign extra to menu item." })
     }
@@ -85,9 +93,10 @@ export const assignExtraToMenuItem = async (req: Request, res: Response) => {
 
 export const getMenuItemSides = async (req: Request, res: Response) => {
     try {
-        const menu_item_id = Number(req.params.menu_item_id)
+        const menu_item_id = toNumber(req.params.menu_item_id)
 
-        if (!Number.isInteger(menu_item_id) || menu_item_id <= 0) {
+        // check if the menu item id is valid
+        if (!isValidId(menu_item_id)) {
             return res.status(400).json({ message: "Invalid menu item ID" })
         }
         // check if the menu item exists
@@ -98,8 +107,7 @@ export const getMenuItemSides = async (req: Request, res: Response) => {
         // get available sides assigned to the menu item
         const result = await pool.query(`SELECT sides.* FROM sides JOIN menu_item_sides ON sides.id = menu_item_sides.side_id
              WHERE menu_item_sides.menu_item_id = $1 AND sides.is_available = true ORDER BY sides.name ASC`,
-            [menu_item_id]
-        )
+            [menu_item_id])
         return res.status(200).json(result.rows)
     } catch (error) {
         console.error(error)
@@ -108,13 +116,12 @@ export const getMenuItemSides = async (req: Request, res: Response) => {
 }
 export const getMenuItemExtras = async (req: Request, res: Response) => {
     try {
-        const menu_item_id = Number(req.params.menu_item_id)
-        if (!Number.isInteger(menu_item_id) || menu_item_id <= 0) {
+        const menu_item_id = toNumber(req.params.menu_item_id)
+        // check if the menu item id is valid
+        if (!isValidId(menu_item_id)) {
             return res.status(400).json({ message: "Invalid menu item ID" })
         }
-        // check if the menu item exists
-        const menuItem = await pool.query("SELECT id FROM menu_items WHERE id = $1", [menu_item_id]
-        )
+        const menuItem = await pool.query("SELECT id FROM menu_items WHERE id = $1", [menu_item_id])
 
         if (menuItem.rows.length === 0) {
             return res.status(404).json({ message: "Menu item not found" })
@@ -123,8 +130,7 @@ export const getMenuItemExtras = async (req: Request, res: Response) => {
         // get available extras assigned to the menu item
         const result = await pool.query(`SELECT extras.* FROM extras JOIN menu_item_extras ON extras.id = menu_item_extras.extra_id
              WHERE menu_item_extras.menu_item_id = $1 AND extras.is_available = true ORDER BY extras.name ASC`,
-            [menu_item_id]
-        )
+            [menu_item_id])
 
         return res.status(200).json(result.rows)
 
@@ -136,20 +142,21 @@ export const getMenuItemExtras = async (req: Request, res: Response) => {
 
 export const removeSideFromMenuItem = async (req: Request, res: Response) => {
     try {
-        const menu_item_id = Number(req.params.menu_item_id)
-        const side_id = Number(req.params.side_id)
+        const menu_item_id = toNumber(req.params.menu_item_id)
+        const side_id = toNumber(req.params.side_id)
 
-        if (!Number.isInteger(menu_item_id) || menu_item_id <= 0) {
+        // check if the menu item id is valid
+        if (!isValidId(menu_item_id)) {
             return res.status(400).json({ message: "Invalid menu item ID" })
         }
 
-        if (!Number.isInteger(side_id) || side_id <= 0) {
+        // check if the side id is valid
+        if (!isValidId(side_id)) {
             return res.status(400).json({ message: "Invalid side ID" })
         }
         // remove the assigned side
         const result = await pool.query(`DELETE FROM menu_item_sides WHERE menu_item_id = $1 AND side_id = $2 RETURNING id`,
-            [menu_item_id, side_id]
-        )
+            [menu_item_id, side_id])
 
         if (result.rows.length === 0) {
             return res.status(404).json({ message: "Side is not assigned to this menu item" })
@@ -163,20 +170,21 @@ export const removeSideFromMenuItem = async (req: Request, res: Response) => {
 
 export const removeExtraFromMenuItem = async (req: Request, res: Response) => {
     try {
-        const menu_item_id = Number(req.params.menu_item_id)
-        const extra_id = Number(req.params.extra_id)
+        const menu_item_id = toNumber(req.params.menu_item_id)
+        const extra_id = toNumber(req.params.extra_id)
 
-        if (!Number.isInteger(menu_item_id) || menu_item_id <= 0) {
+        // check if the menu item id is valid
+        if (!isValidId(menu_item_id)) {
             return res.status(400).json({ message: "Invalid menu item ID" })
         }
-        if (!Number.isInteger(extra_id) || extra_id <= 0) {
+        // check if the extra id is valid
+        if (!isValidId(extra_id)) {
             return res.status(400).json({ message: "Invalid extra ID" })
         }
 
         // remove the assigned extra
         const result = await pool.query(`DELETE FROM menu_item_extras WHERE menu_item_id = $1 AND extra_id = $2 RETURNING id`,
-            [menu_item_id, extra_id]
-        )
+            [menu_item_id, extra_id])
 
         if (result.rows.length === 0) {
             return res.status(404).json({ message: "Extra is not assigned to this menu item" })
@@ -191,8 +199,9 @@ export const removeExtraFromMenuItem = async (req: Request, res: Response) => {
 
 export const getAdminMenuItemOptions = async (req: Request, res: Response) => {
     try {
-        const menu_item_id = Number(req.params.menu_item_id)
-        if (!Number.isInteger(menu_item_id) || menu_item_id <= 0 || menu_item_id > 2147483647) {
+        const menu_item_id = toNumber(req.params.menu_item_id)
+        // check if the menu item id is valid
+        if (!isValidId(menu_item_id)) {
             return res.status(400).json({ message: "Invalid menu item ID" })
         }
         const menuItem = await pool.query("SELECT id FROM menu_items WHERE id = $1", [menu_item_id])
@@ -202,12 +211,10 @@ export const getAdminMenuItemOptions = async (req: Request, res: Response) => {
 
         // get all assigned sides
         const sides = await pool.query(`SELECT sides.* FROM sides  JOIN menu_item_sides ON sides.id = menu_item_sides.side_id
-             WHERE menu_item_sides.menu_item_id = $1  ORDER BY sides.name ASC`, [menu_item_id]
-        )
+             WHERE menu_item_sides.menu_item_id = $1  ORDER BY sides.name ASC`, [menu_item_id])
         // get all assigned extras
         const extras = await pool.query(`SELECT extras.* FROM extras JOIN menu_item_extras ON extras.id = menu_item_extras.extra_id
-             WHERE menu_item_extras.menu_item_id = $1 ORDER BY extras.name ASC`, [menu_item_id]
-        )
+             WHERE menu_item_extras.menu_item_id = $1 ORDER BY extras.name ASC`, [menu_item_id])
         return res.status(200).json({ sides: sides.rows, extras: extras.rows })
 
     } catch (error) {
