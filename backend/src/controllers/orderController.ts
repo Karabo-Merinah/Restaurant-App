@@ -2,12 +2,13 @@ import { Request, Response } from "express"
 import { Pool, PoolClient } from "pg"
 import pool from "../config/db"
 import { CheckoutDetails, PlaceOrderDetails } from "../types/order"
+import { isValidId, isValidPhone, isCardExpired, toNumber } from "../utils/validation"
 
 // reusable function to calculate the order total
 const calculateTotal = async ({ restaurant_id, items }: CheckoutDetails, db: Pool | PoolClient = pool) => {
 
-    // validate restaurant ID
-    if (!Number.isInteger(restaurant_id) || restaurant_id <= 0) {
+    // check if the restaurant id is valid
+    if (!isValidId(restaurant_id)) {
         return { error: "Invalid restaurant ID.", status: 400 }
     }
     // check if the cart has items
@@ -30,11 +31,11 @@ const calculateTotal = async ({ restaurant_id, items }: CheckoutDetails, db: Poo
             return { error: "Invalid cart item.", status: 400 }
         }
 
-        if (!Number.isInteger(item.menu_item_id) || item.menu_item_id <= 0) {
+        if (!isValidId(item.menu_item_id)) {
             return { error: "Invalid menu item ID.", status: 400 }
         }
 
-        if (!Number.isInteger(item.quantity) || item.quantity <= 0) {
+        if (!isValidId(item.quantity)) {
             return { error: "Invalid item quantity.", status: 400 }
         }
 
@@ -63,8 +64,7 @@ const calculateTotal = async ({ restaurant_id, items }: CheckoutDetails, db: Poo
             `SELECT menu_items.id, menu_items.name, menu_items.price
              FROM menu_items JOIN categories ON menu_items.category_id = categories.id
              WHERE menu_items.id = $1 AND categories.restaurant_id = $2 AND menu_items.is_available = true`,
-            [item.menu_item_id, restaurant_id]
-        )
+            [item.menu_item_id, restaurant_id])
 
         if (menuItem.rows.length === 0) {
             return { error: "Menu item not found or unavailable.", status: 404 }
@@ -82,7 +82,7 @@ const calculateTotal = async ({ restaurant_id, items }: CheckoutDetails, db: Poo
         // validate selected sides
         for (const side_id of item.sides) {
 
-            if (!Number.isInteger(side_id) || side_id <= 0) {
+            if (!isValidId(side_id)) {
                 return { error: "Invalid side ID.", status: 400 }
             }
 
@@ -90,8 +90,7 @@ const calculateTotal = async ({ restaurant_id, items }: CheckoutDetails, db: Poo
                 `SELECT sides.id, sides.name FROM sides
                  JOIN menu_item_sides ON sides.id = menu_item_sides.side_id
                  WHERE sides.id = $1 AND menu_item_sides.menu_item_id = $2 AND sides.is_available = true`,
-                [side_id, item.menu_item_id]
-            )
+                [side_id, item.menu_item_id])
 
             if (side.rows.length === 0) {
                 return { error: "Selected side is unavailable for this meal.", status: 400 }
@@ -104,7 +103,7 @@ const calculateTotal = async ({ restaurant_id, items }: CheckoutDetails, db: Poo
         // validate selected extras and calculate their prices
         for (const extra_id of item.extras) {
 
-            if (!Number.isInteger(extra_id) || extra_id <= 0) {
+            if (!isValidId(extra_id)) {
                 return { error: "Invalid extra ID.", status: 400 }
             }
 
@@ -112,8 +111,7 @@ const calculateTotal = async ({ restaurant_id, items }: CheckoutDetails, db: Poo
                 `SELECT extras.id, extras.name, extras.price FROM extras
                  JOIN menu_item_extras ON extras.id = menu_item_extras.extra_id
                  WHERE extras.id = $1 AND menu_item_extras.menu_item_id = $2 AND extras.is_available = true`,
-                [extra_id, item.menu_item_id]
-            )
+                [extra_id, item.menu_item_id])
             if (extra.rows.length === 0) {
                 return { error: "Selected extra is unavailable for this meal.", status: 400 }
             }
@@ -139,11 +137,10 @@ const calculateTotal = async ({ restaurant_id, items }: CheckoutDetails, db: Poo
             total_price: totalPrice / 100,
             sides: selectedSides,
             extras: selectedExtras,
-            special_instructions: item.special_instructions || ""
-        })
+            special_instructions: item.special_instructions || "" })
     }
 
-    // delivery charge of R25 in cents
+    // delivery charge of r25 in cents
     const delivery_fee = 2500
     const total_amount = subtotal + delivery_fee
 
@@ -169,8 +166,7 @@ export const getCheckoutDetails = async (req: Request, res: Response) => {
         // get customer details
         const user = await pool.query(
             `SELECT id, first_name, last_name, email, phone_number, address FROM users WHERE id = $1`,
-            [user_id]
-        )
+            [user_id])
 
         if (user.rows.length === 0) {
             return res.status(404).json({ message: "User not found." })
@@ -180,8 +176,7 @@ export const getCheckoutDetails = async (req: Request, res: Response) => {
         const paymentMethods = await pool.query(
             `SELECT id, cardholder_name, card_type, last_four_digits, expiry_month, expiry_year, is_default
              FROM payment_methods WHERE user_id = $1 ORDER BY is_default DESC, id DESC`,
-            [user_id]
-        )
+            [user_id])
 
         return res.status(200).json({ user: user.rows[0], payment_methods: paymentMethods.rows })
 
@@ -194,13 +189,13 @@ export const getCheckoutDetails = async (req: Request, res: Response) => {
 // calculate the total price of the order
 export const calculateOrderTotal = async (req: Request, res: Response) => {
     try {
+        // check if the request body is provided
         if (!req.body) {
             return res.status(400).json({ message: "Request body is required." })
         }
 
         const result = await calculateTotal(req.body)
 
-        // check if the calculation failed
         if ("error" in result) {
             return res.status(result.status || 400).json({ message: result.error })
         }
@@ -217,14 +212,15 @@ export const calculateOrderTotal = async (req: Request, res: Response) => {
 export const placeOrder = async (req: Request, res: Response) => {
     const user_id = res.locals.userId
 
+    // check if the request body is provided
     if (!req.body) {
         return res.status(400).json({ message: "Request body is required." })
     }
 
     const { restaurant_id, payment_method_id, delivery_address, phone_number, items }: PlaceOrderDetails = req.body
 
-    // validate payment method ID
-    if (!Number.isInteger(payment_method_id) || payment_method_id <= 0) {
+    // validate payment method id
+    if (!isValidId(payment_method_id)) {
         return res.status(400).json({ message: "Invalid payment method ID." })
     }
 
@@ -234,8 +230,7 @@ export const placeOrder = async (req: Request, res: Response) => {
     }
 
     // validate contact number
-    if (typeof phone_number !== "string" || phone_number.length !== 10 || !phone_number.startsWith("0") ||
-        !phone_number.split("").every(digit => digit >= "0" && digit <= "9")) {
+    if (!isValidPhone(phone_number)) {
         return res.status(400).json({ message: "Invalid contact number." })
     }
 
@@ -248,6 +243,8 @@ export const placeOrder = async (req: Request, res: Response) => {
         return res.status(500).json({ message: "Database connection failed." })
     }
 
+    let discardClient = false
+
     try {
         // start the transaction
         await client.query("BEGIN")
@@ -256,8 +253,7 @@ export const placeOrder = async (req: Request, res: Response) => {
         const paymentMethod = await client.query(
             `SELECT id, expiry_month, expiry_year FROM payment_methods
              WHERE id = $1 AND user_id = $2 FOR SHARE`,
-            [payment_method_id, user_id]
-        )
+            [payment_method_id, user_id])
 
         if (paymentMethod.rows.length === 0) {
             await client.query("ROLLBACK")
@@ -266,11 +262,7 @@ export const placeOrder = async (req: Request, res: Response) => {
 
         // check if the selected card has expired
         const card = paymentMethod.rows[0]
-        const currentDate = new Date()
-        const currentYear = currentDate.getFullYear()
-        const currentMonth = currentDate.getMonth() + 1
-
-        if (card.expiry_year < currentYear || (card.expiry_year === currentYear && card.expiry_month < currentMonth)) {
+        if (isCardExpired(card.expiry_month, card.expiry_year)) {
             await client.query("ROLLBACK")
             return res.status(400).json({ message: "Selected card has expired." })
         }
@@ -278,7 +270,6 @@ export const placeOrder = async (req: Request, res: Response) => {
         // calculate the order using database prices
         const checkout = await calculateTotal({ restaurant_id, items }, client)
 
-        // check if the calculation failed
         if ("error" in checkout) {
             await client.query("ROLLBACK")
             return res.status(checkout.status || 400).json({ message: checkout.error })
@@ -291,8 +282,7 @@ export const placeOrder = async (req: Request, res: Response) => {
               subtotal, delivery_fee, total_amount, status, payment_status)
              VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10) RETURNING *`,
             [user_id, restaurant_id, payment_method_id, delivery_address.trim(), phone_number,
-             checkout.subtotal, checkout.delivery_fee, checkout.total_amount, "pending", "pending"]
-        )
+             checkout.subtotal, checkout.delivery_fee, checkout.total_amount, "pending", "pending"])
 
         const order = orderResult.rows[0]
 
@@ -303,8 +293,7 @@ export const placeOrder = async (req: Request, res: Response) => {
                 `INSERT INTO order_items
                  (order_id, menu_item_id, item_name, quantity, price, total_price, special_instructions)
                  VALUES ($1, $2, $3, $4, $5, $6, $7) RETURNING id`,
-                [order.id, item.menu_item_id, item.item_name, item.quantity, item.price, item.total_price, item.special_instructions]
-            )
+                [order.id, item.menu_item_id, item.item_name, item.quantity, item.price, item.total_price, item.special_instructions])
 
             const order_item_id = orderItemResult.rows[0].id
 
@@ -313,8 +302,7 @@ export const placeOrder = async (req: Request, res: Response) => {
                 await client.query(
                     `INSERT INTO order_item_sides (order_item_id, side_id, side_name, price)
                      VALUES ($1, $2, $3, $4)`,
-                    [order_item_id, side.id, side.name, side.price]
-                )
+                    [order_item_id, side.id, side.name, side.price])
             }
 
             // save the selected extras
@@ -322,23 +310,25 @@ export const placeOrder = async (req: Request, res: Response) => {
                 await client.query(
                     `INSERT INTO order_item_extras (order_item_id, extra_id, extra_name, price)
                      VALUES ($1, $2, $3, $4)`,
-                    [order_item_id, extra.id, extra.name, extra.price]
-                )
+                    [order_item_id, extra.id, extra.name, extra.price])
             }
         }
 
         // save all order details
         await client.query("COMMIT")
 
-        return res.status(201).json({ message: "Order created successfully. Payment is pending.", order: order, items: checkout.items })
+        return res.status(201).json({ message: "Order created successfully. Payment is pending.", order, items: checkout.items })
     } catch (error) {
         // undo all changes if something fails
-        await client.query("ROLLBACK")
+        await client.query("ROLLBACK").catch(rollbackError => {
+            console.error(rollbackError)
+            discardClient = true
+        })
         console.log(error)
         return res.status(500).json({ message: "Could not place order." })
 
     } finally {
-        client.release()
+        client.release(discardClient)
     }
 }
 
@@ -351,8 +341,7 @@ export const getUserOrders = async (req: Request, res: Response) => {
             `SELECT orders.*, restaurants.name AS restaurant_name, restaurants.image_url AS restaurant_image
              FROM orders JOIN restaurants ON orders.restaurant_id = restaurants.id
              WHERE orders.user_id = $1 ORDER BY orders.created_at DESC`,
-            [user_id]
-        )
+            [user_id])
         return res.status(200).json(result.rows)
 
     } catch (error) {
@@ -364,20 +353,20 @@ export const getUserOrders = async (req: Request, res: Response) => {
 // get complete order details
 export const getOrderById = async (req: Request, res: Response) => {
     try {
-        const id = Number(req.params.id)
+        const id = toNumber(req.params.id)
         const user_id = res.locals.userId
         const role = res.locals.role
 
-        if (!Number.isInteger(id) || id <= 0) {
+        // check if the order id is valid
+        if (!isValidId(id)) {
             return res.status(400).json({ message: "Invalid order ID." })
         }
 
         // get order details
-        const result = await pool.query( `SELECT orders.*, restaurants.name AS restaurant_name
+        const result = await pool.query(`SELECT orders.*, restaurants.name AS restaurant_name
              FROM orders JOIN restaurants ON orders.restaurant_id = restaurants.id
              WHERE orders.id = $1`,
-            [id]
-        )
+            [id])
 
         if (result.rows.length === 0) {
             return res.status(404).json({ message: "Order not found." })
@@ -389,18 +378,18 @@ export const getOrderById = async (req: Request, res: Response) => {
         }
 
         // get items belonging to the order
-        const orderItems = await pool.query("SELECT * FROM order_items WHERE order_id = $1 ORDER BY id",[id]
-        )
+        const orderItems = await pool.query("SELECT * FROM order_items WHERE order_id = $1 ORDER BY id", [id])
 
-        const items = []
-        // get sides and extras for each item
-        for (const item of orderItems.rows) {
-            const sides = await pool.query( "SELECT * FROM order_item_sides WHERE order_item_id = $1", [item.id]
-            )
-            const extras = await pool.query( "SELECT * FROM order_item_extras WHERE order_item_id = $1",[item.id]
-            )
-            items.push({ ...item, sides: sides.rows, extras: extras.rows })
-        }
+        const itemIds = orderItems.rows.map(item => item.id)
+        const sides = await pool.query("SELECT * FROM order_item_sides WHERE order_item_id = ANY($1::int[]) ORDER BY id", [itemIds])
+        const extras = await pool.query("SELECT * FROM order_item_extras WHERE order_item_id = ANY($1::int[]) ORDER BY id", [itemIds])
+
+        const items = orderItems.rows.map(item => ({
+            ...item,
+            sides: sides.rows.filter(side => side.order_item_id === item.id),
+            extras: extras.rows.filter(extra => extra.order_item_id === item.id)
+        }))
+
         return res.status(200).json({ order, items })
 
     } catch (error) {
@@ -412,11 +401,10 @@ export const getOrderById = async (req: Request, res: Response) => {
 // get all customer orders for admin
 export const getAllOrders = async (req: Request, res: Response) => {
     try {
-        const result = await pool.query( `SELECT orders.*, users.first_name, users.last_name, users.email,   restaurants.name AS restaurant_name
+        const result = await pool.query(`SELECT orders.*, users.first_name, users.last_name, users.email,   restaurants.name AS restaurant_name
              FROM orders JOIN users ON orders.user_id = users.id
              JOIN restaurants ON orders.restaurant_id = restaurants.id
-             ORDER BY orders.created_at DESC`
-        )
+             ORDER BY orders.created_at DESC`)
 
         return res.status(200).json(result.rows)
 
@@ -429,10 +417,12 @@ export const getAllOrders = async (req: Request, res: Response) => {
 // update order status
 export const updateOrderStatus = async (req: Request, res: Response) => {
     try {
-        const id = Number(req.params.id)
-        if (!Number.isInteger(id) || id <= 0) {
+        const id = toNumber(req.params.id)
+        // check if the order id is valid
+        if (!isValidId(id)) {
             return res.status(400).json({ message: "Invalid order ID." })
         }
+        // check if the request body is provided
         if (!req.body) {
             return res.status(400).json({ message: "Request body is required." })
         }
@@ -470,8 +460,7 @@ export const updateOrderStatus = async (req: Request, res: Response) => {
         }
         // update the order status
         const updatedOrder = await pool.query(`UPDATE orders SET status = $1 WHERE id = $2 AND status = $3 AND payment_status = $4  AND ($1 <> 'cancelled' OR payment_reference IS NULL) RETURNING *`,
-            [status, id, order.status, order.payment_status]
-        )
+            [status, id, order.status, order.payment_status])
         // check if the order was changed by another request
         if (updatedOrder.rows.length === 0) {
             return res.status(409).json({ message: "Order has changed. Please try again." })
