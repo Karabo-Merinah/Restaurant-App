@@ -4,23 +4,20 @@ import pool from "../config/db"
 // get dashboard summary statistics
 export const getDashboardStats = async (req: Request, res: Response) => {
     try {
-        // get total customers
-        const customers = await pool.query("SELECT COUNT(*) AS total FROM users WHERE role = 'customer'")
+        // get total customers, orders, paid revenue and menu items
+        const result = await pool.query(`SELECT (SELECT COUNT(*) FROM users WHERE role = 'customer') AS total_customers,
+                (SELECT COUNT(*) FROM orders) AS total_orders,
+                (SELECT COALESCE(SUM(total_amount), 0) FROM orders WHERE payment_status = 'paid') AS total_revenue,
+                (SELECT COUNT(*) FROM menu_items) AS total_menu_items
+        `)
 
-        // get total orders
-        const orders = await pool.query("SELECT COUNT(*) AS total FROM orders")
-
-        // get total revenue from paid orders
-        const revenue = await pool.query("SELECT COALESCE(SUM(total_amount), 0) AS total FROM orders WHERE payment_status = 'paid'")
-
-        // get total menu items
-        const menuItems = await pool.query("SELECT COUNT(*) AS total FROM menu_items")
+        const stats = result.rows[0]
 
         return res.status(200).json({
-            total_customers: Number(customers.rows[0].total),
-            total_orders: Number(orders.rows[0].total),
-            total_revenue: Number(revenue.rows[0].total),
-            total_menu_items: Number(menuItems.rows[0].total)
+            total_customers: Number(stats.total_customers),
+            total_orders: Number(stats.total_orders),
+            total_revenue: Number(stats.total_revenue),
+            total_menu_items: Number(stats.total_menu_items)
         })
 
     } catch (error) {
@@ -32,8 +29,7 @@ export const getDashboardStats = async (req: Request, res: Response) => {
 // get the number of orders for each status
 export const getOrderStats = async (req: Request, res: Response) => {
     try {
-        const result = await pool.query(`SELECT status, COUNT(*)::int AS total_orders FROM orders GROUP BY status ORDER BY status`
-        )
+        const result = await pool.query(`SELECT status, COUNT(*)::int AS total_orders FROM orders GROUP BY status ORDER BY status`)
         return res.status(200).json(result.rows)
 
     } catch (error) {
@@ -47,8 +43,7 @@ export const getMonthlyRevenue = async (req: Request, res: Response) => {
     try {
         const result = await pool.query(`SELECT EXTRACT(MONTH FROM paid_at)::int AS month,SUM(total_amount) AS revenue FROM orders
              WHERE payment_status = 'paid' AND EXTRACT(YEAR FROM paid_at) = EXTRACT(YEAR FROM CURRENT_DATE)
-             GROUP BY EXTRACT(MONTH FROM paid_at) ORDER BY month`
-        )
+             GROUP BY EXTRACT(MONTH FROM paid_at) ORDER BY month`)
 
         return res.status(200).json(result.rows.map(row => ({ month: row.month, revenue: Number(row.revenue) })))
 
@@ -63,8 +58,7 @@ export const getPopularMenuItems = async (req: Request, res: Response) => {
     try {
         const result = await pool.query(`SELECT order_items.menu_item_id, order_items.item_name,SUM(order_items.quantity)::int AS total_ordered
              FROM order_items JOIN orders ON order_items.order_id = orders.id WHERE orders.payment_status = 'paid'
-             GROUP BY order_items.menu_item_id, order_items.item_name  ORDER BY total_ordered DESC LIMIT 5`
-        )
+             GROUP BY order_items.menu_item_id, order_items.item_name  ORDER BY total_ordered DESC LIMIT 5`)
 
         return res.status(200).json(result.rows)
 
