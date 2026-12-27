@@ -2,104 +2,110 @@ import { Request, Response } from "express"
 import bcrypt from "bcryptjs"
 import jwt from "jsonwebtoken"
 import pool from "../config/db"
-import { RegisterUser, UpdateUser, ChangePassword } from "../types/user"
+import { RegisterUser, LoginUser, UpdateUser, ChangePassword } from "../types/user"
 import { DatabaseError } from "pg"
 import { OAuth2Client } from "google-auth-library"
+import { hasText, isValidPhone } from "../utils/validation"
 
 const googleClient = new OAuth2Client()
 
+// only return these user fields to the frontend
+const userFields = "id, first_name, last_name, email, phone_number, address, role, created_at, password IS NOT NULL AS has_password"
+
 // create a token using the user id and role
-const create_token = (userId: number, role: string) => {
-    return jwt.sign({ userId: userId, role: role }, process.env.JWT_CODE as string, { expiresIn: "2h" })
+const createToken = (userId: number, role: string) => {
+    return jwt.sign({ userId, role }, process.env.JWT_CODE as string, {expiresIn:"2h" })
+}
+
+// check if the email format is correct
+const isValidEmail = (email: string) => {
+    const parts = email.split("@")
+    return parts.length === 2 && parts[0] !== "" && parts[1].includes(".") && !parts[1].startsWith(".") && !parts[1].endsWith(".") && !/\s/.test(email)
+}
+
+// apply the same password requirements during registration and password changes
+const validatePassword = (password: string): string => {
+    // check password length
+    if (password.length < 8) {
+        return "Password must contain at least 8 characters."
+    }
+
+    // check if the password contains a lowercase letter
+    if (!password.split("").some(letter => letter >= "a" && letter <= "z")) {
+        return "Password must contain a lowercase letter."
+    }
+
+    // check if the password contains an uppercase letter
+    if (!password.split("").some(letter => letter >= "A" && letter <= "Z")) {
+        return "Password must contain an uppercase letter."
+    }
+
+    // check if the password contains a number
+    if (!password.split("").some(letter => letter >= "0" && letter <= "9")) {
+        return "Password must contain a number."
+    }
+
+    // check if the password contains a special character
+    const specialCharacters = "@#$%&*!?"
+
+    if (!password.split("").some(letter => specialCharacters.includes(letter))) {
+        return "Password must contain a special character."
+    }
+
+    return ""
 }
 
 export const registerUser = async (req: Request, res: Response) => {
     try {
-        const { first_name, last_name, email, phone_number, address, password, confirm_password }: RegisterUser = req.body
-        // check if all the required fields are filled in
-        if (!first_name || !first_name.trim()) {
+        const { first_name, last_name, email, phone_number, address, password, confirm_password }: RegisterUser = req.body || {}
+
+        // check if the required fields are filled in
+        if (!hasText(first_name)) {
             return res.status(400).json({ message: "First name is required." })
         }
-        if (!last_name || !last_name.trim()) {
+
+        if (!hasText(last_name)) {
             return res.status(400).json({ message: "Last name is required." })
         }
 
-        if (!email) {
+        if (!hasText(email)) {
             return res.status(400).json({ message: "Email is required." })
         }
-        if (!phone_number) {
+
+        if (!hasText(phone_number)) {
             return res.status(400).json({ message: "Phone number is required." })
         }
 
-        if (!password) {
-            return res.status(400).json({ message: "Password is required." })
-        }
-        // validate customer address
-        if (typeof address !== "string" || !address.trim()) {
+        if (!hasText(address)) {
             return res.status(400).json({ message: "Address is required." })
         }
 
-        if (!confirm_password) {
+        if (typeof password !== "string" || !password) {
+            return res.status(400).json({ message: "Password is required." })
+        }
+
+        if (typeof confirm_password !== "string" || !confirm_password) {
             return res.status(400).json({ message: "Confirm password is required." })
         }
 
-        // check if the email format is correct
-        const email_stored = email.trim().toLowerCase()
+        // convert the email address to lowercase
+        const storedEmail = email.trim().toLowerCase()
 
-        if (!email_stored.includes("@") || !email_stored.includes(".") || email_stored.includes(" ")) {
+        // validate the email address
+        if (!isValidEmail(storedEmail)) {
             return res.status(400).json({ message: "Please enter a valid email address." })
         }
 
-        // Check if the phone number contains only numbers
-        const validPhoneNumber = phone_number.split("").every(
-            (number: string) => number >= "0" && number <= "9"
-        )
-
-        if (!validPhoneNumber || phone_number.length !== 10 || !phone_number.startsWith("0")) {
+        // validate the phone number
+        if (!isValidPhone(phone_number)) {
             return res.status(400).json({ message: "Please enter a valid 10-digit phone number." })
         }
 
-        // check password length
-        if (password.length < 8) {
-            return res.status(400).json({ message: "Password must contain at least 8 characters." })
-        }
+        // check if the password meets the requirements
+        const passwordError = validatePassword(password)
 
-        // check if the password contains a lowercase letter
-        const hasLowercase = password.split("").some(
-            (letter: string) => letter >= "a" && letter <= "z"
-        )
-
-        if (!hasLowercase) {
-            return res.status(400).json({ message: "Password must contain a lowercase letter." })
-        }
-
-        // check if the password contains an uppercase letter
-        const hasUppercase = password.split("").some(
-            (letter: string) => letter >= "A" && letter <= "Z"
-        )
-
-        if (!hasUppercase) {
-            return res.status(400).json({ message: "Password must contain an uppercase letter." })
-        }
-
-        // check if the password contains a number
-        const hasNumber = password.split("").some(
-            (letter: string) => letter >= "0" && letter <= "9"
-        )
-
-        if (!hasNumber) {
-            return res.status(400).json({ message: "Password must contain a number." })
-        }
-
-        //check if the password contains a special character
-        const specialCharacters = "@#$%&*!?"
-
-        const hasSpecialCharacter = password.split("").some(
-            (letter: string) => specialCharacters.includes(letter)
-        )
-
-        if (!hasSpecialCharacter) {
-            return res.status(400).json({ message: "Password must contain a special character." })
+        if (passwordError) {
+            return res.status(400).json({ message: passwordError })
         }
 
         // check if both passwords match
@@ -108,112 +114,83 @@ export const registerUser = async (req: Request, res: Response) => {
         }
 
         // check if the email is already registered
-        const existing_user = await pool.query(
-            "SELECT id FROM users WHERE email = $1",
-            [email_stored]
-        )
+        const existingUser = await pool.query("SELECT id FROM users WHERE LOWER(email) = $1", [storedEmail])
 
-        if (existing_user.rows.length > 0) {
+        if (existingUser.rows.length > 0) {
             return res.status(409).json({ message: "An account with this email already exists." })
         }
 
-
         // hash the password before saving the user
-        const hash_password = await bcrypt.hash(password, 10)
+        const hashedPassword = await bcrypt.hash(password, 10)
 
         // save the new user in the database
-        const result = await pool.query(`INSERT INTO users (first_name, last_name, email, phone_number, address, password) VALUES ($1, $2, $3, $4, $5, $6)
-    RETURNING id, first_name, last_name, email, phone_number, address, role, created_at password IS NOT NULL AS has_password`,
-            [first_name.trim(), last_name.trim(), email_stored, phone_number, address.trim(), hash_password]
-        )
+        const result = await pool.query(`INSERT INTO users (first_name, last_name, email, phone_number, address, password)
+            VALUES ($1, $2, $3, $4, $5, $6) RETURNING ${userFields}`,
+            [first_name.trim(), last_name.trim(), storedEmail, phone_number, address.trim(), hashedPassword])
 
+        const user = result.rows[0]
+        // create a token for the logged in user
+        const token = createToken(user.id, user.role)
 
-        // get the registered user and create their token
-        const new_user = result.rows[0]
-        const token = create_token(new_user.id, new_user.role)
-
-        return res.status(201).json({ message: "Registration successful.", user: new_user, token: token })
-    }
-    catch (error) {
+        return res.status(201).json({ message: "Registration successful.", user, token })
+    } catch (error) {
         console.log(error)
+
         // check for duplicate email addresses
         if (error instanceof DatabaseError && error.code === "23505") {
             return res.status(409).json({ message: "An account with this email already exists." })
         }
+
         return res.status(500).json({ message: "Could not register user." })
     }
 }
+
 export const loginUser = async (req: Request, res: Response) => {
     try {
-        const email = req.body.email
-        const password = req.body.password
+        const { email, password }: LoginUser = req.body || {}
 
-        // check if all the required fields are filled in
-        if (!email) {
+        // check if the email is provided
+        if (!hasText(email)) {
             return res.status(400).json({ message: "Email is required." })
         }
 
-        if (!password) {
+        if (typeof password !== "string" || !password) {
             return res.status(400).json({ message: "Password is required." })
         }
 
-        // check if the user exists in the database
-        const login_results = await pool.query("SELECT id, first_name, last_name, email, phone_number, address, role, created_at, password FROM users WHERE email = $1",
-            [email.trim().toLowerCase()]
-        )
+        // get the user from the database
+        const result = await pool.query(`SELECT ${userFields}, password FROM users WHERE LOWER(email) = $1`,
+            [email.trim().toLowerCase()])
 
-        if (login_results.rows.length === 0) {
+        if (result.rows.length === 0 || !result.rows[0].password) {
             return res.status(401).json({ message: "Invalid email or password." })
         }
 
-        const user = login_results.rows[0]
-
-        // Google users do not have a stored password
-        if (!user.password) {
-            return res.status(401).json({ message: "Invalid email or password." })
-        }
-
+        // get the user details without the password
+        const { password: storedPassword, ...user } = result.rows[0]
         // check if the password matches the stored password
-        const password_matches = await bcrypt.compare(password, user.password)
+        const passwordMatches = await bcrypt.compare(password, storedPassword)
 
-        if (!password_matches) {
+        if (!passwordMatches) {
             return res.status(401).json({ message: "Invalid email or password." })
         }
-        // create a token for the logged in user
-        const token = create_token(user.id, user.role)
 
-        // return the user details without the password
-        return res.status(200).json({
-            message: "Login successful.",
-            user: {
-                id: user.id,
-                first_name: user.first_name,
-                last_name: user.last_name,
-                email: user.email,
-                phone_number: user.phone_number,
-                address: user.address,
-                role: user.role,
-                created_at: user.created_at,
-                has_password: true
-            },
-            token: token
-        })
-    }
-    catch (error) {
+        // create a token for the logged in user
+        const token = createToken(user.id, user.role)
+
+        return res.status(200).json({ message: "Login successful.", user, token })
+    } catch (error) {
         console.log(error)
         return res.status(500).json({ message: "Could not login." })
     }
 }
+
 export const getCurrentLoggedUser = async (req: Request, res: Response) => {
     try {
         // get the logged in user's id from the middleware
         const userId = res.locals.userId
-
         // get the user's details from the database
-        const result = await pool.query(`SELECT id, first_name, last_name, email, phone_number, address, role, created_at,
-    password IS NOT NULL AS has_password FROM users WHERE id = $1`,
-            [userId]
-        )
+        const result = await pool.query(`SELECT ${userFields} FROM users WHERE id = $1`, [userId])
 
         // check if the user exists
         if (result.rows.length === 0) {
@@ -221,80 +198,78 @@ export const getCurrentLoggedUser = async (req: Request, res: Response) => {
         }
 
         return res.status(200).json({ user: result.rows[0] })
-    }
-    catch (error) {
+    } catch (error) {
         console.log(error)
         return res.status(500).json({ message: "Could not retrieve user details." })
     }
 }
+
 export const updateUserProfile = async (req: Request, res: Response) => {
     try {
+        // get the logged in user's id from the middleware
         const userId = res.locals.userId
-        const { first_name, last_name, email, phone_number, address }: UpdateUser = req.body
+        const { first_name, last_name, email, phone_number, address }: UpdateUser = req.body || {}
 
         // check if the required fields are filled in
-        if (!first_name || !first_name.trim()) {
+        if (!hasText(first_name)) {
             return res.status(400).json({ message: "First name is required." })
         }
-        if (!last_name || !last_name.trim()) {
+
+        if (!hasText(last_name)) {
             return res.status(400).json({ message: "Last name is required." })
         }
 
-        if (!email) {
+        if (!hasText(email)) {
             return res.status(400).json({ message: "Email is required." })
         }
 
-        if (!phone_number) {
+        if (!hasText(phone_number)) {
             return res.status(400).json({ message: "Phone number is required." })
         }
 
-        const email_stored = email.trim().toLowerCase()
+        // validate the customer address
+        if (address !== undefined && address !== null && typeof address !== "string") {
+            return res.status(400).json({ message: "Invalid address." })
+        }
+
+        // convert the email address to lowercase
+        const storedEmail = email.trim().toLowerCase()
 
         // validate the email address
-        if (!email_stored.includes("@") || !email_stored.includes(".") || email_stored.includes(" ")) {
+        if (!isValidEmail(storedEmail)) {
             return res.status(400).json({ message: "Invalid email address." })
         }
 
         // validate the phone number
-        const validPhoneNumber = phone_number.split("").every(
-            (number: string) => number >= "0" && number <= "9"
-        )
-
-        if (!validPhoneNumber || phone_number.length !== 10 || !phone_number.startsWith("0")) {
+        if (!isValidPhone(phone_number)) {
             return res.status(400).json({ message: "Invalid phone number." })
         }
 
         // check if the email belongs to another user
-        const existing_user = await pool.query(
-            "SELECT id FROM users WHERE email = $1 AND id != $2",
-            [email_stored, userId]
-        )
+        const existingUser = await pool.query("SELECT id FROM users WHERE LOWER(email) = $1 AND id != $2", [storedEmail, userId])
 
-        if (existing_user.rows.length > 0) {
+        if (existingUser.rows.length > 0) {
             return res.status(409).json({ message: "Email is already in use." })
         }
 
         // update the user's profile
-        const result = await pool.query(`UPDATE users SET first_name = $1, last_name = $2, email = $3, phone_number = $4, address = $5 WHERE id = $6
-    RETURNING id, first_name, last_name, email, phone_number, address, role, created_at,
-    password IS NOT NULL AS has_password`,
-            [first_name.trim(), last_name.trim(), email_stored, phone_number, address || null, userId]
-        )
+        const result = await pool.query(`UPDATE users SET first_name = $1, last_name = $2, email = $3, phone_number = $4, address = $5
+            WHERE id = $6 RETURNING ${userFields}`,
+            [first_name.trim(), last_name.trim(), storedEmail, phone_number, address?.trim() || null, userId])
 
         if (result.rows.length === 0) {
             return res.status(404).json({ message: "User not found." })
         }
 
-        return res.status(200).json({
-            message: "Profile updated successfully.", user: result.rows[0]
-        })
-    }
-    catch (error) {
+        return res.status(200).json({ message: "Profile updated successfully.", user: result.rows[0] })
+    } catch (error) {
         console.log(error)
+
         // check for duplicate email addresses
         if (error instanceof DatabaseError && error.code === "23505") {
             return res.status(409).json({ message: "An account with this email already exists." })
         }
+
         return res.status(500).json({ message: "Could not update profile." })
     }
 }
@@ -302,8 +277,9 @@ export const updateUserProfile = async (req: Request, res: Response) => {
 // change the logged in user's password
 export const changePassword = async (req: Request, res: Response) => {
     try {
+        // get the logged in user's id from the middleware
         const userId = res.locals.userId
-        const { current_password, new_password, confirm_password }: ChangePassword = req.body
+        const { current_password, new_password, confirm_password }: ChangePassword = req.body || {}
 
         // check if all fields are filled in
         if (typeof current_password !== "string" || typeof new_password !== "string" || typeof confirm_password !== "string" || !current_password || !new_password || !confirm_password) {
@@ -315,52 +291,15 @@ export const changePassword = async (req: Request, res: Response) => {
             return res.status(400).json({ message: "Passwords do not match." })
         }
 
-        // check password length
-        if (new_password.length < 8) {
-            return res.status(400).json({ message: "Password must contain at least 8 characters." })
-        }
+        // check if the password meets the requirements
+        const passwordError = validatePassword(new_password)
 
-
-        // check lowercase letter
-        const hasLowercase = new_password.split("").some(
-            letter => letter >= "a" && letter <= "z"
-        )
-
-        if (!hasLowercase) {
-            return res.status(400).json({ message: "Password must contain a lowercase letter." })
-        }
-
-        // check uppercase letter
-        const hasUppercase = new_password.split("").some(
-            letter => letter >= "A" && letter <= "Z"
-        )
-
-        if (!hasUppercase) {
-            return res.status(400).json({ message: "Password must contain an uppercase letter." })
-        }
-
-        // check number
-        const hasNumber = new_password.split("").some(
-            letter => letter >= "0" && letter <= "9"
-        )
-
-        if (!hasNumber) {
-            return res.status(400).json({ message: "Password must contain a number." })
-        }
-
-        // check special character
-        const specialCharacters = "@#$%&*!?"
-        const hasSpecialCharacter = new_password.split("").some(
-            letter => specialCharacters.includes(letter)
-        )
-
-        if (!hasSpecialCharacter) {
-            return res.status(400).json({ message: "Password must contain a special character." })
+        if (passwordError) {
+            return res.status(400).json({ message: passwordError })
         }
 
         // get the user's current password
-        const result = await pool.query("SELECT password FROM users WHERE id = $1", [userId]
-        )
+        const result = await pool.query("SELECT password FROM users WHERE id = $1", [userId])
 
         if (result.rows.length === 0) {
             return res.status(404).json({ message: "User not found." })
@@ -368,6 +307,7 @@ export const changePassword = async (req: Request, res: Response) => {
 
         const user = result.rows[0]
 
+        // google users without a password cannot change their password
         if (!user.password) {
             return res.status(400).json({ message: "Password change is unavailable for this account." })
         }
@@ -390,8 +330,11 @@ export const changePassword = async (req: Request, res: Response) => {
         const hashedPassword = await bcrypt.hash(new_password, 10)
 
         // update the password
-        await pool.query("UPDATE users SET password = $1 WHERE id = $2", [hashedPassword, userId]
-        )
+        const updated = await pool.query("UPDATE users SET password = $1 WHERE id = $2 AND password = $3", [hashedPassword, userId, user.password])
+
+        if (updated.rowCount === 0) {
+            return res.status(409).json({ message: "Your password has changed. Please try again." })
+        }
 
         return res.status(200).json({ message: "Password changed successfully." })
     } catch (error) {
@@ -400,65 +343,59 @@ export const changePassword = async (req: Request, res: Response) => {
     }
 }
 
-// authenticate the user with Google
+// authenticate the user with google
 export const googleAuth = async (req: Request, res: Response) => {
     try {
-        const { idToken, first_name, last_name, phone_number, address } = req.body
+        const { idToken, first_name, last_name, phone_number, address } = req.body || {}
 
+        // check if the google token is provided
         if (typeof idToken !== "string" || !idToken) {
             return res.status(400).json({ message: "Google credential is required." })
         }
 
+        // get the configured google client id
         const clientId = process.env.GOOGLE_CLIENT_ID
 
         if (!clientId) {
             return res.status(500).json({ message: "Google authentication is not configured." })
         }
 
-        // verify the Google token
-        const ticket = await googleClient.verifyIdToken({
-            idToken,
-            audience: clientId
-        }).catch(() => null)
-
+        // verify the google token
+        const ticket = await googleClient.verifyIdToken({ idToken, audience: clientId }).catch(() => null)
         const googleUser = ticket?.getPayload()
 
+        // check if the google account information is valid
         if (!googleUser || !googleUser.sub || !googleUser.email || !googleUser.email_verified) {
             return res.status(401).json({ message: "Invalid Google account." })
         }
 
         const email = googleUser.email.trim().toLowerCase()
-        const google_sub = googleUser.sub
+        const googleSub = googleUser.sub
 
-        // check if the Google account already exists
-        const existing_user = await pool.query(`SELECT id, first_name, last_name, email, phone_number, address, role, created_at,
-            password IS NOT NULL AS has_password FROM users WHERE google_sub = $1`,
-            [google_sub]
-        )
+        // check if the google account already exists
+        const existingUser = await pool.query(`SELECT ${userFields} FROM users WHERE google_sub = $1`, [googleSub])
 
-        // log in an existing Google user
-        if (existing_user.rows.length > 0) {
-            const user = existing_user.rows[0]
+        if (existingUser.rows.length > 0) {
+            const user = existingUser.rows[0]
 
             if (user.role !== "customer") {
                 return res.status(403).json({ message: "Access denied." })
             }
 
-            const token = create_token(user.id, user.role)
+            // create a token for the logged in user
+            const token = createToken(user.id, user.role)
 
             return res.status(200).json({ message: "Login successful.", user, token })
         }
 
         // check if the email belongs to an existing account
-        const existing_email = await pool.query("SELECT id FROM users WHERE LOWER(email) = $1",
-            [email]
-        )
+        const existingEmail = await pool.query("SELECT id FROM users WHERE LOWER(email) = $1", [email])
 
-        if (existing_email.rows.length > 0) {
+        if (existingEmail.rows.length > 0) {
             return res.status(409).json({ message: "An account with this email already exists. Please sign in using your password." })
         }
 
-        // request additional details from a new Google user
+        // request additional details from a new google user
         if (first_name === undefined && last_name === undefined && phone_number === undefined && address === undefined) {
             return res.status(200).json({
                 requiresProfile: true,
@@ -468,35 +405,30 @@ export const googleAuth = async (req: Request, res: Response) => {
             })
         }
 
-        // check if all required fields are filled in
-        if (typeof first_name !== "string" || !first_name.trim() || typeof last_name !== "string" || !last_name.trim() || typeof phone_number !== "string" || !phone_number.trim() || typeof address !== "string" || !address.trim()) {
+        // check if all the required fields are filled in
+        if (!hasText(first_name) || !hasText(last_name) || !hasText(phone_number) || !hasText(address)) {
             return res.status(400).json({ message: "Please complete all fields." })
         }
 
         // validate the phone number
-        const validPhoneNumber = phone_number.split("").every(
-            (number: string) => number >= "0" && number <= "9"
-        )
-
-        if (!validPhoneNumber || phone_number.length !== 10 || !phone_number.startsWith("0")) {
+        if (!isValidPhone(phone_number)) {
             return res.status(400).json({ message: "Please enter a valid 10-digit phone number." })
         }
 
-        // register the new Google user
+        // register the new google user
         const result = await pool.query(`INSERT INTO users (first_name, last_name, email, phone_number, address, google_sub, role)
-            VALUES ($1, $2, $3, $4, $5, $6, 'customer')
-            RETURNING id, first_name, last_name, email, phone_number, address, role, created_at,
-            password IS NOT NULL AS has_password`,
-            [first_name.trim(), last_name.trim(), email, phone_number, address.trim(), google_sub]
-        )
+            VALUES ($1, $2, $3, $4, $5, $6, 'customer') RETURNING ${userFields}`,
+            [first_name.trim(), last_name.trim(), email, phone_number, address.trim(), googleSub])
 
         const user = result.rows[0]
-        const token = create_token(user.id, user.role)
+        // create a token for the logged in user
+        const token = createToken(user.id, user.role)
 
         return res.status(201).json({ message: "Registration successful.", user, token })
     } catch (error) {
         console.log(error)
 
+        // check for duplicate email addresses
         if (error instanceof DatabaseError && error.code === "23505") {
             return res.status(409).json({ message: "An account with this email already exists." })
         }
