@@ -10,9 +10,10 @@ interface AddressInputProps {
     label?: string
     value: string
     onChange: (location: AddressLocation) => void
+    editable?: boolean
 }
 
-export const AddressInput = ({ label = "Delivery Address", value, onChange }: AddressInputProps) => {
+export const AddressInput = ({ label = "Delivery Address", value, onChange, editable = true }: AddressInputProps) => {
 
     const [query, setQuery] = useState("")
     const [suggestions, setSuggestions] = useState<AddressLocation[]>([])
@@ -21,7 +22,7 @@ export const AddressInput = ({ label = "Delivery Address", value, onChange }: Ad
 
     // search for addresses after the customer stops typing
     useEffect(() => {
-        if (query.trim().length < 3) return
+        if (!editable || query !== value || query.trim().length < 3) return
 
         let active = true
 
@@ -51,7 +52,7 @@ export const AddressInput = ({ label = "Delivery Address", value, onChange }: Ad
             active = false
             clearTimeout(timeout)
         }
-    }, [query])
+    }, [query, value, editable])
 
     // update the address and clear the previous coordinates
     const changeAddress = (address: string) => {
@@ -79,13 +80,13 @@ export const AddressInput = ({ label = "Delivery Address", value, onChange }: Ad
     return (
         <View style={styles.container}>
 
-            <Input label={label} placeholder="Enter your delivery address" value={value} onChangeText={changeAddress} />
+            <Input label={label} placeholder="Enter your delivery address" value={value} onChangeText={changeAddress} editable={editable} />
 
-            {loading && query !== "" && <Text style={styles.message}>Searching addresses...</Text>}
+            {editable && query === value && loading && query !== "" && <Text style={styles.message}>Searching addresses...</Text>}
 
-            {error !== "" && query !== "" && <Text style={styles.message}>{error}</Text>}
+            {editable && query === value && error !== "" && query !== "" && <Text style={styles.message}>{error}</Text>}
 
-            {suggestions.length > 0 && query !== "" && (
+            {editable && query === value && suggestions.length > 0 && query !== "" && (
                 <View style={styles.suggestions}>
                     {suggestions.map((location, index) => (
                         <Pressable key={`${location.address}-${index}`} style={styles.suggestion} onPress={() => selectAddress(location)}>
