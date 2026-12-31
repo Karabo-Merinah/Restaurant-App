@@ -7,10 +7,12 @@ import { RootState } from "@/store/store"
 import { Colors } from "@/constants/colors"
 import { Fonts } from "@/constants/fonts"
 import { Input } from "@/components/input"
+import { AddressInput } from "@/components/customer/addressInput"
 import { Button } from "@/components/button"
 import { PaymentMethodCard } from "@/components/customer/paymentMethodCard"
 import { PaymentMethod } from "@/types/paymentMethod"
 import { CheckoutDetails, OrderTotal } from "@/types/order"
+import { AddressLocation } from "@/types/address"
 import { getRestaurant } from "@/services/restaurantService"
 import { getCheckoutDetails, calculateOrderTotal, placeOrder } from "@/services/orderService"
 import { getErrorMessage } from "@/utils/errorHandler"
@@ -26,7 +28,11 @@ function CheckoutContent() {
     const items = useSelector((state: RootState) => state.cart.items)
 
     const [restaurantId, setRestaurantId] = useState<number | null>(null)
-    const [address, setAddress] = useState("")
+    const [deliveryAddress, setDeliveryAddress] = useState<AddressLocation>({
+        address: "",
+        latitude: null,
+        longitude: null
+    })
     const [phoneNumber, setPhoneNumber] = useState("")
     const [paymentMethods, setPaymentMethods] = useState<PaymentMethod[]>([])
     const [selectedPayment, setSelectedPayment] = useState<number | null>(null)
@@ -63,7 +69,12 @@ function CheckoutContent() {
             const methods: PaymentMethod[] = checkoutResponse.payment_methods
 
             setRestaurantId(restaurant.id)
-            setAddress(customer.address || "")
+            // populate the saved delivery address
+            setDeliveryAddress({
+                address: customer.address || "",
+                latitude: customer.latitude ?? null,
+                longitude: customer.longitude ?? null
+            })
             setPhoneNumber(customer.phone_number || "")
             setPaymentMethods(methods)
 
@@ -136,7 +147,7 @@ function CheckoutContent() {
 
         setError("")
 
-        if (!address.trim() || !phoneNumber.trim()) {
+        if (!deliveryAddress.address.trim() || !phoneNumber.trim()) {
             setError("Please enter your delivery address and contact number.")
             return
         }
@@ -154,7 +165,9 @@ function CheckoutContent() {
             const response = await placeOrder({
                 restaurant_id: restaurantId,
                 payment_method_id: selectedPayment,
-                delivery_address: address.trim(),
+                delivery_address: deliveryAddress.address.trim(),
+                delivery_latitude: deliveryAddress.latitude,
+                delivery_longitude: deliveryAddress.longitude,
                 phone_number: phoneNumber.trim(),
                 items: getOrderItems()
             })
@@ -199,7 +212,7 @@ function CheckoutContent() {
                                 <Text style={styles.sectionTitle}>Delivery Details</Text>
                             </View>
 
-                            <Input label="Delivery Address" placeholder="Enter delivery address" value={address} onChangeText={setAddress} />
+                            <AddressInput value={deliveryAddress.address} onChange={setDeliveryAddress} editable={!loading && !placingOrder} />
 
                             <Input label="Contact Number" placeholder="Enter contact number" value={phoneNumber} onChangeText={setPhoneNumber} keyboardType="phone-pad" maxLength={10} />
 
