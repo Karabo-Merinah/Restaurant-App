@@ -220,7 +220,7 @@ export const updateUserProfile = async (req: Request, res: Response) => {
     try {
         // get the logged in user's id from the middleware
         const userId = res.locals.userId
-        const { first_name, last_name, email, phone_number, address, latitude, longitude }: UpdateUser = req.body || {}
+        const { first_name, last_name, phone_number, address, latitude, longitude }: UpdateUser = req.body || {}
 
         // check if the required fields are filled in
         if (!hasText(first_name)) {
@@ -231,10 +231,6 @@ export const updateUserProfile = async (req: Request, res: Response) => {
             return res.status(400).json({ message: "Last name is required." })
         }
 
-        if (!hasText(email)) {
-            return res.status(400).json({ message: "Email is required." })
-        }
-
         if (!hasText(phone_number)) {
             return res.status(400).json({ message: "Phone number is required." })
         }
@@ -242,14 +238,6 @@ export const updateUserProfile = async (req: Request, res: Response) => {
         // validate the customer address
         if (address !== undefined && address !== null && typeof address !== "string") {
             return res.status(400).json({ message: "Invalid address." })
-        }
-
-        // convert the email address to lowercase
-        const storedEmail = email.trim().toLowerCase()
-
-        // validate the email address
-        if (!isValidEmail(storedEmail)) {
-            return res.status(400).json({ message: "Invalid email address." })
         }
 
         // validate the phone number
@@ -272,20 +260,13 @@ export const updateUserProfile = async (req: Request, res: Response) => {
         // check if the customer has selected or cleared their location
         const coordinatesProvided = latitude !== undefined || longitude !== undefined
 
-        // check if the email belongs to another user
-        const existingUser = await pool.query("SELECT id FROM users WHERE LOWER(email) = $1 AND id != $2", [storedEmail, userId])
-
-        if (existingUser.rows.length > 0) {
-            return res.status(409).json({ message: "Email is already in use." })
-        }
-
-        // update the user's profile
+        // update the user's profile without changing their email
         const result = await pool.query(
-            `UPDATE users SET first_name = $1, last_name = $2, email = $3, phone_number = $4, address = $5,
-            latitude = CASE WHEN $6::boolean THEN $7::double precision WHEN $5::text IS NOT NULL AND address IS NOT DISTINCT FROM $5::text THEN latitude ELSE NULL END,
-            longitude = CASE WHEN $6::boolean THEN $8::double precision WHEN $5::text IS NOT NULL AND address IS NOT DISTINCT FROM $5::text THEN longitude ELSE NULL END
-            WHERE id = $9 RETURNING ${userFields}`,
-            [first_name.trim(), last_name.trim(), storedEmail, phone_number, savedAddress, coordinatesProvided, latitude ?? null, longitude ?? null, userId])
+            `UPDATE users SET first_name = $1, last_name = $2, phone_number = $3, address = $4,
+            latitude = CASE WHEN $5::boolean THEN $6::double precision WHEN $4::text IS NOT NULL AND address IS NOT DISTINCT FROM $4::text THEN latitude ELSE NULL END,
+            longitude = CASE WHEN $5::boolean THEN $7::double precision WHEN $4::text IS NOT NULL AND address IS NOT DISTINCT FROM $4::text THEN longitude ELSE NULL END
+            WHERE id = $8 RETURNING ${userFields}`,
+            [first_name.trim(), last_name.trim(), phone_number, savedAddress, coordinatesProvided, latitude ?? null, longitude ?? null, userId])
 
         if (result.rows.length === 0) {
             return res.status(404).json({ message: "User not found." })
@@ -294,11 +275,6 @@ export const updateUserProfile = async (req: Request, res: Response) => {
         return res.status(200).json({ message: "Profile updated successfully.", user: result.rows[0] })
     } catch (error) {
         console.log(error)
-
-        // check for duplicate email addresses
-        if (error instanceof DatabaseError && error.code === "23505") {
-            return res.status(409).json({ message: "An account with this email already exists." })
-        }
 
         return res.status(500).json({ message: "Could not update profile." })
     }
