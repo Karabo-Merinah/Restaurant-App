@@ -11,6 +11,7 @@ import { getErrorMessage } from "@/utils/errorHandler"
 import { Colors } from "@/constants/colors"
 import { Fonts } from "@/constants/fonts"
 import { Input } from "@/components/input"
+import { Avatar } from "@/components/avatar"
 import { AddressInput } from "@/components/customer/addressInput"
 import { Button } from "@/components/button"
 import { ConfirmDialog } from "@/components/admin/confirmDialog"
@@ -134,11 +135,7 @@ export default function Profile() {
                         <Text style={[styles.heading, isDesktop && styles.desktopHeading]}>My Profile</Text>
                     </View>
                     <View style={styles.profileCard}>
-                        <View style={styles.avatar}>
-                            <Text style={styles.initials}>
-                                {user.first_name.charAt(0).toUpperCase()}{user.last_name.charAt(0).toUpperCase()}
-                            </Text>
-                        </View>
+                        <Avatar firstName={user.first_name} lastName={user.last_name} />
                         <View style={styles.profileDetails}>
                             <Text style={styles.name}>{user.first_name} {user.last_name}</Text>
                             <Text style={styles.description}>{user.email}</Text>
@@ -287,19 +284,6 @@ const styles = StyleSheet.create({
         borderRadius: 8,
         padding: 18,
         gap: 18
-    },
-    avatar: {
-        width: 64,
-        height: 64,
-        borderRadius: 32,
-        backgroundColor: Colors.primary,
-        justifyContent: "center",
-        alignItems: "center"
-    },
-    initials: {
-        fontFamily: Fonts.headingBold,
-        fontSize: 27,
-        color: Colors.secondary
     },
     profileDetails: {
         flex: 1,
