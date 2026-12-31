@@ -8,6 +8,31 @@ Terra & Thyme is a full-stack restaurant ordering application built with React N
 - [User Flow](https://www.figma.com/board/lrqxp2fOpnm8UROdrvkK4k/restaurant_app_userflow)
 - [Apk download](https://drive.google.com/drive/folders/1B4WUNKUtfM0_gUqmXHHyu0c7RSCp4Irq?usp=sharing)
 
+## How to Use the Application
+
+Download and install the Android APK using the link provided above, or run the application locally using the installation instructions below.
+
+### Customer
+
+1. Register an account or sign in using your email or Google account.
+2. Browse the menu and select a meal.
+3. Customise your meal with available sides, extras and special instructions.
+4. Add items to your cart and proceed to checkout.
+5. Confirm or select your delivery address.
+6. Select a payment method and complete the payment.
+7. View your order history and track your order status.
+8. Manage your personal information and delivery address through your profile.
+
+### Administrator
+
+1. Sign in using an administrator account.
+2. View restaurant statistics on the dashboard.
+3. Manage restaurant information, categories, menu items, sides and extras.
+4. Manage food availability and update customer order statuses.
+
+### Payment Testing
+
+The application uses Paystack in test mode. No real payments are processed through the sandbox integration. Use test payment details only.
 
 ## Customer Features
 
@@ -83,6 +108,9 @@ restaurant-app/
 
 ```bash
 git clone https://github.com/Karabo-Merinah/Restaurant-App.git
+```
+
+```bash
 cd Restaurant-App
 ```
 
