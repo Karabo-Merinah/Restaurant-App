@@ -3,6 +3,7 @@ import { Menu } from "lucide-react-native"
 import { useSelector } from "react-redux"
 import { RootState } from "@/store/store"
 import { Colors } from "@/constants/colors"
+import { Avatar } from "@/components/avatar"
 import { Fonts } from "@/constants/fonts"
 
 interface AdminHeaderProps {
@@ -35,9 +36,7 @@ export const AdminHeader = ({ isDesktop, onOpenMenu }: AdminHeaderProps) => {
                         <Text style={styles.role}>Administrator</Text>
                     </View>
                 )}
-                <View style={styles.avatar} accessible accessibilityLabel={`${user?.first_name || ""} ${user?.last_name || ""}, Administrator`}>
-                    <Text style={styles.initials}>{user?.first_name?.charAt(0).toUpperCase()}{user?.last_name?.charAt(0).toUpperCase()}</Text>
-                </View>
+                <Avatar firstName={user?.first_name} lastName={user?.last_name} size={42} accessibilityLabel={`${user?.first_name || ""} ${user?.last_name || ""}, Administrator`} />
             </View>
         </View>
     )
@@ -92,19 +91,6 @@ const styles = StyleSheet.create({
         fontFamily: Fonts.regular,
         fontSize: 11,
         color: Colors.textSecondary
-    },
-    avatar: {
-        width: 42,
-        height: 42,
-        borderRadius: 21,
-        backgroundColor: Colors.primary,
-        alignItems: "center",
-        justifyContent: "center"
-    },
-    initials: {
-        fontFamily: Fonts.semiBold,
-        fontSize: 14,
-        color: Colors.secondary
     },
     pressed: {
         opacity: 0.7

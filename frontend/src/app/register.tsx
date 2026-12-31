@@ -4,6 +4,7 @@ import { useRouter, useLocalSearchParams } from "expo-router"
 import { useDispatch } from "react-redux"
 import { AuthLayout } from "@/components/auth/authLayout"
 import { Input } from "@/components/input"
+import { AddressInput } from "@/components/customer/addressInput"
 import { Button } from "@/components/button"
 import { Colors } from "@/constants/colors"
 import { Fonts } from "@/constants/fonts"
@@ -31,12 +32,14 @@ export default function Register() {
         email: "",
         phone_number: "",
         address: "",
+        latitude: null,
+        longitude: null,
         password: "",
         confirm_password: ""
     })
 
     // update form fields
-    const changeFields = (field: keyof RegisterUser, value: string) => {
+    const changeFields = (field: keyof Omit<RegisterUser, "latitude" | "longitude">, value: string) => {
         setForm(previous => ({ ...previous, [field]: value }))
     }
 
@@ -97,7 +100,7 @@ export default function Register() {
                 <Input label="Last name" placeholder="Enter your last name" value={form.last_name} onChangeText={value => changeFields("last_name", value)} autoCapitalize="words" />
                 <Input label="Email address" placeholder="example@gmail.com" value={form.email} onChangeText={value => changeFields("email", value)} keyboardType="email-address" autoCapitalize="none" autoCorrect={false} />
                 <Input label="Phone number" placeholder="0123456789" value={form.phone_number} onChangeText={value => changeFields("phone_number", value)} keyboardType="phone-pad" maxLength={10} />
-                <Input label="Delivery address" placeholder="Enter your delivery address" value={form.address} onChangeText={value => changeFields("address", value)} />
+                <AddressInput label="Delivery address" value={form.address} onChange={location => setForm(previous => ({ ...previous, ...location }))} editable={!loading} />
 
                 <View style={styles.passwordContainer}>
                     <Input label="Password" placeholder="Enter your password" value={form.password} onChangeText={value => changeFields("password", value)} password autoCapitalize="none" onFocus={() => setPasswordFocused(true)} onBlur={() => setPasswordFocused(false)} />

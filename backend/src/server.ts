@@ -13,6 +13,8 @@ import orderRoutes from "./routes/orderRoutes"
 import paymentRoutes from "./routes/paymentRoute"
 import dashboardRoutes from "./routes/dashboardRoutes"
 import { uploadErrorHandler } from "./middleware/uploadErrorMiddleware"
+import addressRoutes from "./routes/addressRoutes"
+
 
 const app = express()
 const PORT = Number(process.env.PORT) || 5000
@@ -32,6 +34,7 @@ app.use("/api/payment-methods", paymentMethodRoutes)
 app.use("/api/orders", orderRoutes)
 app.use("/api/payments", paymentRoutes)
 app.use("/api/dashboard", dashboardRoutes)
+app.use("/api/addresses", addressRoutes)
 
 // handle image upload errors
 app.use(uploadErrorHandler)

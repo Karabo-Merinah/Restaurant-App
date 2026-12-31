@@ -4,6 +4,7 @@ import { useRouter, useLocalSearchParams } from "expo-router"
 import { useDispatch } from "react-redux"
 import { GoogleButton } from "@/components/auth/googleButton"
 import { Input } from "@/components/input"
+import { AddressInput } from "@/components/customer/addressInput"
 import { Button } from "@/components/button"
 import { Colors } from "@/constants/colors"
 import { Fonts } from "@/constants/fonts"
@@ -33,7 +34,9 @@ export const GoogleAuth = ({ loading, setLoading }: GoogleAuthProps) => {
         first_name: "",
         last_name: "",
         phone_number: "",
-        address: ""
+        address: "",
+        latitude: null,
+        longitude: null
     })
 
     // authenticate Google user
@@ -54,7 +57,9 @@ export const GoogleAuth = ({ loading, setLoading }: GoogleAuthProps) => {
                     first_name: response.first_name,
                     last_name: response.last_name,
                     phone_number: "",
-                    address: ""
+                    address: "",
+                    latitude: null,
+                    longitude: null
                 })
                 setShowProfile(true)
                 return
@@ -64,7 +69,7 @@ export const GoogleAuth = ({ loading, setLoading }: GoogleAuthProps) => {
             await saveToken(response.token)
             dispatch(setUser(response.user))
             setShowProfile(false)
-            setForm({ idToken: "", first_name: "", last_name: "", phone_number: "", address: "" })
+            setForm({ idToken: "", first_name: "", last_name: "", phone_number: "", address: "", latitude: null, longitude: null })
 
             // redirect the customer
             if (redirect === "checkout") {
@@ -84,7 +89,7 @@ export const GoogleAuth = ({ loading, setLoading }: GoogleAuthProps) => {
     }
 
     // update customer details
-    const changeFields = (field: keyof GoogleRegisterUser, value: string) => {
+    const changeFields = (field: keyof Omit<GoogleRegisterUser, "latitude" | "longitude">, value: string) => {
         setForm(previous => ({ ...previous, [field]: value }))
     }
 
@@ -103,7 +108,7 @@ export const GoogleAuth = ({ loading, setLoading }: GoogleAuthProps) => {
         setShowProfile(false)
         setError("")
         setEmail("")
-        setForm({ idToken: "", first_name: "", last_name: "", phone_number: "", address: "" })
+        setForm({ idToken: "", first_name: "", last_name: "", phone_number: "", address: "", latitude: null, longitude: null })
     }
 
     if (Platform.OS !== "web" && Platform.OS !== "android") {
@@ -138,7 +143,7 @@ export const GoogleAuth = ({ loading, setLoading }: GoogleAuthProps) => {
                         <Input label="First name" value={form.first_name} onChangeText={value => changeFields("first_name", value)} editable={!loading} autoCapitalize="words" />
                         <Input label="Last name" value={form.last_name} onChangeText={value => changeFields("last_name", value)} editable={!loading} autoCapitalize="words" />
                         <Input label="Phone number" placeholder="0123456789" value={form.phone_number} onChangeText={value => changeFields("phone_number", value)} editable={!loading} keyboardType="phone-pad" maxLength={10} />
-                        <Input label="Delivery address" placeholder="Enter your delivery address" value={form.address} onChangeText={value => changeFields("address", value)} editable={!loading} />
+                        <AddressInput label="Delivery address" value={form.address} onChange={location => setForm(previous => ({ ...previous, ...location }))} editable={!loading} />
 
                         {error !== "" && <Text style={styles.error}>{error}</Text>}
 

@@ -11,6 +11,8 @@ import { getErrorMessage } from "@/utils/errorHandler"
 import { Colors } from "@/constants/colors"
 import { Fonts } from "@/constants/fonts"
 import { Input } from "@/components/input"
+import { Avatar } from "@/components/avatar"
+import { AddressInput } from "@/components/customer/addressInput"
 import { Button } from "@/components/button"
 import { ConfirmDialog } from "@/components/admin/confirmDialog"
 
@@ -28,12 +30,13 @@ export default function Profile() {
     const [message, setMessage] = useState("")
     const [showLogoutDialog, setShowLogoutDialog] = useState(false)
 
-    const [form, setForm] = useState<UpdateUser>({
+    const [form, setForm] = useState<Omit<UpdateUser, "email">>({
         first_name: "",
         last_name: "",
-        email: "",
         phone_number: "",
-        address: ""
+        address: "",
+        latitude: null,
+        longitude: null
     })
 
     // populate the form with customer details
@@ -42,22 +45,24 @@ export default function Profile() {
             setForm({
                 first_name: user.first_name,
                 last_name: user.last_name,
-                email: user.email,
                 phone_number: user.phone_number,
-                address: user.address || ""
+                address: user.address || "",
+                latitude: user.latitude ?? null,
+                longitude: user.longitude ?? null
             })
         }
     }, [user])
 
     // update form fields
-    const changeForm = (field: keyof UpdateUser, value: string) => {
+    const changeForm = (field: "first_name" | "last_name" | "phone_number", value: string) => {
         setForm(previous => ({ ...previous, [field]: value }))
     }
     // update customer information
     const updateInformation = async () => {
+        if (!user) return
         setError("")
         setMessage("")
-        if (!form.first_name.trim() || !form.last_name.trim() || !form.email.trim() || !form.phone_number.trim() || !form.address.trim()) {
+        if (!form.first_name.trim() || !form.last_name.trim() || !form.phone_number.trim() || !form.address.trim()) {
             setError("Please complete all fields.")
             return
         }
@@ -66,9 +71,11 @@ export default function Profile() {
             const response = await updateUserProfile({
                 first_name: form.first_name.trim(),
                 last_name: form.last_name.trim(),
-                email: form.email.trim().toLowerCase(),
+                email: user.email,
                 phone_number: form.phone_number.trim(),
-                address: form.address.trim()
+                address: form.address.trim(),
+                latitude: form.latitude,
+                longitude: form.longitude
             })
             dispatch(updateUser(response.user))
             setEditing(false)
@@ -87,9 +94,10 @@ export default function Profile() {
         setForm({
             first_name: user.first_name,
             last_name: user.last_name,
-            email: user.email,
             phone_number: user.phone_number,
-            address: user.address || ""
+            address: user.address || "",
+            latitude: user.latitude ?? null,
+            longitude: user.longitude ?? null
         })
 
         setEditing(false)
@@ -127,11 +135,7 @@ export default function Profile() {
                         <Text style={[styles.heading, isDesktop && styles.desktopHeading]}>My Profile</Text>
                     </View>
                     <View style={styles.profileCard}>
-                        <View style={styles.avatar}>
-                            <Text style={styles.initials}>
-                                {user.first_name.charAt(0).toUpperCase()}{user.last_name.charAt(0).toUpperCase()}
-                            </Text>
-                        </View>
+                        <Avatar firstName={user.first_name} lastName={user.last_name} />
                         <View style={styles.profileDetails}>
                             <Text style={styles.name}>{user.first_name} {user.last_name}</Text>
                             <Text style={styles.description}>{user.email}</Text>
@@ -155,9 +159,9 @@ export default function Profile() {
                             <>
                                 <Input label="First Name" value={form.first_name} onChangeText={value => changeForm("first_name", value)} editable={!loading} />
                                 <Input label="Last Name" value={form.last_name} onChangeText={value => changeForm("last_name", value)} editable={!loading} />
-                                <Input label="Email Address" value={form.email} onChangeText={value => changeForm("email", value)} editable={!loading} keyboardType="email-address" autoCapitalize="none" />
+                                <Input label="Email Address" value={user.email} editable={false} />
                                 <Input label="Contact Number" value={form.phone_number} onChangeText={value => changeForm("phone_number", value)} editable={!loading} keyboardType="phone-pad" maxLength={10} />
-                                <Input label="Delivery Address" value={form.address} onChangeText={value => changeForm("address", value)} editable={!loading} />
+                                <AddressInput value={form.address} onChange={location => setForm(previous => ({ ...previous, address: location.address, latitude: location.latitude, longitude: location.longitude }))} editable={!loading} />
                                 <View style={styles.buttons}>
                                     {error !== "" && <Text style={styles.error}>{error}</Text>}
                                     <Button title="Save Changes" onPress={updateInformation} loading={loading} disabled={loading} />
@@ -280,19 +284,6 @@ const styles = StyleSheet.create({
         borderRadius: 8,
         padding: 18,
         gap: 18
-    },
-    avatar: {
-        width: 64,
-        height: 64,
-        borderRadius: 32,
-        backgroundColor: Colors.primary,
-        justifyContent: "center",
-        alignItems: "center"
-    },
-    initials: {
-        fontFamily: Fonts.headingBold,
-        fontSize: 27,
-        color: Colors.secondary
     },
     profileDetails: {
         flex: 1,

@@ -5,6 +5,8 @@ export interface User {
     email: string
     phone_number: string
     address: string | null
+    latitude?: number | null
+    longitude?: number | null
     role: "customer" | "admin"
     created_at: string
     has_password: boolean
@@ -16,6 +18,8 @@ export interface RegisterUser {
     email: string
     phone_number: string
     address: string
+    latitude?: number | null
+    longitude?: number | null
     password: string
     confirm_password: string
 }
@@ -31,6 +35,8 @@ export interface UpdateUser {
     email: string
     phone_number: string
     address: string
+    latitude?: number | null
+    longitude?: number | null
 }
 
 export interface AuthResponse {
@@ -54,6 +60,8 @@ export interface GoogleRegisterUser extends GoogleLoginUser {
     last_name: string
     phone_number: string
     address: string
+    latitude?: number | null
+    longitude?: number | null
 }
 
 export interface GoogleProfileResponse {

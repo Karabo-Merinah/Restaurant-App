@@ -7,8 +7,9 @@ CREATE TABLE users (
     google_sub VARCHAR(255) UNIQUE,
     phone_number VARCHAR(20) NOT NULL,
     address TEXT,
-    role VARCHAR(20) NOT NULL DEFAULT 'customer'
-        CHECK (role IN ('customer', 'admin')),
+    latitude DOUBLE PRECISION,
+    longitude DOUBLE PRECISION,
+    role VARCHAR(20) NOT NULL DEFAULT 'customer' CHECK (role IN ('customer', 'admin')),
     created_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP
 );
 
@@ -94,6 +95,8 @@ CREATE TABLE orders (
     restaurant_id INTEGER NOT NULL REFERENCES restaurants (id),
     payment_method_id INTEGER REFERENCES payment_methods (id) ON DELETE SET NULL,
     delivery_address TEXT NOT NULL,
+    delivery_latitude DOUBLE PRECISION,
+    delivery_longitude DOUBLE PRECISION,
     phone_number VARCHAR(20) NOT NULL,
     subtotal DECIMAL(10, 2) NOT NULL CHECK (subtotal >= 0),
     delivery_fee DECIMAL(10, 2) NOT NULL DEFAULT 0 CHECK (delivery_fee >= 0),

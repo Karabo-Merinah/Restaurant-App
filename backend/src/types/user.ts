@@ -7,6 +7,8 @@ export interface User {
     password: string | null
     phone_number: string
     address: string | null
+    latitude: number | null
+    longitude: number | null
     role: "customer" | "admin"
     created_at: Date
 }
@@ -18,6 +20,8 @@ export interface RegisterUser {
     email: string
     phone_number: string
     address: string
+    latitude?: number | null
+    longitude?: number | null
     password: string
     confirm_password: string
 }
@@ -30,9 +34,10 @@ export interface LoginUser {
 export interface UpdateUser {
     first_name: string
     last_name: string
-    email: string
     phone_number: string
     address: string
+    latitude?: number | null
+    longitude?: number | null
 }
 // details required to change the password
 export interface ChangePassword {

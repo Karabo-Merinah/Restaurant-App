@@ -14,6 +14,8 @@ export interface CheckoutDetails {
 export interface PlaceOrderDetails extends CheckoutDetails {
     payment_method_id: number
     delivery_address: string
+    delivery_latitude?: number | null
+    delivery_longitude?: number | null
     phone_number: string
 }
 
@@ -29,6 +31,8 @@ export interface Order {
     restaurant_id: number
     payment_method_id: number
     delivery_address: string
+    delivery_latitude?: number | null
+    delivery_longitude?: number | null
     phone_number: string
     subtotal: number | string
     delivery_fee: number | string
