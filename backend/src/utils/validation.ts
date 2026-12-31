@@ -30,3 +30,13 @@ export const isCardExpired = (month: number, year: number) => {
     const today = new Date()
     return year < today.getFullYear() || (year === today.getFullYear() && month < today.getMonth() + 1)
 }
+
+// validate the optional address coordinates
+export const isValidCoordinates = (latitude: unknown, longitude: unknown) => {
+    if (latitude == null && longitude == null) {
+        return true
+    }
+
+    return typeof latitude === "number" && Number.isFinite(latitude) && latitude >= -90 && latitude <= 90 &&
+        typeof longitude === "number" && Number.isFinite(longitude) && longitude >= -180 && longitude <= 180
+}

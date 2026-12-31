@@ -5,16 +5,16 @@ import pool from "../config/db"
 import { RegisterUser, LoginUser, UpdateUser, ChangePassword } from "../types/user"
 import { DatabaseError } from "pg"
 import { OAuth2Client } from "google-auth-library"
-import { hasText, isValidPhone } from "../utils/validation"
+import { hasText, isValidPhone, isValidCoordinates } from "../utils/validation"
 
 const googleClient = new OAuth2Client()
 
 // only return these user fields to the frontend
-const userFields = "id, first_name, last_name, email, phone_number, address, role, created_at, password IS NOT NULL AS has_password"
+const userFields = "id, first_name, last_name, email, phone_number, address, latitude, longitude, role, created_at, password IS NOT NULL AS has_password"
 
 // create a token using the user id and role
 const createToken = (userId: number, role: string) => {
-    return jwt.sign({ userId, role }, process.env.JWT_CODE as string, {expiresIn:"2h" })
+    return jwt.sign({ userId, role }, process.env.JWT_CODE as string, { expiresIn: "2h" })
 }
 
 // check if the email format is correct
@@ -28,6 +28,11 @@ const validatePassword = (password: string): string => {
     // check password length
     if (password.length < 8) {
         return "Password must contain at least 8 characters."
+    }
+
+    // check if the password exceeds the allowed byte length
+    if (Buffer.byteLength(password, "utf8") > 72) {
+        return "Password must not exceed 72 bytes."
     }
 
     // check if the password contains a lowercase letter
@@ -57,7 +62,7 @@ const validatePassword = (password: string): string => {
 
 export const registerUser = async (req: Request, res: Response) => {
     try {
-        const { first_name, last_name, email, phone_number, address, password, confirm_password }: RegisterUser = req.body || {}
+        const { first_name, last_name, email, phone_number, address, latitude, longitude, password, confirm_password }: RegisterUser = req.body || {}
 
         // check if the required fields are filled in
         if (!hasText(first_name)) {
@@ -101,6 +106,11 @@ export const registerUser = async (req: Request, res: Response) => {
             return res.status(400).json({ message: "Please enter a valid 10-digit phone number." })
         }
 
+        // validate the selected address coordinates
+        if (!isValidCoordinates(latitude, longitude)) {
+            return res.status(400).json({ message: "Invalid address coordinates." })
+        }
+
         // check if the password meets the requirements
         const passwordError = validatePassword(password)
 
@@ -124,9 +134,10 @@ export const registerUser = async (req: Request, res: Response) => {
         const hashedPassword = await bcrypt.hash(password, 10)
 
         // save the new user in the database
-        const result = await pool.query(`INSERT INTO users (first_name, last_name, email, phone_number, address, password)
-            VALUES ($1, $2, $3, $4, $5, $6) RETURNING ${userFields}`,
-            [first_name.trim(), last_name.trim(), storedEmail, phone_number, address.trim(), hashedPassword])
+        const result = await pool.query(
+            `INSERT INTO users (first_name, last_name, email, phone_number, address, latitude, longitude, password)
+            VALUES ($1, $2, $3, $4, $5, $6, $7, $8) RETURNING ${userFields}`,
+            [first_name.trim(), last_name.trim(), storedEmail, phone_number, address.trim(), latitude ?? null, longitude ?? null, hashedPassword])
 
         const user = result.rows[0]
         // create a token for the logged in user
@@ -159,7 +170,8 @@ export const loginUser = async (req: Request, res: Response) => {
         }
 
         // get the user from the database
-        const result = await pool.query(`SELECT ${userFields}, password FROM users WHERE LOWER(email) = $1`,
+        const result = await pool.query(
+            `SELECT ${userFields}, password FROM users WHERE LOWER(email) = $1`,
             [email.trim().toLowerCase()])
 
         if (result.rows.length === 0 || !result.rows[0].password) {
@@ -208,7 +220,7 @@ export const updateUserProfile = async (req: Request, res: Response) => {
     try {
         // get the logged in user's id from the middleware
         const userId = res.locals.userId
-        const { first_name, last_name, email, phone_number, address }: UpdateUser = req.body || {}
+        const { first_name, last_name, email, phone_number, address, latitude, longitude }: UpdateUser = req.body || {}
 
         // check if the required fields are filled in
         if (!hasText(first_name)) {
@@ -245,6 +257,21 @@ export const updateUserProfile = async (req: Request, res: Response) => {
             return res.status(400).json({ message: "Invalid phone number." })
         }
 
+        // validate the selected address coordinates
+        if (!isValidCoordinates(latitude, longitude)) {
+            return res.status(400).json({ message: "Invalid address coordinates." })
+        }
+
+        // check if an address is provided when using coordinates
+        const savedAddress = address?.trim() || null
+
+        if (!savedAddress && (latitude != null || longitude != null)) {
+            return res.status(400).json({ message: "Address is required when saving a location." })
+        }
+
+        // check if the customer has selected or cleared their location
+        const coordinatesProvided = latitude !== undefined || longitude !== undefined
+
         // check if the email belongs to another user
         const existingUser = await pool.query("SELECT id FROM users WHERE LOWER(email) = $1 AND id != $2", [storedEmail, userId])
 
@@ -253,9 +280,12 @@ export const updateUserProfile = async (req: Request, res: Response) => {
         }
 
         // update the user's profile
-        const result = await pool.query(`UPDATE users SET first_name = $1, last_name = $2, email = $3, phone_number = $4, address = $5
-            WHERE id = $6 RETURNING ${userFields}`,
-            [first_name.trim(), last_name.trim(), storedEmail, phone_number, address?.trim() || null, userId])
+        const result = await pool.query(
+            `UPDATE users SET first_name = $1, last_name = $2, email = $3, phone_number = $4, address = $5,
+            latitude = CASE WHEN $6::boolean THEN $7::double precision WHEN $5::text IS NOT NULL AND address IS NOT DISTINCT FROM $5::text THEN latitude ELSE NULL END,
+            longitude = CASE WHEN $6::boolean THEN $8::double precision WHEN $5::text IS NOT NULL AND address IS NOT DISTINCT FROM $5::text THEN longitude ELSE NULL END
+            WHERE id = $9 RETURNING ${userFields}`,
+            [first_name.trim(), last_name.trim(), storedEmail, phone_number, savedAddress, coordinatesProvided, latitude ?? null, longitude ?? null, userId])
 
         if (result.rows.length === 0) {
             return res.status(404).json({ message: "User not found." })
@@ -346,7 +376,7 @@ export const changePassword = async (req: Request, res: Response) => {
 // authenticate the user with google
 export const googleAuth = async (req: Request, res: Response) => {
     try {
-        const { idToken, first_name, last_name, phone_number, address } = req.body || {}
+        const { idToken, first_name, last_name, phone_number, address, latitude, longitude } = req.body || {}
 
         // check if the google token is provided
         if (typeof idToken !== "string" || !idToken) {
@@ -415,10 +445,16 @@ export const googleAuth = async (req: Request, res: Response) => {
             return res.status(400).json({ message: "Please enter a valid 10-digit phone number." })
         }
 
+        // validate the selected address coordinates
+        if (!isValidCoordinates(latitude, longitude)) {
+            return res.status(400).json({ message: "Invalid address coordinates." })
+        }
+
         // register the new google user
-        const result = await pool.query(`INSERT INTO users (first_name, last_name, email, phone_number, address, google_sub, role)
-            VALUES ($1, $2, $3, $4, $5, $6, 'customer') RETURNING ${userFields}`,
-            [first_name.trim(), last_name.trim(), email, phone_number, address.trim(), googleSub])
+        const result = await pool.query(
+            `INSERT INTO users (first_name, last_name, email, phone_number, address, latitude, longitude, google_sub, role)
+            VALUES ($1, $2, $3, $4, $5, $6, $7, $8, 'customer') RETURNING ${userFields}`,
+            [first_name.trim(), last_name.trim(), email, phone_number, address.trim(), latitude ?? null, longitude ?? null, googleSub])
 
         const user = result.rows[0]
         // create a token for the logged in user
