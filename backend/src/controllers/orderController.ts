@@ -2,7 +2,7 @@ import { Request, Response } from "express"
 import { Pool, PoolClient } from "pg"
 import pool from "../config/db"
 import { CheckoutDetails, PlaceOrderDetails } from "../types/order"
-import { isValidId, isValidPhone, isCardExpired, toNumber } from "../utils/validation"
+import { isValidId, isValidPhone, isCardExpired, toNumber, isValidCoordinates } from "../utils/validation"
 
 // reusable function to calculate the order total
 const calculateTotal = async ({ restaurant_id, items }: CheckoutDetails, db: Pool | PoolClient = pool) => {
@@ -165,7 +165,7 @@ export const getCheckoutDetails = async (req: Request, res: Response) => {
 
         // get customer details
         const user = await pool.query(
-            `SELECT id, first_name, last_name, email, phone_number, address FROM users WHERE id = $1`,
+            `SELECT id, first_name, last_name, email, phone_number, address, latitude, longitude FROM users WHERE id = $1`,
             [user_id])
 
         if (user.rows.length === 0) {
@@ -217,7 +217,7 @@ export const placeOrder = async (req: Request, res: Response) => {
         return res.status(400).json({ message: "Request body is required." })
     }
 
-    const { restaurant_id, payment_method_id, delivery_address, phone_number, items }: PlaceOrderDetails = req.body
+    const { restaurant_id, payment_method_id, delivery_address, delivery_latitude, delivery_longitude, phone_number, items }: PlaceOrderDetails = req.body
 
     // validate payment method id
     if (!isValidId(payment_method_id)) {
@@ -227,6 +227,11 @@ export const placeOrder = async (req: Request, res: Response) => {
     // validate delivery address
     if (typeof delivery_address !== "string" || !delivery_address.trim()) {
         return res.status(400).json({ message: "Delivery address is required." })
+    }
+
+    // validate the selected delivery coordinates
+    if (!isValidCoordinates(delivery_latitude, delivery_longitude)) {
+        return res.status(400).json({ message: "Invalid delivery coordinates." })
     }
 
     // validate contact number
@@ -278,10 +283,10 @@ export const placeOrder = async (req: Request, res: Response) => {
         // create the order with pending payment
         const orderResult = await client.query(
             `INSERT INTO orders
-             (user_id, restaurant_id, payment_method_id, delivery_address, phone_number,
+             (user_id, restaurant_id, payment_method_id, delivery_address, delivery_latitude, delivery_longitude, phone_number,
               subtotal, delivery_fee, total_amount, status, payment_status)
-             VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10) RETURNING *`,
-            [user_id, restaurant_id, payment_method_id, delivery_address.trim(), phone_number,
+             VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12) RETURNING *`,
+            [user_id, restaurant_id, payment_method_id, delivery_address.trim(), delivery_latitude ?? null, delivery_longitude ?? null, phone_number,
              checkout.subtotal, checkout.delivery_fee, checkout.total_amount, "pending", "pending"])
 
         const order = orderResult.rows[0]
